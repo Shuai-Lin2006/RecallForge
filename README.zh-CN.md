@@ -1,23 +1,29 @@
 <p align="center"><img src="docs/assets/recallforge.svg" alt="RecallForge 课程复习工具" width="100%"></p>
-<h3 align="center">用你自己的 AI Agent，把课堂资料变成讲义、练习、模拟卷和每天能完成的复习计划。</h3>
+<h3 align="center">用自己的 AI Agent 读课件、查出处、练错题，明天接着复习。</h3>
 <p align="center">
 <a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-1.0.0.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
 </p>
 <p align="center">Codex · Antigravity · DSH NEXT · WorkBuddy · 豆包工作　｜　AGPL v3</p>
 
-![Chrome 离线运行中的高数练习，输入斜率后核对答案和推导](docs/assets/drill.png)
+**RecallForge** 是装在课程文件夹里的开源复习技能，源自 TermFinale。为兼容已有安装，技能名仍是 `termfinale`，命令仍是 `tf`。
 
-*真实离线网页截图。你可以直接检查[课堂原文](agent-core/examples/daoshu/source.md)和[这份课程包](agent-core/examples/daoshu/pack.json)。*
+![35 秒离线实操，读讲义、尝试两个答案、交卷并打开导出页](docs/assets/walkthrough.gif)
 
-## 今晚能怎么用
+*35 秒实操节选 · 同一道题，为什么 9 不对，−6 却对了？动图取自英文样例，模考空卷提交以演示操作。* [查看静态截图](#gallery)
 
-假设明天考高数。你记得 x² 的导数是 2x，可一到试卷上，看到 x = −3 就把斜率写成了 9。你会希望有人指出，9 是切点的高度，−6 才是斜率。然后换一道题，确认自己确实分清了这两个量。
+## 直接问 AI 也能讲题，为什么还要装它？
 
-这就是 RecallForge 的一种用法。它是装进课程文件夹的开源技能，沿用原项目 TermFinale 的调用名 **`termfinale`** 和命令 **`tf`**。你正在使用的 Agent 负责理解需求、讲解与命题。本机工具处理资料索引、复习安排、来源检查、支持范围内的计算复核和文件导出。
+问一道题，直接对话很方便。复习一门课时，你还得知道哪页讲过、上次错在哪、明天该练什么。RecallForge 把这些线索留在课程目录里。
+
+| 你想做的事 | 用完之后能留下什么 |
+|---|---|
+| 回到原文核实说法 | 本地资料索引和讲义里的来源标记，方便对照原文 |
+| 检查一道计算题 | 支持的题型可用本机工具独立复算，证明题仍由人评阅 |
+| 换一天继续复习 | 离线网页、分开的试卷和答案、Anki 卡组。导出并导入作答记录后，可据此调整计划 |
 
 无需新开 RecallForge 账号，无需另买模型 API。Agent 自身的费用、额度和隐私政策仍然适用。课程目录中的技能描述可能触发宿主自动调用，建议每门课使用独立文件夹。
 
-### 只想先体验
+## 一分钟体验
 
 1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip)，完整解压。
 2. 打开 `daoshu/study_app.html`。试用时无需安装 Python、登录或联网。
@@ -25,7 +31,15 @@
 4. 点「限时模考」开始短测。交卷后才能查看模考解析。到「错题与导出」下载学习记录。
 5. 想看英文课例，可以打开 `tangent` 目录。网页按钮、印刷栏目和部分诊断信息仍为中文。
 
-![同一课程的讲义页，展示来源、实例和对照表](docs/assets/daoshu.png)
+<a id="gallery"></a>
+
+### 从讲义到下一次复习
+
+| **01 · 读讲义，核对出处**<br>![读讲义，核对出处](docs/assets/daoshu.png) |**02 · 做练习，查看推导**<br>![做练习，查看推导](docs/assets/drill.png) |
+|---|---|
+| **03 · 计时作答，交卷核对**<br>![计时作答，交卷核对](docs/assets/exam.png) |**04 · 导出记录，留待复习**<br>![导出记录，留待复习](docs/assets/session.png) |
+
+[查看中文课例原文](agent-core/examples/daoshu/source.md) · [课程包](agent-core/examples/daoshu/pack.json)
 
 <a id="install"></a>
 ## 安装到自己的课程目录
@@ -67,14 +81,14 @@ sh install.sh "$HOME/高数复习"
 
 | 平台 | 怎么用 | 最近的原生验证 |
 |---|---|---|
-| Codex | 默认安装。在课程目录输入 `$termfinale` 加需求。 | CLI 0.177.4 在 compat.5 完成计划 |
-| Antigravity | 默认安装。在本地工作区选择 `/termfinale`。 | compat.5 有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
-| DSH NEXT | 安装命令末尾加 `--host dsh`，Windows 加 `-HostMode dsh`。在桌面端添加课程工作区，明确说“加载 termfinale”。 | 2.0.21-next 在 compat.5 完成计划 |
-| 腾讯 WorkBuddy | 在有权限的工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-local-skill.zip)。新任务里写明课程完整路径。 | 5.12.3 在 compat.5 完成计划 |
-| 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出课程完整路径。 | 2.37.12 在 compat.5 完成计划 |
+| Codex | 默认安装。在课程目录输入 `$termfinale` 加需求。 | CLI 0.177.4 · 已导入资料并生成计划 |
+| Antigravity | 默认安装。在本地工作区选择 `/termfinale`。 | 早期有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
+| DSH NEXT | 安装命令末尾加 `--host dsh`，Windows 加 `-HostMode dsh`。在桌面端添加课程工作区，明确说“加载 termfinale”。 | 2.0.21-next · 已导入资料并生成计划 |
+| 腾讯 WorkBuddy | 在有权限的工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-local-skill.zip)。新任务里写明课程完整路径。 | 5.12.3 · 已导入资料并生成计划 |
+| 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出课程完整路径。 | 2.37.12 · 已导入资料并生成计划 |
 | Claude Code | 安装时加 `--host claude`，Windows 加 `-HostMode claude`。在课程目录检查 `/termfinale`。 | 已验项目别名安装，宿主内调用未验证 |
 
-“完成计划”包括加载技能、自检、导入一份资料和生成复习计划。表内证据来自正式打包前的版本。未将豆包普通聊天、云电脑或仅安装成功计为实测通过。轻量入口需要已安装的本地核心，不要上传课程资料、虚拟环境或完整源码包。
+生成计划前已完成加载技能、自检和导入一份资料。表内证据来自正式打包前的版本。未将豆包普通聊天、云电脑或仅安装成功计为实测通过。轻量入口需要已安装的本地核心，不要上传课程资料、虚拟环境或完整源码包。
 
 ## 可以直接复制的提示词
 

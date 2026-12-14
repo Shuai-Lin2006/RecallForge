@@ -1,33 +1,45 @@
 <p align="center"><img src="docs/assets/recallforge.svg" alt="RecallForge — Notes / Practice / Recall" width="100%"></p>
 
-<h3 align="center">Turn your course notes into a study plan, worked examples and a mock exam with the AI agent you already use.</h3>
+<h3 align="center">Study with your AI agent. Trace a claim, check an answer and pick up tomorrow.</h3>
 
 <p align="center">
   <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-1.0.0.zip"><b>Download v1.0.0</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip">Try the samples</a> · <a href="#install">Install</a> · <a href="docs/validation.md">Test records</a>
 </p>
 <p align="center"><a href="#agents">Codex · Antigravity · DSH NEXT · WorkBuddy · Doubao Work</a> &nbsp; | &nbsp; <a href="LICENSE">AGPL v3</a> &nbsp; | &nbsp; <a href=".github/workflows/check.yml">Python 3.12</a></p>
 
-![The English tangent lesson open offline in Chrome. A source marker precedes the explanation of height and slope.](docs/assets/tangent.png)
+**RecallForge** is an open-source study skill for your course folder. It grew out of TermFinale and keeps the `termfinale` skill name and `tf` command for compatibility.
 
-*Real offline lesson, generated from [one paragraph](agent-core/examples/tangent/source.md). Study content can be in your language. The v1 interface, printed labels and many diagnostics are in Chinese.*
+![Offline lesson, two attempts at a slope question, timed mock and session export](docs/assets/walkthrough.gif)
 
-## What you can do tonight
+*35 seconds in the offline sample. Why does 9 fail where −6 works? The mock is submitted blank to show the controls. Interface labels are in Chinese.* [View stills](#gallery)
 
-You know that the derivative of x² is 2x. At x = −3, is the tangent's slope **9** or **−6**? One number tells you where the point is. The other tells you where the line goes. Ask for one question first, then have the agent change the next exercise based on your answer.
+## Why use this alongside chat?
 
-RecallForge is an open-source **agent skill** with a local Python toolchain. Its original project name was TermFinale. The installed skill is still **`termfinale`** and its command is **`tf`**. The host reads your instructions, explains and writes questions. Local tools index files, schedule review, check evidence, recompute supported answers and render the results. No separate RecallForge account, LLM service or API key is required. Your host's permissions, privacy settings and usage limits still apply.
+Chat works well for a single explanation. A week later, you may want the original passage, a fresh attempt and a record of what you missed. RecallForge keeps those pieces together in your course folder.
 
-| You need | Ask for | What to inspect |
-|---|---|---|
-| A fast start | One diagnostic question with the answer hidden | Does the follow-up address your actual mistake? |
-| A proof you can reproduce | Formal definitions, every implication and one counterexample | Check hypotheses, signs and cited pages. |
-| A safer last night | A plan for the minutes you actually have | Check deadlines, prerequisite gaps and unscheduled topics. |
-| A timed rehearsal | An unseen problem and a separate marking guide | Look for a changed condition, a point total and explicit human review. |
-| A reusable resource | Offline practice, PDFs or an Anki deck | Inspect the lesson, answer key and a test import before relying on them. |
+| When you need to… | What you keep |
+|---|---|
+| Check where a claim came from | A local index and source markers you can follow back to your notes |
+| Check a calculation | Independent local recomputation for supported questions. Proofs still need human review. |
+| Study again tomorrow | Offline practice, separate exam and answer PDFs, and Anki cards. Export and import your attempts to update the plan. |
+
+## Try it in a minute
 
 **Just exploring?** Download the [sample bundle](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip), extract it and open `tangent/study_app.html`. No install or agent needed. Choose **专项练习** (practice), enter `-6` for the first question and click **核对答案** (check). The Chinese `daoshu` folder has a longer lesson on the same concept.
 
+<a id="gallery"></a>
+
+### One study session
+
+| **01 · Read the source-linked lesson**<br>![Read the source-linked lesson](docs/assets/tangent.png) |**02 · Check the worked solution**<br>![Check the worked solution](docs/assets/drill.png) |
+|---|---|
+| **03 · Take a timed mock**<br>![Take a timed mock](docs/assets/exam.png) |**04 · Export the session**<br>![Export the session](docs/assets/session.png) |
+
+[Read the original paragraph](agent-core/examples/tangent/source.md) · [Inspect the lesson](agent-core/examples/tangent/pack.json)
+
 ## Install
+
+No separate RecallForge account or API key is required. Your agent’s permissions, fees and usage limits still apply.
 
 ### 1 · Pick a course folder
 
@@ -59,14 +71,14 @@ If PowerShell scripts are restricted, run `python setup_skill.py "$HOME\Calculus
 
 | Host | Set up and invoke | Last native evidence |
 |---|---|---|
-| OpenAI Codex | Default install. Open the course and type `$termfinale` followed by your request. | CLI 0.177.4 · compat.5 plan |
-| Antigravity | Default install. Select `/termfinale` in the local workspace. | compat.5 course work reported. Latest CLI 1.5.30 attempt stopped at quota after workflow access. |
-| DSH NEXT | Add `--host dsh` or `-HostMode dsh` at install. Add the course as a workspace and ask to load `termfinale`. | 2.0.21-next · compat.5 plan |
-| Tencent WorkBuddy | Default install in an accessible workspace. Import the [small bridge ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-local-skill.zip) under Skills. Give the task the full local course path. | 5.12.3 · compat.5 plan |
-| Doubao Work / 豆包工作 | Default install plus [local skill setup](docs/guide.md#desktop). Use **Work → Local Computer** and specify the course folder. | 2.37.12 · compat.5 plan |
+| OpenAI Codex | Default install. Open the course and type `$termfinale` followed by your request. | CLI 0.177.4 · Indexed notes and generated a plan |
+| Antigravity | Default install. Select `/termfinale` in the local workspace. | Earlier course generation reported. Latest CLI 1.5.30 attempt stopped at quota after workflow access. |
+| DSH NEXT | Add `--host dsh` or `-HostMode dsh` at install. Add the course as a workspace and ask to load `termfinale`. | 2.0.21-next · Indexed notes and generated a plan |
+| Tencent WorkBuddy | Default install in an accessible workspace. Import the [small bridge ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-local-skill.zip) under Skills. Give the task the full local course path. | 5.12.3 · Indexed notes and generated a plan |
+| Doubao Work / 豆包工作 | Default install plus [local skill setup](docs/guide.md#desktop). Use **Work → Local Computer** and specify the course folder. | 2.37.12 · Indexed notes and generated a plan |
 | Claude Code | Add `--host claude` or `-HostMode claude`. Check for `/termfinale`. | Project alias installed. Native execution unverified. |
 
-“Plan” means the host loaded the skill, checked the installation, indexed a file and generated a plan. These runs predate the v1.0.0 archive. [Exact evidence and limits](docs/validation.md). The bridge alone cannot run the toolchain. It does not contain your notes. Ordinary Doubao chat and cloud execution are outside this matrix.
+A recorded plan means the host loaded the skill, checked the installation, indexed a file and generated a plan. These runs predate the v1.0.0 archive. [Exact evidence and limits](docs/validation.md). The bridge alone cannot run the toolchain. It does not contain your notes. Ordinary Doubao chat and cloud execution are outside this matrix.
 
 ### 2 · Start with one request
 
@@ -93,14 +105,6 @@ If PowerShell scripts are restricted, run `python setup_skill.py "$HOME\Calculus
 | `study_app.html` | Offline reading, drills, timed mock, recall cards and session export |
 | `deck.apkg` | Import into Anki after checking the deck name and content |
 | `audit.json`, `publication.json` | Local checks, sources and printed question IDs. Keep private. |
-
-<details>
-<summary><b>See the timed exam and an answer check</b></summary>
-
-![The timer running in the English practice exam](docs/assets/exam.png)
-![A submitted answer and the worked calculation in the Chinese lesson](docs/assets/drill.png)
-
-</details>
 
 ## Understand a result
 
