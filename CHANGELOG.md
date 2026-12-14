@@ -1,3 +1,7 @@
+# 1.0.2 · 2026-12-14
+
+Guidance for unsure learners, urgent exams, multiple courses, missing progress, conflicting sources, interrupted exports and follow-up practice. Clear requests still go straight to the task. No changes to stored course data or scoring. [Examples](docs/guide.md#guided-review)
+
 # 1.0.1 · 2026-12-14
 
 Ask for missing study goals before acting on a vague start. Continue clear tasks directly. Request a format before file delivery when unspecified. This is host guidance, not a CLI lock.

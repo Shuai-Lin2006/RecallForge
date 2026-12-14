@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/recallforge.svg" alt="RecallForge 课程复习工具" width="100%"></p>
 <h3 align="center">用自己的 AI Agent 读课件、查出处、练错题，明天接着复习。</h3>
 <p align="center">
-<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-1.0.1.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
+<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-1.0.2.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
 </p>
 <p align="center">Codex · Antigravity · DSH NEXT · WorkBuddy · 豆包工作　｜　AGPL v3</p>
 
@@ -25,7 +25,7 @@
 
 ## 一分钟体验
 
-1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-examples.zip)，完整解压。
+1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-examples.zip)，完整解压。
 2. 打开 `daoshu/study_app.html`。试用时无需安装 Python、登录或联网。
 3. 点「专项练习」，第一题输入 `-6`，再点「核对答案」。如果你填的是 9，回到「课程讲义」，找出你混淆的两个量。
 4. 点「限时模考」开始短测。交卷后才能查看模考解析。到「错题与导出」下载学习记录。
@@ -85,13 +85,13 @@
 <a id="install"></a>
 ## 安装到自己的课程目录
 
-**v1.0.1** · 加载技能后只说“开始”，没有已确认任务时应先询问复习需求。老用户用新版安装包对原课程目录沿用原参数并追加 `--upgrade`（PowerShell 用 `-Upgrade`），再开新会话。
+**v1.0.2** · [临考、续学与异常处理示例](docs/guide.md#guided-review) · 加载技能后只说“开始”，没有已确认任务时应先询问复习需求。老用户用新版安装包对原课程目录沿用原参数并追加 `--upgrade`（PowerShell 用 `-Upgrade`），再开新会话。
 
 ### 第一步　准备电脑和文件
 
 - 使用能在本机读取文件、执行命令的桌面 Agent。只有普通聊天窗口时，可先体验已生成的资料。
 - 准备 [uv](https://docs.astral.sh/uv/getting-started/installation/) 或 Python 3.12，首次安装通常需要联网下载依赖。只做网页和 Anki 可暂时跳过 Typst。
-- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.1)下载 **RecallForge-1.0.1.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
+- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.2)下载 **RecallForge-1.0.2.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
 - 在解压后的 **RecallForge** 目录打开终端。课程文件夹另外建，以下用「高数复习」举例。不要把整个用户主目录作为安装目标。DSH 和 Claude 用户先看第三步的宿主选项。
 
 ### 第二步　任选适合你的安装方法
@@ -116,7 +116,7 @@ sh install.sh "$HOME/高数复习"
 & "$HOME\高数复习\.agents\skills\termfinale\scripts\tf.cmd" doctor
 ```
 
-如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.0.1`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
+如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.0.2`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
 
 ### 第三步　在 Agent 里打开课程文件夹
 
@@ -127,7 +127,7 @@ sh install.sh "$HOME/高数复习"
 | Codex | 默认安装。在课程目录输入 `$termfinale` 加需求。 | CLI 0.177.4 · 已导入资料并生成计划 |
 | Antigravity | 默认安装。在本地工作区选择 `/termfinale`。 | 早期有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
 | DSH NEXT | 安装命令末尾加 `--host dsh`，Windows 加 `-HostMode dsh`。在桌面端添加课程工作区，明确说“加载 termfinale”。 | 2.0.21-next · 已导入资料并生成计划 |
-| 腾讯 WorkBuddy | 在有权限的工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-local-skill.zip)。新任务里写明课程完整路径。 | 5.12.3 · 已导入资料并生成计划 |
+| 腾讯 WorkBuddy | 在有权限的工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-local-skill.zip)。新任务里写明课程完整路径。 | 5.12.3 · 已导入资料并生成计划 |
 | 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出课程完整路径。 | 2.37.12 · 已导入资料并生成计划 |
 | Claude Code | 安装时加 `--host claude`，Windows 加 `-HostMode claude`。在课程目录检查 `/termfinale`。 | 已验项目别名安装，宿主内调用未验证 |
 

@@ -25,7 +25,7 @@ Inspect generated PDFs, answer mappings and session imports. Do not weaken verif
 From `agent-core/` in Git, choose unused output filenames.
 
 ```sh
-python3 build_candidate.py HEAD ../RecallForge-1.0.1.zip
+python3 build_candidate.py HEAD ../RecallForge-1.0.2.zip
 python3 adapters/build_skill.py ../RecallForge-local-skill.zip
 ```
 

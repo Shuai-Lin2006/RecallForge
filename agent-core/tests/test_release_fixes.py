@@ -85,6 +85,21 @@ class ReleaseFixes(unittest.TestCase):
             self.assertNotIn("模拟卷应至少 3 题", text)
             self.assertNotIn("四步人话准则", text)
 
+    def test_guidance_is_consistent_across_hosts(self):
+        root = Path(__file__).resolve().parents[1]
+        branches = []
+        for path in ("termfinale/SKILL.md", "termfinale/references/workflow.md",
+                     "adapters/termfinale/SKILL.md"):
+            text = (root / path).read_text(encoding="utf-8")
+            start = text.index("**先确认复习目标")
+            guide = text[start:text.index("\n\n", text.index("按需引导，", start))]
+            for rule in ("已知不重复问", "直接继续", "格式不明先问", "等作答",
+                         "赶考或多门课", "无记录", "不套用旧画像", "不能冒充原文",
+                         "不覆盖原件", "生成中断", "人工复核", "导出个人记录"):
+                self.assertIn(rule, guide, path)
+            branches.append(guide)
+        self.assertEqual(len(set(branches)), 1)
+
     def test_indices_do_not_collapse(self):
         for symbol in ("x₂", "x2", "x³"):
             self.assertFalse(_quote_matches(f"函数为 {symbol}。", "函数为 x²。"))

@@ -194,7 +194,7 @@ def execute(argv):
                 font_pair = None
         return dict(
             version=__version__,
-            revision="v1.0.1",
+            revision="v1.0.2",
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
                 "prerequisites",

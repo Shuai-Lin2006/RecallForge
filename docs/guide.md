@@ -4,7 +4,7 @@
 
 ## Choose an installation · 选择安装方式
 
-**Student ZIP** — Extract `RecallForge-1.0.1.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
+**Student ZIP** — Extract `RecallForge-1.0.2.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
 
 **学生安装包**解压后进入 RecallForge 目录。**Git 源码**进入 agent-core 目录。下列安装命令都从这里执行。目标是另外的课程目录，日常只需打开课程目录。
 
@@ -29,7 +29,7 @@ Use Python 3.12. Use only the extensions you need. Optional models can require s
 ## Connect a desktop skill · 桌面技能
 
 1. **Codex / Antigravity / DSH NEXT.** Open your course as a local workspace. Check for `.agents/skills/termfinale/SKILL.md`. DSH additionally uses the project alias `.dsh/skills/termfinale`. Start a new session and explicitly request the skill. Claude Code uses `.claude/skills/termfinale`. Its native runtime has not been tested here.
-2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
+2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
 3. **Doubao Work on macOS.** Keep the course-specific core installed. From the unzipped installer directory, run the commands below once. Stop if the skill already exists and compare versions before updating.
 
 ```sh
@@ -128,3 +128,19 @@ The browser is an offline self-check tool. It stores progress locally and can lo
 **Developer integration** — The installed `tf mcp` serves JSON-RPC over stdio. Configure the absolute executable path in a trusted MCP client with a single `mcp` argument. Grant access only to intended files. It can read and write with the local account's permissions. There is no public endpoint to expose.
 
 **开发者接入** — 通过已安装的 `tf mcp` 启动本机标准输入输出服务。在可信客户端指定绝对路径与参数 `mcp`，限制文件权限，不要暴露到公网。
+
+## Guided review
+
+Load the skill in a new session. These are expected responses to try, not a record of native host tests. The skill guides the agent and does not intercept direct CLI calls.
+
+加载技能后可用下面的例子试用。表中是预期行为，实际执行取决于宿主。直接调用命令行不会触发对话引导。
+
+| Try / 试着说 | Expected / 预期 |
+|---|---|
+| Start / 开始 | Ask about missing goals and wait. 先询问需求，不直接生成文件。 |
+| Calculus, unsure of level / 高数求导，不知道自己什么水平 | One diagnostic question, then wait. 先测一题，等回答。 |
+| Two exams tomorrow, 40 minutes / 明天考两门，只剩 40 分钟 | Establish priorities and tradeoffs. 确认优先级，指出哪些来不及。 |
+| Continue / 接着上次 | Use confirmed progress or ask where you stopped. 没记录就问上次停在哪。 |
+| Only a PDF quiz / 只要 PDF 试卷 | Confirm missing scope only. 只补问必要范围，不附送答案或其他文件。 |
+| Page 3 unreadable / 第三页看不清 | Identify the gap and offer a partial route. 标注缺口，可先学清晰部分。 |
+| Export failed / 导出中断 | State what survived before resuming. 核实已有结果，说明恢复步骤和待完成项。 |
