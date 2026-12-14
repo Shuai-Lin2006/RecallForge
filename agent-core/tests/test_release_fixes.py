@@ -77,6 +77,9 @@ class ReleaseFixes(unittest.TestCase):
         ):
             text = (root / path).read_text(encoding="utf-8")
             self.assertIn("用户明确的教学偏好优先", text[:500])
+            self.assertIn("先确认复习目标", text[:1000])
+            self.assertIn("等待回复，不运行工具或生成文件", text)
+            self.assertIn("仅在用户要求或同意文件交付时", text)
             self.assertIn("来源核验", text)
             self.assertIn("安全", text)
             self.assertNotIn("模拟卷应至少 3 题", text)

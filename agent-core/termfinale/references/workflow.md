@@ -2,6 +2,8 @@
 
 用户明确的教学偏好优先。语言、严谨程度、篇幅、题量和输出形式服从最新要求，以下建议只填补未指定部分。始终保留来源核验、安全与结构校验。
 
+**先确认复习目标。** 若只说“开始”“帮我复习”或只上传资料，且没有已确认的任务，先只问缺失项，等待回复，不运行工具或生成文件。例如“复习哪门课、哪些章节？想先测几题、听讲解、排计划，还是做成文件？可选说说考试时间、基础、难点和讲解偏好。”允许一句话回答，不要求姓名、学号或专门写提示词。用户让你决定时默认先在对话里诊断，不默认导出。换课时只补问新课程的缺口，已知信息不重复问。明确任务或继续已确认的计划时直接执行，不重复询问。仅在用户要求或同意文件交付时才生成学习文件，未指定格式先问，按需导出。
+
 下文 `tf` 代表技能目录下的可执行文件，以绝对路径加引号调用。输出为 JSON，日志在 stderr。新文件用未占用的路径。只做用户需要的部分。
 
 1. `tf doctor`（缺 Typst 或开源字体时查看 `install_hints`，也可运行 `setup_skill.py --upgrade --with-fonts` 拉取私有开源字体，或先用 `tf web` 输出免字体离线交互 HTML）。遇到超过 300 页的整本教材 PDF，先运行 `tf toc 教材.pdf` 获取章节目录与 1-based 原页码范围，再带 `--pages 起始-结束`（如 `--pages 86-120`，单次上限 300 页，保留原页码 `P86`）运行 `tf ingest` 及后续 `check`/`grade`/`export`/`web`/`anki`。`tf ingest 讲义.pdf 笔记.md 板书.png --assets-dir figures > ledger.json`，支持 PDF/PPTX/DOCX/MD/TXT 及常见图片（PNG/JPG/WEBP，最多 60 文件 / 256 MiB），自动过滤 PDF 斜向旋转水印字形。扫描件或板书照片可加 `--ocr`，若出现 `ocr_low_quality` 须直接视觉看图核对，切勿盲信 OCR 文本；后续命令保持相同参数。抽查每个入选章节和所有引用公式、图表，检查裁图边缘及符号。保留 sha256、unit、页码。素材不足时缩小结论范围。
@@ -15,7 +17,7 @@
    - **法学/历史/政治/人文社科**：`diagram`（`timeline` 演进时间轴、`flowchart` 构成要件判定树、`matrix_2x2`）+ `case_study`（判例/史料剖析）+ `comparison`（学派/法条异同表）+ 主观题 `manual_rubric` 配合 `required_points` 核对指定字词，语义由人评阅。
    开卷给检索线索。可写 scaffold 补薄弱先修，extension 给进阶迁移，key_points、pitfalls 留给速记。先独立求解，再写例题和新情境练习。考试每题唯一英文数字短 ID，可用连字符或下划线。写明条件、单位与适用域。分步得分写在步骤尾部如（4 分），总和必须吻合。为等价方法给 rubric_note。
 5. `tf check profile.json pack.json 讲义.pdf > review.json`。核查 errors、warnings、coverage 和 checked。上下文紧张时用 --brief 获取 review_queue，再按题号读取完整检查文件。verified 只支持指定运算，逐题对照题面和输入、定义域、所求与中间步骤。key_checked 只核对键格式，重做并查证。manual 提供参考解、评分标准，交人评阅。不要用常量代替公式。发现问题改源数据后复查。
-6. `tf export profile.json pack.json 讲义.pdf --out print-01 --all-outputs --brief`（单次解析审核一键齐出四册 PDF + `deck.apkg` + 内嵌全部矢量图/电路/分子结构与有限答案比对的单文件离线交互工作台 `study_app.html`；大课可按章编写后用 `tf merge-packs ch1.json ch2.json --out pack.json` 合并）。学生在 `study_app.html` 完成模考与 FSRS 闪卡后导出的 `review_session.json`，用 `tf sync profile.json review_session.json --out next.json` 一键批量回喂记录本人回忆评级并列出错因，错题列表不会写入实测成绩。逐页渲染检查标题、公式、图表、分页、作答空间和答案对应，必要时换新目录重出。audit.json 与 publication.json 只供本地追踪，可能含个人和课程信息。
+6. 仅在用户选择全套交付时使用以下全量示例，单项需求先查看对应命令的 --help。`tf export profile.json pack.json 讲义.pdf --out print-01 --all-outputs --brief`（单次解析审核一键齐出四册 PDF + `deck.apkg` + 内嵌全部矢量图/电路/分子结构与有限答案比对的单文件离线交互工作台 `study_app.html`；大课可按章编写后用 `tf merge-packs ch1.json ch2.json --out pack.json` 合并）。学生在 `study_app.html` 完成模考与 FSRS 闪卡后导出的 `review_session.json`，用 `tf sync profile.json review_session.json --out next.json` 一键批量回喂记录本人回忆评级并列出错因，错题列表不会写入实测成绩。逐页渲染检查标题、公式、图表、分页、作答空间和答案对应，必要时换新目录重出。audit.json 与 publication.json 只供本地追踪，可能含个人和课程信息。
 7. 从 publication.json 的 drills 或 exam_sections[].questions 将印刷题号映射到 problem_id，勿靠数组下标猜。`tf grade profile.json pack.json 讲义.pdf --responses replies.json --out next.json`，replies 为 ID 到作答字符串的对象，适合逐轮提交真实新作答，跳过空题、人工题。也可以直接传新版网页导出的 review_session.json。此时须使用对应的原始课程包和资料，工具不采信网页自带答案。查看 manual_review_ids，主观题和代码题交人工评阅。全为人工题时不生成判分画像。只有 applied_to_plan 为真才更新。连续导入时，同一主题与最近一批成绩和题目背景完全相同会列在 unchanged_topics。不要倒序导入旧快照。若还要同步自评，以上一步输出的画像执行 sync 并另存。按新的 plan 调整下一道题。
 
 ## 按需使用开发版能力

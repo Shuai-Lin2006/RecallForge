@@ -1,3 +1,7 @@
+# 1.0.1 · 2026-12-14
+
+Ask for missing study goals before acting on a vague start. Continue clear tasks directly. Request a format before file delivery when unspecified. This is host guidance, not a CLI lock.
+
 # 1.0.0 · 2026-12-14
 
 First independent public release of **RecallForge**, built on TermFinale.

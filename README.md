@@ -3,7 +3,7 @@
 <h3 align="center">Study with your AI agent. Trace a claim, check an answer and pick up tomorrow.</h3>
 
 <p align="center">
-  <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-1.0.0.zip"><b>Download v1.0.0</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip">Try the samples</a> · <a href="#install">Install</a> · <a href="docs/validation.md">Test records</a>
+  <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-1.0.1.zip"><b>Download v1.0.1</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-examples.zip">Try the samples</a> · <a href="#install">Install</a> · <a href="docs/validation.md">Test records</a>
 </p>
 <p align="center"><a href="#agents">Codex · Antigravity · DSH NEXT · WorkBuddy · Doubao Work</a> &nbsp; | &nbsp; <a href="LICENSE">AGPL v3</a> &nbsp; | &nbsp; <a href=".github/workflows/check.yml">Python 3.12</a></p>
 
@@ -25,7 +25,7 @@ Chat works well for a single explanation. A week later, you may want the origina
 
 ## Try it in a minute
 
-**Just exploring?** Download the [sample bundle](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-examples.zip), extract it and open `tangent/study_app.html`. No install or agent needed. Choose **专项练习** (practice), enter `-6` for the first question and click **核对答案** (check). The Chinese `daoshu` folder has a longer lesson on the same concept.
+**Just exploring?** Download the [sample bundle](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-examples.zip), extract it and open `tangent/study_app.html`. No install or agent needed. Choose **专项练习** (practice), enter `-6` for the first question and click **核对答案** (check). The Chinese `daoshu` folder has a longer lesson on the same concept.
 
 <a id="gallery"></a>
 
@@ -80,13 +80,15 @@ In-order traversal respects the search tree ordering. Increasing insertions with
 
 ## Install
 
+**v1.0.1** · Try “Start” after loading the skill. It should ask about missing goals before generating files. To upgrade, run the new installer in the same course with the same options plus `--upgrade` (PowerShell `-Upgrade`), then open a fresh session.
+
 No separate RecallForge account or API key is required. Your agent’s permissions, fees and usage limits still apply.
 
 ### 1 · Pick a course folder
 
 Use a desktop agent that can read files and run local commands. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) or **Python 3.12**. First setup downloads Python dependencies. Start with HTML. PDF export additionally needs [Typst](https://github.com/typst/typst/releases) and a matching CJK font pair, even for English lessons.
 
-1. Download the **[student ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-1.0.0.zip)** from [Releases](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.0). Extract it. Open a terminal **in the extracted RecallForge folder**. If using a source checkout, first enter `agent-core/`.
+1. Download the **[student ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-1.0.1.zip)** from [Releases](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.1). Extract it. Open a terminal **in the extracted RecallForge folder**. If using a source checkout, first enter `agent-core/`.
 2. Choose a new, dedicated folder for the course. Avoid installing in your home directory or an unrelated project. Run one of the commands below. DSH and Claude users should choose their host option in the table first.
 3. Copy a few authorized lecture files to the course folder. Open **that folder** in your agent. Start a new local session so the host can discover the skill.
 
@@ -106,7 +108,7 @@ On macOS, opening `Start.command` also creates a sibling course folder named `�
 & "$HOME\Calculus\.agents\skills\termfinale\scripts\tf.cmd" doctor
 ```
 
-If PowerShell scripts are restricted, run `python setup_skill.py "$HOME\Calculus"` with Python 3.12. A successful check reports version `1.0.0`. With `pdf_ready: false`, continue with HTML or Anki. The [bilingual field guide](docs/guide.md) covers fonts, OCR, scientific tools, updates and recovery.
+If PowerShell scripts are restricted, run `python setup_skill.py "$HOME\Calculus"` with Python 3.12. A successful check reports version `1.0.1`. With `pdf_ready: false`, continue with HTML or Anki. The [bilingual field guide](docs/guide.md) covers fonts, OCR, scientific tools, updates and recovery.
 
 ### Agents
 
@@ -115,7 +117,7 @@ If PowerShell scripts are restricted, run `python setup_skill.py "$HOME\Calculus
 | OpenAI Codex | Default install. Open the course and type `$termfinale` followed by your request. | CLI 0.177.4 · Indexed notes and generated a plan |
 | Antigravity | Default install. Select `/termfinale` in the local workspace. | Earlier course generation reported. Latest CLI 1.5.30 attempt stopped at quota after workflow access. |
 | DSH NEXT | Add `--host dsh` or `-HostMode dsh` at install. Add the course as a workspace and ask to load `termfinale`. | 2.0.21-next · Indexed notes and generated a plan |
-| Tencent WorkBuddy | Default install in an accessible workspace. Import the [small bridge ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.0/RecallForge-local-skill.zip) under Skills. Give the task the full local course path. | 5.12.3 · Indexed notes and generated a plan |
+| Tencent WorkBuddy | Default install in an accessible workspace. Import the [small bridge ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.1/RecallForge-local-skill.zip) under Skills. Give the task the full local course path. | 5.12.3 · Indexed notes and generated a plan |
 | Doubao Work / 豆包工作 | Default install plus [local skill setup](docs/guide.md#desktop). Use **Work → Local Computer** and specify the course folder. | 2.37.12 · Indexed notes and generated a plan |
 | Claude Code | Add `--host claude` or `-HostMode claude`. Check for `/termfinale`. | Project alias installed. Native execution unverified. |
 
