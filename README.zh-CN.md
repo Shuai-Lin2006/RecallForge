@@ -41,6 +41,47 @@
 
 [查看中文课例原文](agent-core/examples/daoshu/source.md) · [课程包](agent-core/examples/daoshu/pack.json)
 
+## 换一门课，试试这五题
+
+从 [12 组历史课程测试](agent-core/eval/REPORT.md)的试卷中选取并改写。先想好答案，再展开核对。下方提示为本页补写，开放题需人工评阅。
+
+<details>
+<summary>C 语言 · 0x5A 保留低四位，再把第 5 位设为 1（从 0 数），结果是多少？</summary>
+
+0x0A | 0x20 = 0x2A = 42。
+
+</details>
+
+<details>
+<summary>经济学 · 商品自身降价和消费者收入增加，哪个会移动需求曲线？</summary>
+
+其他条件不变，自身降价沿曲线移动。对正常品，收入增加使需求曲线右移。
+
+</details>
+
+<details>
+<summary>历史 · 为什么海地革命要从废奴和建国两个角度理解？</summary>
+
+分别找一条改变奴隶法律身份和一条改变统治权归属的史料，说明两者如何相互影响。
+
+</details>
+
+<details>
+<summary>数据结构 · 中序遍历有序，查找为什么仍可能很慢？</summary>
+
+二叉搜索树按左、根、右访问得到有序序列。递增插入且不平衡时，树可退化成链，最坏查找为 O(n)。
+
+</details>
+
+<details>
+<summary>物理 · 1609 m 换成 km，单位如何消去？</summary>
+
+1609 m × (1 km / 1000 m) = 1.609 km。
+
+</details>
+
+**这些题怎么验？** C 语言和物理样例有独立复算，另外三门保留人工评阅。以上是历史试题节选，下载包仍为中英文微积分样例。 [DSH 与反重力分别验证了什么？](docs/validation.md#field-notes)
+
 <a id="install"></a>
 ## 安装到自己的课程目录
 

@@ -48,3 +48,15 @@ These historical hashes cannot identify the v1 binary. The doctor version, teach
 For decision logic, see [algorithm notes](../agent-core/docs/algorithms.md), [benchmark code](../agent-core/eval/bench_algorithms.py) and [historical measurements](../agent-core/eval/bench_algorithms_results.json). The benchmark requires separately authorized textbooks. Neither simulations nor model scores measure real grades.
 
 12 个小样本包含多模态演示，不能等同于完整学期。早期物理盲评中直接对话两次胜出。后续三学科比较也显示直接写作的纯文本更受偏好，完整工作流在两门胜出、一门持平。引入分阶段写作后，对两门选定课程的复测有改善。样本由模型评判，尚无真实学生对照研究。欢迎提交匿名最小复现，尤其是让你误解概念的讲解。
+
+<a id="field-notes"></a>
+
+## Two different checks · 两类历史实测
+
+**DSH NEXT 2.0.21-next** 在已登录的桌面工作区调用技能，自检、资料导入、生成计划三份输出均与本地命令逐字节相同。[四个宿主的哈希记录](evidence/hosts-compat5.sha256.txt)可对照。这验证了工具调用一致性，无法据此排名教学能力。
+
+**Antigravity** 的 RC2 工程交接记录另有数学分析排版样张。讲义、试卷、答案、速记分别为 1、2、1、1 页，四份各通过 11 项 PDF 检查。人工检查涉及上确界符号、极限分式、答案隔离和分步赋分。样张只有两个主题和两道题，审计还提示缺少例题与练习。最近一次宿主对照遇到额度限制，未计入上面的四宿主结果。
+
+The DSH comparison tested byte-level agreement on three commands. A separate Antigravity RC2 handoff recorded four analysis PDFs (five pages total), each passing 11 layout checks. Its audit flagged missing examples and practice. These were different tasks, not a head-to-head teaching trial. The public summary excludes private logs and course files.
+
+首页五道题取自历史课程评测 C、E、H、S、P 五份单题试卷。题目经改写，提示为编辑补充。每份仅代表一个知识点。 / The five homepage prompts were adapted from single-question papers C, E, H, S and P. They illustrate individual topics only.

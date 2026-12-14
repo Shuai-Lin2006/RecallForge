@@ -37,6 +37,47 @@ Chat works well for a single explanation. A week later, you may want the origina
 
 [Read the original paragraph](agent-core/examples/tangent/source.md) · [Inspect the lesson](agent-core/examples/tangent/pack.json)
 
+## Five questions beyond calculus
+
+Adapted from papers in [12 earlier course tests](agent-core/eval/REPORT.md). Try each before opening it. The hints are new. Open responses need human review.
+
+<details>
+<summary>C · Keep the low four bits of 0x5A and set bit 5 (counting from 0). What remains?</summary>
+
+0x0A | 0x20 = 0x2A = 42.
+
+</details>
+
+<details>
+<summary>Economics · A price cut or a rise in income — which shifts the demand curve?</summary>
+
+Holding other factors fixed, a change in own price moves along the curve. Higher income shifts demand for a normal good to the right.
+
+</details>
+
+<details>
+<summary>History · How did the Haitian Revolution connect emancipation with state building?</summary>
+
+Choose evidence for a change in legal status and for a transfer of political power. Explain how one shaped the other.
+
+</details>
+
+<details>
+<summary>Data structures · If traversal is sorted, why can search still be slow?</summary>
+
+In-order traversal respects the search tree ordering. Increasing insertions without balancing can produce a chain with O(n) worst-case search.
+
+</details>
+
+<details>
+<summary>Physics · Convert 1609 m to km. Which units cancel?</summary>
+
+1609 m × (1 km / 1000 m) = 1.609 km.
+
+</details>
+
+**What was checked?** C and physics included independent calculations. The other three used human review criteria. The downloadable lessons remain calculus samples. [DSH and Antigravity test notes](docs/validation.md#field-notes)
+
 ## Install
 
 No separate RecallForge account or API key is required. Your agent’s permissions, fees and usage limits still apply.
