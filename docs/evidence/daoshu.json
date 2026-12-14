@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "0-example 待人工评阅",
+    "0-example-3 待人工评阅",
+    "D2 待人工评阅",
+    "D2 训练难度 2，建议 1",
+    "D3 待人工评阅",
+    "D3 训练难度 3，建议 1",
+    "T1 待人工评阅",
+    "本卷仅 1 道题（共 10 分），建议至少 3 题覆盖回忆、应用与迁移"
+  ],
+  "coverage": {
+    "required": 1,
+    "present": 1,
+    "cited": 1,
+    "missing": [],
+    "excluded": [],
+    "unscheduled": [],
+    "topics_with_examples": 1,
+    "topics_with_drills": 1,
+    "topics_with_exam": 1,
+    "uncovered_in_exam": [],
+    "source_files_total": 1,
+    "source_files_cited": 1,
+    "source_files_unused": [],
+    "assets_extracted": 0,
+    "assets_referenced": 0,
+    "verification_breakdown": {
+      "verified": 2,
+      "key_checked": 0,
+      "manual": 5
+    }
+  },
+  "pages": {
+    "lecture": 3,
+    "exam": 1,
+    "answers": 1,
+    "cram": 2
+  },
+  "exam_summary": {
+    "questions": 1,
+    "points": 10,
+    "minutes": 10
+  },
+  "grade_D1": {
+    "topic": "导数",
+    "verifier": "sympy_calculus",
+    "applied_to_plan": true,
+    "verification_status": "verified",
+    "correct": true,
+    "expected": "-6",
+    "error_cause": null
+  }
+}

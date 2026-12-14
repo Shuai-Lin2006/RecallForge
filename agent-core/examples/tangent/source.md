@@ -1,0 +1,1 @@
+For a differentiable function, the tangent at x = a passes through (a, f(a)) with slope f'(a). For f(x) = x^2, the derivative is 2x. Adding a constant shifts the graph vertically and leaves the derivative unchanged.

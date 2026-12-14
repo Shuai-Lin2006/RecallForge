@@ -1,0 +1,1581 @@
+{
+  "$defs": {
+    "AnswerBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "answer",
+          "default": "answer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "is_open": {
+          "default": false,
+          "title": "Is Open",
+          "type": "boolean"
+        },
+        "verifier": {
+          "default": "manual_rubric",
+          "title": "Verifier",
+          "type": "string"
+        },
+        "verification_status": {
+          "default": "manual",
+          "enum": [
+            "verified",
+            "key_checked",
+            "manual"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        },
+        "rubric": {
+          "items": {
+            "$ref": "#/$defs/RubricStep"
+          },
+          "title": "Rubric",
+          "type": "array"
+        },
+        "rubric_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rubric Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "AnswerBlock",
+      "type": "object"
+    },
+    "CaseStudyPubBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "case_study",
+          "default": "case_study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "context": {
+          "title": "Context",
+          "type": "string"
+        },
+        "analysis": {
+          "title": "Analysis",
+          "type": "string"
+        },
+        "takeaway": {
+          "title": "Takeaway",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "context",
+        "analysis",
+        "takeaway"
+      ],
+      "title": "CaseStudyPubBlock",
+      "type": "object"
+    },
+    "Chapter": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "title": "Sections",
+          "type": "array"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "sections"
+      ],
+      "title": "Chapter",
+      "type": "object"
+    },
+    "CitationBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "citation",
+          "default": "citation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "visual_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visual Note"
+        }
+      },
+      "required": [
+        "index",
+        "unit",
+        "file",
+        "location",
+        "quote"
+      ],
+      "title": "CitationBlock",
+      "type": "object"
+    },
+    "CodeBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "code",
+          "default": "code",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Explanation"
+        }
+      },
+      "required": [
+        "number",
+        "language",
+        "title",
+        "source"
+      ],
+      "title": "CodeBlock",
+      "type": "object"
+    },
+    "DefinitionBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "definition",
+          "default": "definition",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "body"
+      ],
+      "title": "DefinitionBlock",
+      "type": "object"
+    },
+    "ErrorClinicPubBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "error_clinic",
+          "default": "error_clinic",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "wrong": {
+          "title": "Wrong",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "right": {
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "wrong",
+        "why",
+        "right"
+      ],
+      "title": "ErrorClinicPubBlock",
+      "type": "object"
+    },
+    "ExamSection": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "question_count": {
+          "title": "Question Count",
+          "type": "integer"
+        },
+        "total_points": {
+          "title": "Total Points",
+          "type": "integer"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/ExerciseBlock"
+          },
+          "title": "Questions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "title",
+        "question_count",
+        "total_points",
+        "questions"
+      ],
+      "title": "ExamSection",
+      "type": "object"
+    },
+    "ExampleBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "example",
+          "default": "example",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "eq_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eq Number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "question_type": {
+          "title": "Question Type",
+          "type": "string"
+        },
+        "problem_id": {
+          "title": "Problem Id",
+          "type": "string"
+        },
+        "op": {
+          "title": "Op",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "has_stem": {
+          "title": "Has Stem",
+          "type": "boolean"
+        },
+        "has_proof": {
+          "title": "Has Proof",
+          "type": "boolean"
+        },
+        "figures": {
+          "items": {
+            "$ref": "#/$defs/FigureBlock"
+          },
+          "title": "Figures",
+          "type": "array"
+        },
+        "answer": {
+          "$ref": "#/$defs/AnswerBlock"
+        },
+        "explanation": {
+          "$ref": "#/$defs/ExplanationBlock"
+        }
+      },
+      "required": [
+        "number",
+        "level",
+        "question_type",
+        "problem_id",
+        "op",
+        "prompt",
+        "has_stem",
+        "has_proof",
+        "answer",
+        "explanation"
+      ],
+      "title": "ExampleBlock",
+      "type": "object"
+    },
+    "ExerciseBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "exercise",
+          "default": "exercise",
+          "title": "Kind",
+          "type": "string"
+        },
+        "slot": {
+          "enum": [
+            "drill",
+            "exam"
+          ],
+          "title": "Slot",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "section_title": {
+          "title": "Section Title",
+          "type": "string"
+        },
+        "topic": {
+          "title": "Topic",
+          "type": "string"
+        },
+        "points": {
+          "title": "Points",
+          "type": "integer"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "question_type": {
+          "title": "Question Type",
+          "type": "string"
+        },
+        "answer_space_mm": {
+          "title": "Answer Space Mm",
+          "type": "integer"
+        },
+        "answer_style": {
+          "enum": [
+            "blank_math",
+            "lined_essay",
+            "inline_short",
+            "choice_inline"
+          ],
+          "title": "Answer Style",
+          "type": "string"
+        },
+        "answer_lines": {
+          "title": "Answer Lines",
+          "type": "integer"
+        },
+        "problem_id": {
+          "title": "Problem Id",
+          "type": "string"
+        },
+        "op": {
+          "title": "Op",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "figures": {
+          "items": {
+            "$ref": "#/$defs/FigureBlock"
+          },
+          "title": "Figures",
+          "type": "array"
+        },
+        "has_stem": {
+          "title": "Has Stem",
+          "type": "boolean"
+        },
+        "has_proof": {
+          "title": "Has Proof",
+          "type": "boolean"
+        },
+        "answer": {
+          "$ref": "#/$defs/AnswerBlock"
+        },
+        "explanation": {
+          "$ref": "#/$defs/ExplanationBlock"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationBlock"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "trap": {
+          "title": "Trap",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot",
+        "number",
+        "section_title",
+        "topic",
+        "points",
+        "level",
+        "question_type",
+        "answer_space_mm",
+        "answer_style",
+        "answer_lines",
+        "problem_id",
+        "op",
+        "prompt",
+        "has_stem",
+        "has_proof",
+        "answer",
+        "explanation",
+        "trap"
+      ],
+      "title": "ExerciseBlock",
+      "type": "object"
+    },
+    "ExperimentPubBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "experiment",
+          "default": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "objective": {
+          "title": "Objective",
+          "type": "string"
+        },
+        "setup": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setup"
+        },
+        "procedure": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Procedure",
+          "type": "array"
+        },
+        "observation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observation"
+        },
+        "conclusion": {
+          "title": "Conclusion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "objective",
+        "procedure",
+        "conclusion"
+      ],
+      "title": "ExperimentPubBlock",
+      "type": "object"
+    },
+    "ExplanationBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "explanation",
+          "default": "explanation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "problem_id": {
+          "title": "Problem Id",
+          "type": "string"
+        },
+        "has_proof": {
+          "default": false,
+          "title": "Has Proof",
+          "type": "boolean"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "trap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trap"
+        }
+      },
+      "required": [
+        "problem_id",
+        "steps"
+      ],
+      "title": "ExplanationBlock",
+      "type": "object"
+    },
+    "FigureBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "figure",
+          "default": "figure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "file": {
+          "default": "",
+          "title": "File",
+          "type": "string"
+        },
+        "caption": {
+          "title": "Caption",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "alt": {
+          "title": "Alt",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scene"
+        }
+      },
+      "required": [
+        "number",
+        "caption",
+        "location",
+        "alt"
+      ],
+      "title": "FigureBlock",
+      "type": "object"
+    },
+    "FormulaBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "formula",
+          "default": "formula",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "expr_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expr Id"
+        },
+        "display_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Text"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Explanation"
+        }
+      },
+      "required": [
+        "number",
+        "label"
+      ],
+      "title": "FormulaBlock",
+      "type": "object"
+    },
+    "ParagraphBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "paragraph",
+          "default": "paragraph",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "ParagraphBlock",
+      "type": "object"
+    },
+    "PatternPubBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pattern",
+          "default": "pattern",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "cue": {
+          "title": "Cue",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "guard": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Guard"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "cue",
+        "steps"
+      ],
+      "title": "PatternPubBlock",
+      "type": "object"
+    },
+    "PlanTopicSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "title": "Topic",
+          "type": "string"
+        },
+        "mastery": {
+          "title": "Mastery",
+          "type": "string"
+        },
+        "minutes": {
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "root_cause_prereqs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Root Cause Prereqs",
+          "type": "array"
+        },
+        "recommended_level": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recommended Level"
+        }
+      },
+      "required": [
+        "topic",
+        "mastery",
+        "minutes",
+        "priority",
+        "method"
+      ],
+      "title": "PlanTopicSummary",
+      "type": "object"
+    },
+    "PublicationMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "default": "2.1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "discipline": {
+          "default": "general",
+          "title": "Discipline",
+          "type": "string"
+        },
+        "course": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$",
+          "title": "Course",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$",
+          "title": "Title",
+          "type": "string"
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subtitle"
+        },
+        "semester": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Semester"
+        },
+        "school_label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f]+$",
+          "title": "School Label",
+          "type": "string"
+        },
+        "duration": {
+          "title": "Duration",
+          "type": "integer"
+        },
+        "total_points": {
+          "title": "Total Points",
+          "type": "integer"
+        },
+        "exam_format": {
+          "title": "Exam Format",
+          "type": "string"
+        },
+        "exam_seal": {
+          "default": false,
+          "title": "Exam Seal",
+          "type": "boolean"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "budget_minutes": {
+          "title": "Budget Minutes",
+          "type": "integer"
+        },
+        "mock_minutes": {
+          "title": "Mock Minutes",
+          "type": "integer"
+        },
+        "debrief_minutes": {
+          "title": "Debrief Minutes",
+          "type": "integer"
+        },
+        "teaching_style": {
+          "default": "直观启发型",
+          "title": "Teaching Style",
+          "type": "string"
+        },
+        "teaching_guidance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Teaching Guidance"
+        },
+        "goal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Goal"
+        },
+        "goal_band": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Goal Band"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulty"
+        },
+        "student_major": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Student Major"
+        },
+        "student_school": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Student School"
+        },
+        "student_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Student Level"
+        },
+        "verified_count": {
+          "default": 0,
+          "title": "Verified Count",
+          "type": "integer"
+        },
+        "key_checked_count": {
+          "default": 0,
+          "title": "Key Checked Count",
+          "type": "integer"
+        },
+        "manual_count": {
+          "default": 0,
+          "title": "Manual Count",
+          "type": "integer"
+        },
+        "instructions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Instructions",
+          "type": "array"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "course",
+        "title",
+        "school_label",
+        "duration",
+        "total_points",
+        "exam_format",
+        "days",
+        "budget_minutes",
+        "mock_minutes",
+        "debrief_minutes",
+        "instructions",
+        "attribution",
+        "references"
+      ],
+      "title": "PublicationMeta",
+      "type": "object"
+    },
+    "RubricStep": {
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "title": "Step",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "points": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Points"
+        }
+      },
+      "required": [
+        "step",
+        "text"
+      ],
+      "title": "RubricStep",
+      "type": "object"
+    },
+    "ScheduleDay": {
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "title": "Day",
+          "type": "integer"
+        },
+        "tasks": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tasks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "day",
+        "tasks"
+      ],
+      "title": "ScheduleDay",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "topic": {
+          "title": "Topic",
+          "type": "string"
+        },
+        "mastery": {
+          "title": "Mastery",
+          "type": "string"
+        },
+        "minutes": {
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "trap": {
+          "title": "Trap",
+          "type": "string"
+        },
+        "authored_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authored Summary"
+        },
+        "key_points": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Points",
+          "type": "array"
+        },
+        "pitfalls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pitfalls",
+          "type": "array"
+        },
+        "rule_summary": {
+          "title": "Rule Summary",
+          "type": "string"
+        },
+        "intuition_summary": {
+          "title": "Intuition Summary",
+          "type": "string"
+        },
+        "blocks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "answer": "#/$defs/AnswerBlock",
+                "case_study": "#/$defs/CaseStudyPubBlock",
+                "citation": "#/$defs/CitationBlock",
+                "code": "#/$defs/CodeBlock",
+                "definition": "#/$defs/DefinitionBlock",
+                "error_clinic": "#/$defs/ErrorClinicPubBlock",
+                "example": "#/$defs/ExampleBlock",
+                "exercise": "#/$defs/ExerciseBlock",
+                "experiment": "#/$defs/ExperimentPubBlock",
+                "explanation": "#/$defs/ExplanationBlock",
+                "figure": "#/$defs/FigureBlock",
+                "formula": "#/$defs/FormulaBlock",
+                "paragraph": "#/$defs/ParagraphBlock",
+                "pattern": "#/$defs/PatternPubBlock",
+                "table": "#/$defs/TableBlock",
+                "theorem": "#/$defs/TheoremBlock"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ParagraphBlock"
+              },
+              {
+                "$ref": "#/$defs/DefinitionBlock"
+              },
+              {
+                "$ref": "#/$defs/TheoremBlock"
+              },
+              {
+                "$ref": "#/$defs/FormulaBlock"
+              },
+              {
+                "$ref": "#/$defs/TableBlock"
+              },
+              {
+                "$ref": "#/$defs/FigureBlock"
+              },
+              {
+                "$ref": "#/$defs/CodeBlock"
+              },
+              {
+                "$ref": "#/$defs/ExperimentPubBlock"
+              },
+              {
+                "$ref": "#/$defs/CaseStudyPubBlock"
+              },
+              {
+                "$ref": "#/$defs/PatternPubBlock"
+              },
+              {
+                "$ref": "#/$defs/ErrorClinicPubBlock"
+              },
+              {
+                "$ref": "#/$defs/ExampleBlock"
+              },
+              {
+                "$ref": "#/$defs/ExerciseBlock"
+              },
+              {
+                "$ref": "#/$defs/CitationBlock"
+              },
+              {
+                "$ref": "#/$defs/AnswerBlock"
+              },
+              {
+                "$ref": "#/$defs/ExplanationBlock"
+              }
+            ]
+          },
+          "title": "Blocks",
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationBlock"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "topic",
+        "mastery",
+        "minutes",
+        "method",
+        "trap",
+        "rule_summary",
+        "intuition_summary",
+        "blocks"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "SourceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "SourceRecord",
+      "type": "object"
+    },
+    "TableBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table",
+          "default": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "caption": {
+          "title": "Caption",
+          "type": "string"
+        },
+        "headers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "number",
+        "caption",
+        "headers",
+        "rows"
+      ],
+      "title": "TableBlock",
+      "type": "object"
+    },
+    "TheoremBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "theorem",
+          "default": "theorem",
+          "title": "Kind",
+          "type": "string"
+        },
+        "variant": {
+          "default": "rule",
+          "enum": [
+            "theorem",
+            "rule",
+            "corollary",
+            "principle",
+            "remark",
+            "pitfall",
+            "summary"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "body"
+      ],
+      "title": "TheoremBlock",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "#/$defs/PublicationMeta"
+    },
+    "plan_topics": {
+      "items": {
+        "$ref": "#/$defs/PlanTopicSummary"
+      },
+      "title": "Plan Topics",
+      "type": "array"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/ScheduleDay"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "chapters": {
+      "items": {
+        "$ref": "#/$defs/Chapter"
+      },
+      "title": "Chapters",
+      "type": "array"
+    },
+    "exam_sections": {
+      "items": {
+        "$ref": "#/$defs/ExamSection"
+      },
+      "title": "Exam Sections",
+      "type": "array"
+    },
+    "drills": {
+      "items": {
+        "$ref": "#/$defs/ExerciseBlock"
+      },
+      "title": "Drills",
+      "type": "array"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/CitationBlock"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRecord"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "meta",
+    "plan_topics",
+    "schedule",
+    "chapters",
+    "exam_sections",
+    "drills",
+    "citations",
+    "sources"
+  ],
+  "title": "PublicationDocument",
+  "type": "object"
+}

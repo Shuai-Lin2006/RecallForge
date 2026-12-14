@@ -1,0 +1,15 @@
+{
+  "courses": [
+    {
+      "name": "Calculus",
+      "topics": [
+        {
+          "name": "Tangent lines",
+          "kind": "计算"
+        }
+      ],
+      "exam_points": 10,
+      "mock_minutes": 12
+    }
+  ]
+}

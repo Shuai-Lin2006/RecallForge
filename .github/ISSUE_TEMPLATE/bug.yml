@@ -1,0 +1,24 @@
+name: Bug report / 问题反馈
+description: Report a reproducible course, installation or export problem.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic notes only. Never include student data, tokens, private exams or security reports. 请勿提交个人资料或密钥。
+  - type: input
+    id: env
+    attributes:
+      label: RecallForge version, OS, Python and agent / 运行环境
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest example and steps / 最小复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result / 预期与实际结果
+    validations:
+      required: true

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 206" role="img" aria-labelledby="name desc">
+<title id="name">RecallForge</title>
+<desc id="desc">An open book and a spark, beside the curve of a parabola and its tangent at minus one.</desc>
+<defs>
+  <pattern id="dots" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#769db3" opacity=".28"/></pattern>
+  <linearGradient id="ink"><stop stop-color="#0d2136"/><stop offset="1" stop-color="#163b51"/></linearGradient>
+  <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b3fbe6"/><stop offset="1" stop-color="#43c8b4"/></linearGradient>
+</defs>
+<rect width="1080" height="206" rx="20" fill="url(#ink)"/>
+<rect x="670" y="8" width="400" height="190" fill="url(#dots)"/>
+<g transform="translate(46,40)">
+  <path d="M9 32L56 49V105L9 87Z" fill="#e2f5f7"/>
+  <path d="M64 49L111 32V50L83 60V71L105 63V79L83 87V98L64 105Z" fill="url(#page)"/>
+  <path d="M3 96L60 118L117 96" fill="none" stroke="#4fceb9" stroke-linejoin="round" stroke-width="5"/>
+  <path d="M60 0Q62 18 80 20Q62 23 60 41Q57 23 39 20Q57 18 60 0" fill="#ffb477"/>
+</g>
+<text x="201" y="111" fill="#f9faf9" font-family="Inter,Helvetica,Arial,sans-serif" font-size="78" font-weight="700" letter-spacing="-3">Recall<tspan fill="#86ebd5">Forge</tspan></text>
+<text x="205" y="155" fill="#c0d9e4" font-family="Helvetica,Arial,sans-serif" font-size="19" letter-spacing="2.4">NOTES &#160; / &#160; PRACTICE &#160; / &#160; RECALL</text>
+<g fill="none">
+  <path d="M708 169H1044M902 18V188" stroke="#62839b" stroke-width="1.5"/>
+  <path d="M756 15Q902 323 1048 15" stroke="#75e1cf" stroke-width="4"/>
+  <path d="M754 53.8L885 187.9" stroke="#ffad73" stroke-width="3.5"/>
+  <path d="M832 133.6V169" stroke="#8bafc0" stroke-dasharray="4,5"/>
+  <circle cx="832" cy="133.6" r="8" fill="#ffad73" stroke="#102e43" stroke-width="3"/>
+</g>
+<text x="916" y="52" fill="#c1f7eb" font-family="Georgia,serif" font-size="25" font-style="italic">y = x²</text>
+<text x="733" y="154" font-size="17" fill="#ffbf92" font-family="monospace">(-1, 1)</text>
+</svg>

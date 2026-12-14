@@ -1,0 +1,76 @@
+{
+  "as_of": "2026-12-14",
+  "student": {
+    "daily_minutes": 30,
+    "level": "基本掌握"
+  },
+  "courses": [
+    {
+      "name": "合成算法对照课",
+      "days": 2,
+      "exam": "闭卷",
+      "mock_minutes": 0,
+      "topics": [
+        {
+          "name": "A 基础",
+          "kind": "理论",
+          "complexity": [
+            "理解"
+          ],
+          "evidence": [
+            {
+              "signal": "教师重点",
+              "origin": "用户陈述",
+              "locator": "合成对照"
+            }
+          ]
+        },
+        {
+          "name": "B 核心",
+          "kind": "计算",
+          "prerequisites": [
+            "A 基础"
+          ],
+          "complexity": [
+            "运算"
+          ],
+          "evidence": [
+            {
+              "signal": "教师重点",
+              "origin": "用户陈述",
+              "locator": "合成对照"
+            }
+          ]
+        },
+        {
+          "name": "C 应用",
+          "kind": "理论",
+          "prerequisites": [
+            "B 核心"
+          ],
+          "complexity": [
+            "公式"
+          ],
+          "evidence": [
+            {
+              "signal": "考纲",
+              "origin": "资料标注",
+              "locator": "合成对照"
+            }
+          ]
+        },
+        {
+          "name": "D 选学",
+          "kind": "理论",
+          "complexity": [
+            "关联"
+          ]
+        }
+      ],
+      "weak": [
+        "A 基础",
+        "B 核心"
+      ]
+    }
+  ]
+}

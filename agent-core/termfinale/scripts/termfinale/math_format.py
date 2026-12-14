@@ -1,0 +1,965 @@
+"""Safe, bounded translator from plain-text & LaTeX math notation to Typst math mode.
+
+Strictly whitelists mathematical symbols, LaTeX math commands, identifiers, operators,
+and standard function names so model-authored formulas (both standalone FormulaBlocks
+and inline `$...$` math spans in prose/rubrics) render in
+New Computer Modern Math with true stacked fractions, limits, integrals, radicals,
+sets, and Greek glyphs — while preventing any Typst code injection and gracefully
+falling back to plain text for prose.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+# Reject any CJK characters, double quotes, hash directives, backticks, semicolons, or control chars.
+# Note: single quote `'` is permitted as the standard mathematical prime operator (e.g. f'(x)).
+_FORBIDDEN_POST_RE = re.compile(r"[\u3400-\u9fff#\"`\\;\x00-\x1f]")
+_ALLOWED_POST_RE = re.compile(
+    r"^[A-Za-z0-9_^{}()\[\]+\-*/=.,:<>|!' \t"
+    r"−×·÷±∓≤≥≠≈≡∝∞∫∮∑∏√∂∇∈∉⊂⊆∪∩∀∃→←↔⇒⇔¬∧∨⊕°′…"
+    r"ℝℕℤℚℂ∅∘⊥∥∠⋯"
+    r"αβγδεζηθικλμνξπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΠΡΣΤΥΦΧΨΩ]+$"
+)
+
+_UNICODE_MAP = {
+    "−": "-",
+    "×": " times ",
+    "·": " dot ",
+    "÷": " div ",
+    "±": " plus.minus ",
+    "∓": " minus.plus ",
+    "≤": " <= ",
+    "≥": " >= ",
+    "≠": " != ",
+    "≈": " approx ",
+    "≡": " equiv ",
+    "∝": " prop ",
+    "∞": " infinity ",
+    "∮": " integral.cont ",
+    "∫": " integral ",
+    "∑": " sum ",
+    "∏": " product ",
+    "√": " sqrt ",
+    "∂": " partial ",
+    "∇": " nabla ",
+    "∈": " in ",
+    "∉": " in.not ",
+    "⊂": " subset ",
+    "⊆": " subset.eq ",
+    "∪": " union ",
+    "∩": " inter ",
+    "∀": " forall ",
+    "∃": " exists ",
+    "⇒": " ==> ",
+    "⇔": " <==> ",
+    "→": " -> ",
+    "←": " <- ",
+    "↔": " <-> ",
+    "¬": " not ",
+    "∧": " and ",
+    "∨": " or ",
+    "⊕": " xor ",
+    "′": "'",
+    "ℝ": " bb(R) ",
+    "ℕ": " bb(N) ",
+    "ℤ": " bb(Z) ",
+    "ℚ": " bb(Q) ",
+    "ℂ": " bb(C) ",
+    "∅": " nothing ",
+    "∘": " circle.small ",
+    "⊥": " perp ",
+    "∥": " parallel ",
+    "∠": " angle ",
+    "⋯": " dots.c ",
+    "…": " dots ",
+    "α": " alpha ",
+    "β": " beta ",
+    "γ": " gamma ",
+    "δ": " delta ",
+    "ε": " epsilon ",
+    "ζ": " zeta ",
+    "η": " eta ",
+    "θ": " theta ",
+    "ι": " iota ",
+    "κ": " kappa ",
+    "λ": " lambda ",
+    "μ": " mu ",
+    "ν": " nu ",
+    "ξ": " xi ",
+    "π": " pi ",
+    "ρ": " rho ",
+    "σ": " sigma ",
+    "τ": " tau ",
+    "υ": " upsilon ",
+    "φ": " phi ",
+    "χ": " chi ",
+    "ψ": " psi ",
+    "ω": " omega ",
+    "Γ": " Gamma ",
+    "Δ": " Delta ",
+    "Θ": " Theta ",
+    "Λ": " Lambda ",
+    "Ξ": " Xi ",
+    "Π": " Pi ",
+    "Σ": " Sigma ",
+    "Φ": " Phi ",
+    "Ψ": " Psi ",
+    "Ω": " Omega ",
+}
+
+# Simple zero-argument LaTeX symbol commands -> safe Typst math tokens
+_LATEX_SIMPLE_CMDS: dict[str, str] = {
+    "alpha": "alpha",
+    "beta": "beta",
+    "gamma": "gamma",
+    "delta": "delta",
+    "epsilon": "epsilon",
+    "varepsilon": "epsilon",
+    "zeta": "zeta",
+    "eta": "eta",
+    "theta": "theta",
+    "vartheta": "theta",
+    "iota": "iota",
+    "kappa": "kappa",
+    "lambda": "lambda",
+    "mu": "mu",
+    "nu": "nu",
+    "xi": "xi",
+    "pi": "pi",
+    "rho": "rho",
+    "sigma": "sigma",
+    "tau": "tau",
+    "upsilon": "upsilon",
+    "phi": "phi",
+    "varphi": "phi",
+    "chi": "chi",
+    "psi": "psi",
+    "omega": "omega",
+    "Gamma": "Gamma",
+    "Delta": "Delta",
+    "Theta": "Theta",
+    "Lambda": "Lambda",
+    "Xi": "Xi",
+    "Pi": "Pi",
+    "Sigma": "Sigma",
+    "Phi": "Phi",
+    "Psi": "Psi",
+    "Omega": "Omega",
+    "sin": "sin",
+    "cos": "cos",
+    "tan": "tan",
+    "cot": "cot",
+    "sec": "sec",
+    "csc": "csc",
+    "arcsin": "arcsin",
+    "arccos": "arccos",
+    "arctan": "arctan",
+    "sinh": "sinh",
+    "cosh": "cosh",
+    "tanh": "tanh",
+    "ln": "ln",
+    "log": "log",
+    "lg": "lg",
+    "exp": "exp",
+    "lim": "lim",
+    "max": "max",
+    "min": "min",
+    "sup": "sup",
+    "inf": "inf",
+    "det": "det",
+    "dim": "dim",
+    "ker": "ker",
+    "rank": "rank",
+    "tr": "tr",
+    "gcd": "gcd",
+    "lcm": "lcm",
+    "deg": "deg",
+    "arg": "arg",
+    "Pr": "Pr",
+    "Var": "Var",
+    "Cov": "Cov",
+    "sum": "sum",
+    "prod": "product",
+    "int": "integral",
+    "oint": "integral.cont",
+    "infty": "infinity",
+    "partial": "partial",
+    "nabla": "nabla",
+    "to": "->",
+    "rightarrow": "->",
+    "leftarrow": "<-",
+    "leftrightarrow": "<->",
+    "mapsto": "|->",
+    "Rightarrow": "==>",
+    "implies": "==>",
+    "Leftrightarrow": "<==>",
+    "iff": "<==>",
+    "leq": "<=",
+    "le": "<=",
+    "leqslant": "<=",
+    "geq": ">=",
+    "ge": ">=",
+    "geqslant": ">=",
+    "neq": "!=",
+    "ne": "!=",
+    "approx": "approx",
+    "equiv": "equiv",
+    "sim": "tilde.op",
+    "propto": "prop",
+    "pm": "plus.minus",
+    "mp": "minus.plus",
+    "times": "times",
+    "cdot": "dot",
+    "div": "div",
+    "in": "in",
+    "notin": "in.not",
+    "subset": "subset",
+    "subseteq": "subset.eq",
+    "supset": "supset",
+    "supseteq": "supset.eq",
+    "cup": "union",
+    "cap": "inter",
+    "emptyset": "nothing",
+    "varnothing": "nothing",
+    "forall": "forall",
+    "exists": "exists",
+    "neg": "not",
+    "lnot": "not",
+    "land": "and",
+    "lor": "or",
+    "oplus": "xor",
+    "perp": "perp",
+    "parallel": "parallel",
+    "angle": "angle",
+    "circ": "circle.small",
+    "cdots": "dots.c",
+    "ldots": "dots",
+    "dots": "dots",
+    "quad": "quad",
+    "qquad": "wide",
+    "mid": "|",
+    "vert": "|",
+    "Vert": "||",
+    "setminus": "without",
+    "backslash": "without",
+    "colon": ":",
+    "Leftarrow": "<==",
+    "impliedby": "<==",
+    "longrightarrow": "->",
+    "longleftarrow": "<-",
+    "Longrightarrow": "==>",
+    "Longleftarrow": "<==",
+    "Longleftrightarrow": "<==>",
+    "longmapsto": "|->",
+    "cong": "tilde.equiv",
+    "simeq": "tilde.eq",
+    "ll": "<<",
+    "gg": ">>",
+    "prec": "prec",
+    "succ": "succ",
+    "preceq": "prec.eq",
+    "succeq": "succ.eq",
+    "therefore": "therefore",
+    "because": "because",
+    "degree": "degree",
+    "prime": "'",
+    "ell": "ell",
+    "bigcap": "inter.big",
+    "bigcup": "union.big",
+    "bigl": "",
+    "bigr": "",
+    "Bigl": "",
+    "Bigr": "",
+    "middle": "",
+    "displaystyle": "",
+    "textstyle": "",
+    "limits": "",
+}
+
+_LATEX_UNARY_CMDS: dict[str, str] = {
+    "sqrt": "sqrt",
+    "mathbb": "bb",
+    "mathbf": "bold",
+    "mathcal": "cal",
+    "overline": "overline",
+    "bar": "overline",
+    "underline": "underline",
+    "hat": "hat",
+    "widehat": "hat",
+    "tilde": "tilde",
+    "widetilde": "tilde",
+    "vec": "arrow",
+}
+
+_LATEX_BINARY_CMDS: dict[str, str] = {
+    "frac": "frac",
+    "dfrac": "frac",
+    "tfrac": "frac",
+    "binom": "binom",
+}
+
+# Known Typst math tokens (multi-letter identifiers must be known math operators/functions/Greek)
+_KNOWN_WORDS = frozenset(
+    {
+        "sin",
+        "cos",
+        "tan",
+        "cot",
+        "sec",
+        "csc",
+        "arcsin",
+        "arccos",
+        "arctan",
+        "sinh",
+        "cosh",
+        "tanh",
+        "ln",
+        "log",
+        "lg",
+        "exp",
+        "lim",
+        "max",
+        "min",
+        "sup",
+        "inf",
+        "det",
+        "dim",
+        "ker",
+        "rank",
+        "tr",
+        "mod",
+        "gcd",
+        "lcm",
+        "deg",
+        "arg",
+        "Re",
+        "Im",
+        "Pr",
+        "Var",
+        "Cov",
+        "Corr",
+        "sqrt",
+        "root",
+        "frac",
+        "binom",
+        "bb",
+        "bold",
+        "cal",
+        "overline",
+        "underline",
+        "hat",
+        "tilde",
+        "arrow",
+        "op",
+        "lr",
+        "brace",
+        "dots",
+        "nothing",
+        "without",
+        "prec",
+        "succ",
+        "therefore",
+        "because",
+        "degree",
+        "ell",
+        "perp",
+        "parallel",
+        "angle",
+        "small",
+        "quad",
+        "wide",
+        "display",
+        "dif",
+        "dx",
+        "dy",
+        "dt",
+        "du",
+        "dv",
+        "dz",
+        "integral",
+        "sum",
+        "product",
+        "partial",
+        "nabla",
+        "infinity",
+        "approx",
+        "equiv",
+        "prop",
+        "times",
+        "dot",
+        "div",
+        "plus",
+        "minus",
+        "circle",
+        "cont",
+        "in",
+        "not",
+        "subset",
+        "supset",
+        "eq",
+        "union",
+        "inter",
+        "big",
+        "forall",
+        "exists",
+        "and",
+        "or",
+        "xor",
+        "alpha",
+        "beta",
+        "gamma",
+        "delta",
+        "epsilon",
+        "zeta",
+        "eta",
+        "theta",
+        "iota",
+        "kappa",
+        "lambda",
+        "mu",
+        "nu",
+        "xi",
+        "pi",
+        "rho",
+        "sigma",
+        "tau",
+        "upsilon",
+        "phi",
+        "chi",
+        "psi",
+        "omega",
+        "Gamma",
+        "Delta",
+        "Theta",
+        "Lambda",
+        "Xi",
+        "Pi",
+        "Sigma",
+        "Phi",
+        "Psi",
+        "Omega",
+    }
+)
+
+
+def _braces_balanced(s: str) -> bool:
+    pairs = {")": "(", "]": "[", "}": "{"}
+    # Each stack frame stores [opening_char, saw_comma_at_this_level]
+    stack: list[list[object]] = []
+    for ch in s:
+        if ch in "([{":
+            stack.append([ch, False])
+        elif ch == "," and stack:
+            stack[-1][1] = True
+        elif ch in pairs:
+            if not stack:
+                return False
+            opener, has_comma = stack[-1]
+            if opener == pairs[ch]:
+                stack.pop()
+            elif has_comma and opener in ("(", "[") and ch in (")", "]"):
+                # Standard half-open mathematical interval e.g. [a, b) or (0, 1]
+                stack.pop()
+            else:
+                return False
+    return not stack
+
+
+def _escape_top_level_commas(expr: str) -> str:
+    """Quote depth-0 commas inside Typst display(...) so they are not parsed as extra arguments."""
+    out: list[str] = []
+    depth = 0
+    in_str = False
+    for ch in expr:
+        if ch == '"':
+            in_str = not in_str
+            out.append(ch)
+        elif not in_str:
+            if ch in "([{":
+                depth += 1
+                out.append(ch)
+            elif ch in ")]}":
+                depth = max(0, depth - 1)
+                out.append(ch)
+            elif ch == "," and depth == 0:
+                out.append('","')
+            else:
+                out.append(ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _extract_brace_arg(s: str, pos: int) -> tuple[str, int] | None:
+    """Extract balanced `{...}` content starting at or after whitespace at `pos`."""
+    n = len(s)
+    while pos < n and s[pos] in " \t":
+        pos += 1
+    if pos >= n or s[pos] != "{":
+        return None
+    depth = 0
+    start = pos + 1
+    for i in range(pos, n):
+        if s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return s[start:i], i + 1
+    return None
+
+
+def _normalize_latex(s: str) -> str | None:
+    """Safely lower whitelisted LaTeX math commands into clean Typst math syntax."""
+    out = s
+    # Strip harmless sizing & spacing escapes first
+    out = re.sub(r"\\(?:left|right)\s*(?=[\(\)\[\]\|]|\\\{|\\\})", "", out)
+    out = out.replace(r"\{", " brace.l ").replace(r"\}", " brace.r ")
+    out = (
+        out.replace(r"\,", " ")
+        .replace(r"\;", " ")
+        .replace(r"\:", " ")
+        .replace(r"\ ", " ")
+        .replace(r"\!", "")
+    )
+
+    # Iteratively expand nested \frac{a}{b}, \sqrt[n]{x}, \mathbb{R}, \mathrm{d}, etc.
+    for _ in range(12):
+        if "\\" not in out:
+            break
+        changed = False
+        # \sqrt[n]{x}
+        m_root = re.search(r"\\sqrt\s*\[([^\[\]]+)\]", out)
+        if m_root:
+            arg = _extract_brace_arg(out, m_root.end())
+            if arg is None:
+                return None
+            inner, end_pos = arg
+            out = (
+                out[: m_root.start()]
+                + f" root({m_root.group(1)}, {inner}) "
+                + out[end_pos:]
+            )
+            changed = True
+            continue
+
+        m_cmd = re.search(r"\\([A-Za-z]+)", out)
+        if not m_cmd:
+            break
+        cmd = m_cmd.group(1)
+        if cmd in _LATEX_BINARY_CMDS:
+            arg1 = _extract_brace_arg(out, m_cmd.end())
+            if arg1 is None:
+                return None
+            a1, p1 = arg1
+            arg2 = _extract_brace_arg(out, p1)
+            if arg2 is None:
+                return None
+            a2, p2 = arg2
+            tcmd = _LATEX_BINARY_CMDS[cmd]
+            out = out[: m_cmd.start()] + f" {tcmd}({a1}, {a2}) " + out[p2:]
+            changed = True
+        elif cmd in _LATEX_UNARY_CMDS:
+            arg1 = _extract_brace_arg(out, m_cmd.end())
+            if arg1 is None:
+                # Allow single-token argument e.g. \sqrt 2 or \bar x
+                m_tok = re.match(r"\s*([A-Za-z0-9])", out[m_cmd.end() :])
+                if not m_tok:
+                    return None
+                a1 = m_tok.group(1)
+                p1 = m_cmd.end() + m_tok.end()
+            else:
+                a1, p1 = arg1
+            tcmd = _LATEX_UNARY_CMDS[cmd]
+            out = out[: m_cmd.start()] + f" {tcmd}({a1}) " + out[p1:]
+            changed = True
+        elif cmd in ("mathrm", "text", "operatorname"):
+            arg1 = _extract_brace_arg(out, m_cmd.end())
+            if arg1 is None:
+                return None
+            a1, p1 = arg1
+            clean_a1 = a1.strip()
+            if not re.fullmatch(r"[A-Za-z0-9+\-*]+", clean_a1) or len(clean_a1) > 10:
+                return None
+            rep = "dif" if clean_a1 == "d" else clean_a1
+            out = out[: m_cmd.start()] + f" {rep} " + out[p1:]
+            changed = True
+        elif cmd in _LATEX_SIMPLE_CMDS:
+            rep = _LATEX_SIMPLE_CMDS[cmd]
+            out = (
+                out[: m_cmd.start()] + (f" {rep} " if rep else " ") + out[m_cmd.end() :]
+            )
+            changed = True
+        else:
+            return None
+        if not changed:
+            break
+
+    if "\\" in out:
+        return None
+    return out
+
+
+def _convert_nested_sub_sup_and_sets(s: str) -> str | None:
+    """Convert `_{...}` / `^{...}` (including nested) to `_(...)` / `^(...)`, and `{...}` sets to `lr(brace.l ... brace.r)`."""
+    out = s
+    for _ in range(10):
+        new_out = re.sub(r"([_^])\{([^{}]+)\}", r"\1(\2)", out)
+        if new_out == out:
+            break
+        out = new_out
+    # Remaining balanced `{...}` are mathematical set braces like `{x_n}` or `{1/(a_n - 1)}`
+    for _ in range(6):
+        if "{" not in out and "}" not in out:
+            break
+        new_out = re.sub(r"\{([^{}]+)\}", r"lr(brace.l \1 brace.r)", out)
+        if new_out == out:
+            return None
+        out = new_out
+    if "{" in out or "}" in out:
+        return None
+    return out
+
+
+_TALL_MATH_RE = re.compile(r"(?:\b(?:frac|binom|sum|product|integral|lim)\b|/)")
+
+
+def to_typst_math(
+    raw: str,
+    *,
+    allow_atom: bool = False,
+    display_style: bool = False,
+) -> str | None:
+    """Convert a math formula into safe Typst math markup, or None if prose/unsafe."""
+    text = raw.strip()
+    if not text or len(text) > 360 or any(mark in text for mark in ("//", "/*", "*/")):
+        return None
+    # Strip outer $...$ if caller passed delimited string directly
+    if len(text) >= 4 and text.startswith("$$") and text.endswith("$$"):
+        text = text[2:-2].strip()
+    elif len(text) >= 2 and text.startswith("$") and text.endswith("$"):
+        text = text[1:-1].strip()
+    if not text:
+        return None
+
+    # Reject CJK, `#`, `"`, backticks, semicolons, or control chars immediately
+    if re.search(r"[\u3400-\u9fff#\"`;\x00-\x1f]", text):
+        return None
+
+    # Permit primes on a function or variable, never unmatched prose quotes.
+    if re.search(r"(?<![A-Za-z)])'|'(?=[A-Za-z])", text):
+        return None
+    norm = _normalize_latex(text)
+    if norm is None:
+        return None
+    if _FORBIDDEN_POST_RE.search(norm) or not _ALLOWED_POST_RE.fullmatch(norm):
+        return None
+    if not _braces_balanced(norm):
+        return None
+
+    if not allow_atom:
+        # Undelimited math must contain at least one clear mathematical operator/relation/symbol
+        if not re.search(
+            r"[=<>+\-*/^_'∫∮∑∏√∂∇≤≥≠≈≡∝→←↔⇒⇔¬∧∨⊕∈∉⊂⊆∪∩∀∃±∓×·÷ℝℕℤℚℂ∅]"
+            r"|\b(?:frac|sqrt|root|lim|sum|product|integral|sup|inf|sin|cos|tan|ln|log|exp|bb|bold|cal)\b",
+            norm,
+        ):
+            return None
+
+    out = norm.replace("...", " dots.c ")
+    converted = _convert_nested_sub_sup_and_sets(out)
+    if converted is None:
+        return None
+    out = converted
+
+    buf: list[str] = []
+    for ch in out:
+        buf.append(_UNICODE_MAP.get(ch, ch))
+    out = "".join(buf)
+
+    # Convert differentials dx, dy, dt, du, dv, dz, dr when standalone words
+    out = re.sub(r"\bd([xyzuvtr])\b", r"dif \1", out)
+    # Remove spaces directly before _ or ^ attached to operators (e.g. "lim _(n->infinity)" -> "lim_(n->infinity)")
+    out = re.sub(r"\s+([_^])", r"\1", out)
+    # Collapse redundant spaces
+    out = re.sub(r"\s+", " ", out).strip()
+    if not out or out.endswith(("^", "_", "/")) or re.search(r"[_^]{2}", out):
+        return None
+
+    _EN_STOP = frozenset(
+        {
+            "is",
+            "it",
+            "of",
+            "on",
+            "to",
+            "as",
+            "at",
+            "be",
+            "by",
+            "do",
+            "go",
+            "he",
+            "if",
+            "me",
+            "my",
+            "no",
+            "so",
+            "up",
+            "us",
+            "we",
+            "an",
+            "the",
+            "for",
+            "are",
+            "but",
+            "you",
+            "all",
+            "can",
+            "had",
+            "her",
+            "was",
+            "one",
+            "our",
+            "out",
+            "day",
+            "get",
+            "has",
+            "him",
+            "his",
+            "how",
+            "new",
+            "now",
+            "see",
+            "two",
+            "way",
+            "who",
+            "did",
+            "its",
+            "let",
+            "put",
+            "say",
+            "she",
+            "too",
+            "use",
+            "via",
+            "per",
+        }
+    )
+
+    def _check_ident(m: re.Match[str]) -> str:
+        w = m.group(1)
+        if len(w) == 1 or w in _KNOWN_WORDS:
+            return w
+        if w.lower() in _EN_STOP:
+            raise ValueError("prose")
+        # Adjacent lowercase math variables like xy, ab, kx, uv, na_n -> "x y", "n a"
+        if re.fullmatch(r"[a-z]{2,3}", w):
+            return " ".join(w)
+        # Allow short physics/CS/math symbols (e.g. Vout, R1, KE, PE, NPV, IRR)
+        if not allow_atom and len(w) <= 6 and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", w):
+            return f'"{w}"'
+        if (
+            allow_atom
+            and len(w) <= 5
+            and re.fullmatch(r"[A-Za-z]+[0-9]+|[A-Z][A-Za-z0-9]{1,4}", w)
+        ):
+            return f'"{w}"'
+        raise ValueError("prose")
+
+    try:
+        out = re.sub(
+            r'(?<![A-Za-z0-9"])([A-Za-z][A-Za-z0-9]*)(?![A-Za-z0-9"])',
+            _check_ident,
+            out,
+        )
+    except ValueError:
+        return None
+
+    if any(mark in out for mark in ("#", "//", "/*", "*/")) or not _braces_balanced(
+        out
+    ):
+        return None
+    if display_style and _TALL_MATH_RE.search(out):
+        return f"display({_escape_top_level_commas(out)})"
+    return out
+
+
+# Explicit math delimiters: $$...$$, \[...\], $...$, \(...\)
+_EXPLICIT_MATH_RE = re.compile(
+    r"\$\$(.+?)\$\$"
+    r"|\\\[(.+?)\\\]"
+    r"|\\\((.+?)\\\)"
+    r"|\$([^$\n]{1,260}?)\$",
+    re.DOTALL,
+)
+
+
+def _currency_span(match: re.Match[str]) -> bool:
+    # Two price tags in one sentence are not math delimiters.
+    return match.group(4) is not None and (
+        match.group(4).strip() != match.group(4)
+        or match.string[match.end() : match.end() + 1].isdigit()
+    )
+
+
+def tokenize_rich_text(
+    text: str, *, display_tall: bool = False
+) -> list[tuple[Literal["t", "m", "d"], str]]:
+    """Split prose/step text into plain text ('t'), inline math ('m'), and display math ('d') runs."""
+    if not text:
+        return []
+    out: list[tuple[Literal["t", "m", "d"], str]] = []
+    pos = 0
+    for m in _EXPLICIT_MATH_RE.finditer(text):
+        start, end = m.span()
+        if start > pos:
+            out.append(("t", text[pos:start]))
+        is_block = m.group(1) is not None or m.group(2) is not None
+        inner = m.group(1) or m.group(2) or m.group(3) or m.group(4) or ""
+        tmath = to_typst_math(
+            inner,
+            allow_atom=True,
+            display_style=(True if is_block else display_tall),
+        )
+        if tmath is not None and not _currency_span(m):
+            out.append(("d" if is_block else "m", tmath))
+        else:
+            out.append(("t", m.group(0)))
+        pos = end
+    if pos < len(text):
+        out.append(("t", text[pos:]))
+
+    # Coalesce adjacent plain-text segments
+    merged: list[tuple[Literal["t", "m", "d"], str]] = []
+    for kind, val in out:
+        if not val:
+            continue
+        if kind == "t" and merged and merged[-1][0] == "t":
+            merged[-1] = ("t", merged[-1][1] + val)
+        else:
+            merged.append((kind, val))
+    return merged
+
+
+_HTML_LATEX_SIMPLE = {
+    r"\infty": "∞",
+    r"\to": "→",
+    r"\rightarrow": "→",
+    r"\leftarrow": "←",
+    r"\leftrightarrow": "↔",
+    r"\mapsto": "↦",
+    r"\Rightarrow": "⇒",
+    r"\implies": "⇒",
+    r"\Leftrightarrow": "⇔",
+    r"\iff": "⇔",
+    r"\leq": "≤",
+    r"\le": "≤",
+    r"\leqslant": "≤",
+    r"\geq": "≥",
+    r"\ge": "≥",
+    r"\geqslant": "≥",
+    r"\neq": "≠",
+    r"\ne": "≠",
+    r"\approx": "≈",
+    r"\equiv": "≡",
+    r"\pm": "±",
+    r"\mp": "∓",
+    r"\times": "×",
+    r"\cdot": "·",
+    r"\div": "÷",
+    r"\in": "∈",
+    r"\notin": "∉",
+    r"\subset": "⊂",
+    r"\subseteq": "⊆",
+    r"\cup": "∪",
+    r"\cap": "∩",
+    r"\emptyset": "∅",
+    r"\varnothing": "∅",
+    r"\forall": "∀",
+    r"\exists": "∃",
+    r"\partial": "∂",
+    r"\nabla": "∇",
+    r"\sum": "∑",
+    r"\prod": "∏",
+    r"\int": "∫",
+    r"\oint": "∮",
+    r"\cdots": "⋯",
+    r"\ldots": "…",
+    r"\dots": "…",
+    r"\alpha": "α",
+    r"\beta": "β",
+    r"\gamma": "γ",
+    r"\delta": "δ",
+    r"\epsilon": "ε",
+    r"\varepsilon": "ε",
+    r"\zeta": "ζ",
+    r"\eta": "η",
+    r"\theta": "θ",
+    r"\lambda": "λ",
+    r"\mu": "μ",
+    r"\nu": "ν",
+    r"\xi": "ξ",
+    r"\pi": "π",
+    r"\rho": "ρ",
+    r"\sigma": "σ",
+    r"\tau": "τ",
+    r"\phi": "φ",
+    r"\varphi": "φ",
+    r"\chi": "χ",
+    r"\psi": "ψ",
+    r"\omega": "ω",
+    r"\Delta": "Δ",
+    r"\Sigma": "Σ",
+    r"\Pi": "Π",
+    r"\Omega": "Ω",
+    r"\mathbb{R}": "ℝ",
+    r"\mathbb{N}": "ℕ",
+    r"\mathbb{Z}": "ℤ",
+    r"\mathbb{Q}": "ℚ",
+    r"\mathbb{C}": "ℂ",
+    r"\mathbf{N}": "N",
+    r"\mathbf{Z}": "Z",
+    r"\mathbf{R}": "R",
+    r"\left": "",
+    r"\right": "",
+    r"\{": "{",
+    r"\}": "}",
+    r"\,": " ",
+    r"\;": " ",
+    r"\quad": "  ",
+}
+
+
+def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
+    """Only formula fields can omit delimiters. Preserve unsupported notation."""
+
+    def convert(span: str, original: str) -> str:
+        if to_typst_math(span, allow_atom=True) is None:
+            return original
+        s = span.strip()
+        for _ in range(12):
+            old = s
+            s = re.sub(r"([_^])\{([^{}]+)\}", r"\1(\2)", s)
+            s = re.sub(
+                r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"((\1)/(\2))", s
+            )
+            s = re.sub(r"\\sqrt\s*\{([^{}]+)\}", r"√(\1)", s)
+            if s == old:
+                break
+        s = re.sub(r"\\sqrt\s*\[([0-9]+)\]\s*\{([^{}]+)\}", r"root(\1, \2)", s)
+        s = re.sub(r"\\(?:bar|overline)\s*\{([^{}]+)\}", r"overline(\1)", s)
+        s = re.sub(r"\\(lim|sin|cos|tan|ln|log|exp|sup|inf)\b", r"\1", s)
+        s = re.sub(r"\\[A-Za-z]+", lambda m: _HTML_LATEX_SIMPLE.get(m[0], m[0]), s)
+        return original if "\\" in s else s
+
+    def render(match: re.Match[str]) -> str:
+        if _currency_span(match):
+            return match[0]
+        return convert(next(s for s in match.groups() if s), match[0])
+
+    if formula and not _EXPLICIT_MATH_RE.search(text):
+        return convert(text, text)
+    return _EXPLICIT_MATH_RE.sub(render, text)

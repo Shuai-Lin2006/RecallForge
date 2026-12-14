@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "0-example 待人工评阅",
+    "D1 仅核对结果单位，未提供输入量纲",
+    "D2 待人工评阅",
+    "D2 训练难度 2，建议 1",
+    "E1 仅核对结果单位，未提供输入量纲",
+    "E2 待人工评阅",
+    "E3 待人工评阅"
+  ],
+  "coverage": {
+    "required": 1,
+    "present": 1,
+    "cited": 1,
+    "missing": [],
+    "excluded": [],
+    "unscheduled": [],
+    "topics_with_examples": 1,
+    "topics_with_drills": 1,
+    "topics_with_exam": 1,
+    "uncovered_in_exam": [],
+    "source_files_total": 1,
+    "source_files_cited": 1,
+    "source_files_unused": [],
+    "assets_extracted": 0,
+    "assets_referenced": 0,
+    "verification_breakdown": {
+      "verified": 2,
+      "key_checked": 0,
+      "manual": 4
+    }
+  },
+  "pages": {
+    "lecture": 1,
+    "exam": 1,
+    "answers": 1,
+    "cram": 2
+  },
+  "exam_summary": {
+    "questions": 3,
+    "points": 10,
+    "minutes": 12
+  },
+  "grade_D1": {
+    "topic": "Tangent lines",
+    "verifier": "numeric_unit",
+    "applied_to_plan": true,
+    "verification_status": "verified",
+    "correct": true,
+    "expected": "-6",
+    "error_cause": null
+  }
+}

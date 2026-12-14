@@ -1,0 +1,27 @@
+{
+  "design": "Two text-only blind reviews of the same OpenStax physics unit-conversion request. A/B order was swapped between runs; reviewers did not inspect repository or product names.",
+  "run1": {
+    "A": "direct lesson",
+    "B": "TermFinale lecture/exam/answers package",
+    "scores": {
+      "A": {"correctness": 5, "grounding": 1, "depth": 2, "practice": 2, "usability": 3},
+      "B": {"correctness": 5, "grounding": 3, "depth": 1, "practice": 1, "usability": 2}
+    },
+    "winner": "A"
+  },
+  "run2": {
+    "A": "TermFinale lecture/exam/answers package",
+    "B": "direct lesson",
+    "scores": {
+      "A": {"correctness": 4, "grounding": 4, "depth": 2, "practice": 1, "usability": 2},
+      "B": {"correctness": 5, "grounding": 3, "depth": 4, "practice": 4, "usability": 4}
+    },
+    "winner": "B"
+  },
+  "combined": "Direct lesson won both orderings on depth/practice. TermFinale had stronger explicit source attribution. Both lacked true dimensional-homogeneity content. Text-only review and extracted-PDF artifacts bias usability/print scores; do not treat this as a print-quality verdict.",
+  "limitations": [
+    "Text-only review; table/page extraction artifacts were visible.",
+    "The TermFinale physics pack intentionally contained one 100-point exam question; the new audit now warns on exams with fewer than 3 questions.",
+    "No teacher or student blind review; no learning-outcome claim."
+  ]
+}

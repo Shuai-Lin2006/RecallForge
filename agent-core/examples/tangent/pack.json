@@ -1,0 +1,245 @@
+{
+  "schema_version": "2.0",
+  "course": "Calculus",
+  "discipline": "mathematics",
+  "school_label": "Practice",
+  "title": "Height is not slope",
+  "duration": 12,
+  "attribution": "RecallForge classroom example. Original notes and practice problems.",
+  "instructions": [
+    "Explain each step. Keep your answers until you submit."
+  ],
+  "topics": [
+    {
+      "topic": "Tangent lines",
+      "refs": [
+        {
+          "unit": "a9702ce0a22c229e-1",
+          "quote": "For a differentiable function, the tangent at x = a passes through (a, f(a)) with slope f'(a). For f(x) = x^2, the derivative is 2x. Adding a constant shifts the graph vertically and leaves the derivative unchanged."
+        }
+      ],
+      "anchors": [
+        {
+          "block": 0,
+          "refs": [
+            0
+          ],
+          "basis": "paraphrase"
+        },
+        {
+          "block": 1,
+          "refs": [
+            0
+          ],
+          "basis": "original"
+        },
+        {
+          "block": 2,
+          "refs": [
+            0
+          ],
+          "basis": "derivation"
+        },
+        {
+          "block": 3,
+          "refs": [
+            0
+          ],
+          "basis": "derivation"
+        },
+        {
+          "block": 4,
+          "refs": [
+            0
+          ],
+          "basis": "original"
+        },
+        {
+          "block": 5,
+          "refs": [
+            0
+          ],
+          "basis": "original"
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "concept",
+          "title": "Height or slope?",
+          "body": "At x = −1 the graph of y = x² is above the axis but falling. Height tells you where to put your pencil. Slope tells you which way to point it."
+        },
+        {
+          "kind": "table",
+          "caption": "One point, two measurements",
+          "headers": [
+            "Quantity",
+            "At x = −1",
+            "What it controls"
+          ],
+          "rows": [
+            [
+              "Height f(a)",
+              "1",
+              "Where the line touches"
+            ],
+            [
+              "Slope f'(a)",
+              "−2",
+              "How fast the line falls"
+            ]
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "text": "To see where the slope comes from, compare a² and (a + h)². Their difference is 2ah + h². Divide by h while h is nonzero to obtain 2a + h. Now let h approach zero from either side. Both slopes approach 2a."
+        },
+        {
+          "kind": "formula",
+          "title": "Anchor the line at the point",
+          "expression": "y - f(a) = f'(a)(x - a)",
+          "explanation": "The rise from the point equals the slope times the horizontal displacement."
+        },
+        {
+          "kind": "example",
+          "title": "A line that falls",
+          "prompt": "Find the tangent to y = x² at x = −1.",
+          "steps": [
+            "The point is (−1, 1). Its slope is 2(−1) = −2.",
+            "Insert these into the point-slope form to get y − 1 = −2(x + 1).",
+            "Check x = −1 gives y = 1."
+          ],
+          "answer": "y = −2x − 1",
+          "verification": {
+            "verifier": "manual_rubric",
+            "required_points": [
+              "point",
+              "slope"
+            ]
+          }
+        },
+        {
+          "kind": "error_clinic",
+          "title": "Check the sign",
+          "wrong": "The height is positive, so the slope must be positive.",
+          "why": "Moving right can decrease a positive value.",
+          "right": "Compare f(−1) = 1 and f(−0.9) = 0.81. The graph falls as x increases here."
+        }
+      ],
+      "key_points": [
+        "Find the point and slope separately."
+      ],
+      "pitfalls": [
+        "The sign of the height cannot tell you the sign of the slope."
+      ]
+    }
+  ],
+  "drills": [
+    {
+      "id": "D1",
+      "level": 1,
+      "topic": "Tangent lines",
+      "section": "Tangent lines",
+      "points": 3,
+      "question_type": "calculation",
+      "prompt": "For f(x) = x², find the slope at x = -3. Enter just the slope.",
+      "answer": "-6",
+      "steps": [
+        "Differentiate the square to get f'(x) = 2x.",
+        "Evaluate at -3. The slope is -6."
+      ],
+      "verification": {
+        "verifier": "numeric_unit",
+        "formula_expr": "2*x",
+        "vars": {
+          "x": -3
+        }
+      }
+    },
+    {
+      "id": "D2",
+      "level": 2,
+      "topic": "Tangent lines",
+      "section": "Tangent lines",
+      "points": 3,
+      "question_type": "short",
+      "prompt": "Find the tangent to y = x² + 5 at x = 2.",
+      "answer": "y = 4x + 1",
+      "steps": [
+        "Compute the point (2, 9).",
+        "The shift preserves slope 4. Write y − 9 = 4(x − 2)."
+      ],
+      "verification": {
+        "verifier": "manual_rubric",
+        "required_points": [
+          "slope",
+          "point"
+        ]
+      }
+    }
+  ],
+  "exam": [
+    {
+      "id": "E1",
+      "level": 1,
+      "topic": "Tangent lines",
+      "section": "Tangent lines",
+      "points": 3,
+      "question_type": "calculation",
+      "prompt": "For f(x) = x², find the slope at x = 4. Enter just the slope.",
+      "answer": "8",
+      "steps": [
+        "Differentiate the square to get f'(x) = 2x.（1 分）",
+        "Evaluate at 4. The slope is 8.（2 分）"
+      ],
+      "verification": {
+        "verifier": "numeric_unit",
+        "formula_expr": "2*x",
+        "vars": {
+          "x": 4
+        }
+      }
+    },
+    {
+      "id": "E2",
+      "level": 2,
+      "topic": "Tangent lines",
+      "section": "Tangent lines",
+      "points": 3,
+      "question_type": "short",
+      "prompt": "The tangent to y = x² has slope 6. Where does it touch the curve?",
+      "answer": "(3, 9)",
+      "steps": [
+        "Solve 2x = 6 to find x = 3.（1 分）",
+        "Square the abscissa to obtain y = 9.（2 分）"
+      ],
+      "verification": {
+        "verifier": "manual_rubric",
+        "required_points": [
+          "2x",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "E3",
+      "level": 3,
+      "topic": "Tangent lines",
+      "section": "Tangent lines",
+      "points": 4,
+      "question_type": "short",
+      "prompt": "Choose c so that the tangent to y = x² + c at x = 1 passes through the origin. Justify your choice.",
+      "answer": "c = 1",
+      "steps": [
+        "The slope at 1 is 2, so the required line is y = 2x.（2 分）",
+        "Its height at 1 must be 2. Set 1 + c = 2 and solve.（2 分）"
+      ],
+      "verification": {
+        "verifier": "manual_rubric",
+        "required_points": [
+          "slope",
+          "c = 1"
+        ]
+      }
+    }
+  ]
+}

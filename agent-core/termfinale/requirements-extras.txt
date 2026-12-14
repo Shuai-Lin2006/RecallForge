@@ -1,0 +1,5 @@
+# Optional domain and multimodal adapters (Python >= 3.12). Check weights separately.
+# Install via: python3 setup_skill.py --with-extras  (or --with-all)
+rdkit==2026.9.3           # BSD-3-Clause: Organic chemistry SMILES/isomer/chiral verification & 2D SVG rendering
+model2vec==0.13.0         # MIT: Ultra-fast CPU static dense embeddings for Hybrid RRF retrieval
+rapid-latex-ocr==0.0.6    # Apache-2.0: CPU ONNX mathematical formula OCR for scanned PDFs/slides

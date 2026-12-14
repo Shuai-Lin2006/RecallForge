@@ -1,0 +1,241 @@
+"""Transactional project install. No user or global config changes."""
+
+from __future__ import annotations
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+
+def _safe_rename(src: Path, dst: Path) -> None:
+    """Rename directory with brief Windows AV/Defender handle-release retry."""
+    if os.name != "nt":
+        src.rename(dst)
+        return
+    last_err: OSError | None = None
+    for delay in (0.0, 0.25, 0.5, 1.0, 1.5, 2.0):
+        if delay:
+            time.sleep(delay)
+        try:
+            src.rename(dst)
+            return
+        except PermissionError as exc:
+            last_err = exc
+    assert last_err is not None
+    raise last_err
+
+
+def _provision_open_fonts(font_dir: Path) -> None:
+    """Download SIL OFL 1.1 Noto Sans SC & Noto Serif SC variable fonts into plugin-local fonts/."""
+    import urllib.request
+    import hashlib
+
+    font_dir.mkdir(parents=True, exist_ok=True)
+    sources = {
+        "NotoSansSC-VF.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+        "NotoSerifSC-VF.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+    }
+    digests = {
+        "NotoSansSC-VF.ttf": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+        "NotoSerifSC-VF.ttf": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+    }
+    for fname, url in sources.items():
+        dest = font_dir / fname
+        if dest.is_file():
+            if hashlib.sha256(dest.read_bytes()).hexdigest() != digests[fname]:
+                raise ValueError(f"本地字体校验失败，保留原安装 {fname}")
+            continue
+        print(f"正在下载开源字体 (SIL OFL 1.1): {fname} ...", file=sys.stderr)
+        tmp = dest.with_suffix(".ttf.tmp")
+        try:
+            with urllib.request.urlopen(url, timeout=120) as resp:
+                data = resp.read(32 * 1024**2)
+            if hashlib.sha256(data).hexdigest() != digests[fname]:
+                raise ValueError(f"下载字体校验失败 {fname}")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+        except Exception:
+            if tmp.exists():
+                tmp.unlink()
+            raise
+
+
+def install(root, host, upgrade, quiet, with_layout=False, with_science=False, with_extras=False, with_fonts=False):
+    if sys.version_info < (3, 11):
+        raise ValueError("需要 Python 3.11 或更高版本")
+    if sys.version_info < (3, 12) and (with_science or with_extras):
+        raise ValueError("科学计算和扩展组件需要 Python 3.12+")
+    root = root.expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+
+    def inside(*parts):
+        p = root
+        for part in parts:
+            p = p / part
+            if p.is_symlink() or p.resolve() != p:
+                raise ValueError(f"拒绝写入重定向目录 {p}")
+            p.mkdir(exist_ok=True)
+        return p
+
+    dest = inside(".agents", "skills") / "termfinale"
+    if dest.is_symlink() or dest.resolve() != dest:
+        raise ValueError("安装位置为符号链接，未作修改")
+    if dest.exists():
+        if not upgrade:
+            raise ValueError("已有安装。更新请加 --upgrade，原版本会备份。")
+        if (
+            not (dest / "SKILL.md").is_file()
+            or "name: termfinale"
+            not in (dest / "SKILL.md").read_text(encoding="utf-8")[:400].splitlines()
+        ):
+            raise ValueError("目标并非已知 RecallForge / TermFinale 安装")
+    links = []
+    for kind in ("claude", "cursor", "dsh"):
+        if host not in (kind, "all"):
+            continue
+        alias = inside("." + kind, "skills") / "termfinale"
+        if (
+            alias.is_symlink()
+            or (os.name == "nt" and alias.exists() and getattr(alias, "is_junction", lambda: False)())
+        ) and alias.resolve() == dest:
+            continue
+        if alias.exists() or alias.is_symlink():
+            raise ValueError(f"另有同名条目，保留原样 {alias}")
+        links.append(alias)
+    state = inside(".termfinale")
+    backup = state / ("backup-" + uuid.uuid4().hex[:12])
+    with tempfile.TemporaryDirectory(dir=state) as td:
+        stage = Path(td) / "termfinale"
+        shutil.copytree(
+            Path(__file__).parent / "termfinale",
+            stage,
+            ignore=shutil.ignore_patterns(".venv", "__pycache__", ".DS_Store", "*.pyc"),
+        )
+        env = stage / ".venv"
+        py = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        uv = shutil.which("uv")
+
+        def run(*cmd):
+            subprocess.run(cmd, check=True, stdout=sys.stderr)
+
+        requirements = ["-r", stage / "requirements.txt"]
+        if with_science:
+            requirements.extend(["-r", stage / "requirements-science.txt"])
+        if with_extras:
+            requirements.extend(["-r", stage / "requirements-extras.txt"])
+        if with_layout:
+            requirements.extend(["-r", stage / "requirements-layout.txt"])
+        if uv:
+            run(uv, "venv", "--python", sys.executable, env)
+            run(uv, "pip", "install", "--python", py, *requirements)
+        else:
+            run(sys.executable, "-m", "venv", env)
+            run(py, "-m", "pip", "install", *requirements)
+        if dest.exists() and (dest / "fonts").is_dir():
+            fonts = dest / "fonts"
+            if fonts.resolve() != fonts or any(f.resolve() != f or f.is_symlink() for f in fonts.rglob("*")):
+                raise ValueError("拒绝复制重定向字体目录或链接")
+            shutil.copytree(dest / "fonts", stage / "fonts", dirs_exist_ok=True)
+        if with_fonts:
+            _provision_open_fonts(stage / "fonts")
+        (stage / "scripts/tf").chmod(0o755)
+
+        def doctor(folder):
+            cmd = [
+                folder / py.relative_to(stage),
+                "-X",
+                "utf8",
+                "-B",
+                "-I",
+                folder / "scripts/entry.py",
+                "doctor",
+            ]
+            return json.loads(subprocess.check_output(cmd).decode("utf-8"))
+
+        doctor(stage)
+        added = []
+        moved = False
+        try:
+            if dest.exists():
+                _safe_rename(dest, backup)
+            _safe_rename(stage, dest)
+            moved = True
+            for alias in links:
+                try:
+                    alias.symlink_to(
+                        os.path.relpath(dest, alias.parent), target_is_directory=True
+                    )
+                except OSError as exc:
+                    if os.name == "nt" and getattr(exc, "winerror", None) == 1314:
+                        # Non-admin Windows without Developer Mode: NTFS directory junction needs no elevation
+                        subprocess.run(
+                            ["cmd", "/c", "mklink", "/J", str(alias), str(dest)],
+                            check=True,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.PIPE,
+                        )
+                    else:
+                        raise
+                added.append(alias)
+            report = doctor(dest)
+        except BaseException:
+            for alias in added:
+                if alias.is_symlink():
+                    alias.unlink()
+                elif os.name == "nt" and alias.exists():
+                    subprocess.run(["cmd", "/c", "rmdir", str(alias)], check=False)
+            if moved:
+                _safe_rename(dest, stage)
+            if backup.exists():
+                _safe_rename(backup, dest)
+            raise
+    if backup.exists():
+        print(f"旧版保留在 {backup}", file=sys.stderr)
+    if not quiet:
+        print(json.dumps(report, ensure_ascii=False))
+    if not report["pdf_ready"]:
+        print("可先复习。导出 PDF 前请安装 Typst 与思源黑体、宋体。", file=sys.stderr)
+    print(
+        f"已安装。请在宿主打开 {root} 并选择 termfinale 技能。", file=sys.stderr
+    )
+
+
+if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+    p = argparse.ArgumentParser()
+    p.add_argument("target", nargs="?", type=Path, default=Path("."))
+    p.add_argument(
+        "--host", choices=["agents", "claude", "cursor", "dsh", "all"], default="agents"
+    )
+    p.add_argument("--with-layout", action="store_true")
+    p.add_argument("--with-science", action="store_true")
+    p.add_argument("--with-extras", action="store_true")
+    p.add_argument("--with-fonts", action="store_true")
+    p.add_argument("--with-all", action="store_true")
+    p.add_argument("--upgrade", action="store_true")
+    p.add_argument("--no-doctor", action="store_true")
+    args = p.parse_args()
+    try:
+        install(
+            args.target,
+            args.host,
+            args.upgrade,
+            args.no_doctor,
+            with_layout=args.with_layout or args.with_all,
+            with_science=args.with_science or args.with_all,
+            with_extras=args.with_extras or args.with_all,
+            with_fonts=args.with_fonts,
+        )
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"安装未完成：{exc}")
