@@ -35,6 +35,7 @@ async function check(browser, locks) {
       const broken = JSON.stringify({answers: ["珍贵的旧答案"], tab: "unknown"});
       await b.evaluate(raw => localStorage.setItem(storageKey, raw), broken);
       await b.reload();
+      await b.click('[data-tab="drill"]');
       await b.fill("#ans-0", "新答案");
       assert.match(await b.innerText("#storage"), /保留原记录/);
       assert.equal(await b.evaluate(() => localStorage.getItem(storageKey)), broken);

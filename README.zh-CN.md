@@ -1,11 +1,24 @@
 <p align="center"><img src="docs/assets/recallforge.svg" alt="RecallForge 课程复习工具" width="100%"></p>
 <h3 align="center">用自己的 AI Agent 读课件、查出处、练错题，明天接着复习。</h3>
 <p align="center">
-<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-1.0.9.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
+<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-1.1.0.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
 </p>
 <p align="center">Codex · Antigravity · DSH NEXT · WorkBuddy · 豆包工作　｜　AGPL v3</p>
 
 **RecallForge** 是装在课程文件夹里的开源复习技能，源自 TermFinale。为兼容已有安装，技能名仍是 `termfinale`，命令仍是 `tf`。
+
+## 一句话安装或更新
+
+把这句话发给能读写本机文件、执行命令的 Agent。
+
+> 帮我安装或更新 https://github.com/Shuai-Lin2006/RecallForge 这个复习插件
+
+给安装 Agent：只运行对应平台的一条官方命令。不要克隆整个仓库、只复制 SKILL.md 或安装全部可选扩展。核对返回的 version、core_ready、pdf_ready 和 skipped_aliases。按 skill_path 打开 SKILL.md 开始引导，已经说清的需求直接接着做。
+
+- macOS / Linux · `script="$(curl -fsSL --connect-timeout 8 --max-time 30 https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh)" && sh -c "$script"`
+- Windows PowerShell · `irm https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.ps1 -TimeoutSec 30 | iex`
+
+安装完成后，上传课件说「$termfinale 开始复习」。想直接生成就说「按默认做全套」，也可以只要一份 PDF 讲义。
 
 ![35 秒离线实操，读讲义、尝试两个答案、交卷并打开导出页](docs/assets/walkthrough.gif)
 
@@ -25,7 +38,7 @@
 
 ## 一分钟体验
 
-1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-examples.zip)，完整解压。
+1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-examples.zip)，完整解压。
 2. 打开 `daoshu/study_app.html`。试用时无需安装 Python、登录或联网。
 3. 点「专项练习」，第一题输入 `-6`，再点「核对答案」。如果你填的是 9，回到「课程讲义」，找出你混淆的两个量。
 4. 点「限时模考」开始短测。交卷后才能查看模考解析。到「错题与导出」下载学习记录。
@@ -85,22 +98,9 @@
 <a id="install"></a>
 ## 安装到本机（最推荐：一句话全局安装，所有课程直接引用）
 
-**v1.0.9** · [临考、续学与异常处理示例](docs/guide.md#guided-review) · 装一次到本机全局技能（`~/.agents/skills/termfinale`，并自动链接 Codex / Claude Code / Cursor / DSH / Antigravity），以后在**任何课程文件夹**打开 Agent 直接引用 `$termfinale` / `/termfinale` 即可，不用手动解压、不用切文件夹、不用记 `--host` 参数。无论你说“开始”“帮我复习”还是直接甩课件，技能都会先问清你的基本情况和定制要求，再一步步生成讲义与试卷。
+**v1.1.0** · [临考、续学与异常处理示例](docs/guide.md#guided-review) · 装一次到本机全局技能（`~/.agents/skills/termfinale`，并自动链接 Codex / Claude Code / Cursor / DSH / Antigravity），以后在**任何课程文件夹**打开 Agent 直接引用 `$termfinale` / `/termfinale` 即可，不用手动解压、不用切文件夹、不用记 `--host` 参数。资料和目标明确时直接执行。拿不准时，技能会结合课件给出不同讲法，帮你把需要的效果说清楚。
 
-### 最简方式（推荐）：一句话让 Agent 自己装并开干
-
-打开你放课件的任意文件夹，直接把下面这句话发给支持本机命令的 Agent（Codex / Antigravity / Claude Code / Cursor / DSH）：
-
-> 帮我一键全局安装 RecallForge：macOS/Linux 运行 `curl -fsSL https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh | sh`，Windows PowerShell 运行 `irm https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.ps1 | iex`（脚本会自动下载最新正式版并校验 SHA-256，安装到全局技能并跑 doctor）。装完告诉我版本和 pdf_ready，然后直接启用 `termfinale` 技能先问清我的复习情况。
-
-或者直接在终端粘贴一行命令（**新装与老版本升级通用**；若当前课程目录里有旧版项目内技能，会自动迁移备份并保留你的全部课件与 `profile.json`，确保以后一律使用最新版）：
-
-- **macOS / Linux**：`curl -fsSL https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh | sh`
-- **Windows PowerShell**：`irm https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.ps1 | iex`
-
-> 装完如果当前会话还没刷新技能列表，新建一条对话即可直接输入 `$termfinale` / `/termfinale` 或说「用 termfinale 帮我复习」。
-
----
+首次安装需 uv 或 Python 3.12 和网络。脚本校验正式版 ZIP 和技能文件，按需安装私有 Typst 与中文字体，复用匹配的本地环境。若当前课程目录有旧安装，先备份后迁移。看到 skipped_aliases 请确认宿主实际加载的路径。没有命令权限的宿主可以先安装核心，再按下方说明导入入口。
 
 ### 备选：手动下载安装包（或单课程独立隔离安装）
 
@@ -108,9 +108,9 @@
 
 | 你的情况 | 从这里开始 | 需要什么 |
 |---|---|---|
-| 只想先看看 | 下载[示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-examples.zip)，解压后打开 `daoshu/study_app.html` | 不需要安装 |
-| 离线手动全局安装 | 下载并解压[安装包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-1.0.9.zip)，运行 `sh install.sh --global`（Windows 用 `.\install.ps1 -Global`） | uv 或 Python 3.12 |
-| 单课程独立隔离安装 | 下载并解压[安装包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-1.0.9.zip)，按下方方式 A / 方式 B 安装到独立课程文件夹 | uv 或 Python 3.12 |
+| 只想先看看 | 下载[示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-examples.zip)，解压后打开 `daoshu/study_app.html` | 不需要安装 |
+| 手动全局安装 | 下载并解压[安装包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-1.1.0.zip)，运行 `sh install.sh --global`（Windows 用 `.\install.ps1 -Global`） | uv 或 Python 3.12 |
+| 单课程独立隔离安装 | 下载并解压[安装包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-1.1.0.zip)，按下方方式 A / 方式 B 安装到独立课程文件夹 | uv 或 Python 3.12 |
 
 不需要另开 RecallForge 账号或 API key；Agent 的权限、费用和额度仍然适用。
 
@@ -118,7 +118,7 @@
 
 | 目录 | 它是什么 | 要在 Agent 里打开吗？ |
 |---|---|---|
-| `RecallForge/`（解压后的安装包；ZIP 名是 `RecallForge-1.0.9.zip`） | 安装器和示例所在处；只在这里运行安装命令 | 不需要 |
+| `RecallForge/`（解压后的安装包；ZIP 名是 `RecallForge-1.1.0.zip`） | 安装器和示例所在处；只在这里运行安装命令 | 不需要 |
 | `~/高数复习/`（课程文件夹） | 技能、你的课件、画像和导出的讲义/试卷都放在这里 | **打开这个** |
 | Agent 的工作区 | 宿主用来读写的本地文件夹；通常直接选择课程文件夹 | 选择/添加 `~/高数复习/`，不是安装包目录 |
 
@@ -140,7 +140,7 @@ RecallForge/              ← 在这里运行安装命令
 
 - 使用能在本机读取文件、执行命令的桌面 Agent。只有普通聊天窗口时，可先体验已生成的资料。
 - 准备 [uv](https://docs.astral.sh/uv/getting-started/installation/) 或 Python 3.12，首次安装通常需要联网下载依赖。只做网页和 Anki 可暂时跳过 Typst。
-- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.9)下载 **RecallForge-1.0.9.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
+- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.1.0)下载 **RecallForge-1.1.0.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
 - 如果使用方式 B，在解压后的 **RecallForge** 目录打开终端；方式 A 不需要终端。课程文件夹另外建，以下用「高数复习」举例。不要把整个用户主目录作为安装目标，用独立子文件夹即可。DSH 和 Claude 用户先看第三步的宿主选项。
 
 ### 第二步　任选一种安装方式
@@ -171,7 +171,7 @@ sh install.sh "$HOME/高数复习"
 & "$HOME\高数复习\.agents\skills\termfinale\scripts\tf.cmd" doctor
 ```
 
-如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.0.9`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
+如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.1.0`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
 
 ### 第三步　在 Agent 里打开课程文件夹
 
@@ -182,7 +182,7 @@ sh install.sh "$HOME/高数复习"
 | Codex | 把**课程文件夹**作为项目打开。默认安装；项目技能生效后，新会话输入 `$termfinale` 加需求。 | CLI 0.177.4 · 已导入资料并生成计划 |
 | Antigravity | 把**课程文件夹**作为本地工作区打开。默认安装；选择 `/termfinale`，找不到就新建会话。 | 早期有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
 | DSH NEXT | 安装时加 `--host dsh`（Windows `-HostMode dsh`）；把**课程文件夹**添加为桌面工作区，新会话明确说“加载 termfinale”。 | 2.0.21-next · 已导入资料并生成计划 |
-| 腾讯 WorkBuddy | 在有权限的课程工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-local-skill.zip)。新任务里写明**课程文件夹**的完整路径，并说“加载 termfinale”。 | 5.12.3 · 已导入资料并生成计划 |
+| 腾讯 WorkBuddy | 在有权限的课程工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-local-skill.zip)。新任务里写明**课程文件夹**的完整路径，并说“加载 termfinale”。 | 5.12.3 · 已导入资料并生成计划 |
 | 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出**课程文件夹**的完整路径，并说“加载 termfinale”。 | 2.37.12 · 已导入资料并生成计划 |
 | Claude Code | 安装时加 `--host claude`（Windows `-HostMode claude`）；把**课程文件夹**作为项目打开，检查 `/termfinale`，新会话说“加载 termfinale”。 | 已验项目别名安装，宿主内调用未验证 |
 
@@ -274,6 +274,7 @@ E="examples/daoshu"
 
 ## 我们实际验证了什么
 
+- 1.1.0 在 macOS 上通过 175 项自动测试。Chrome 离线练习、交卷、进度保护和窄屏检查见[验证记录](docs/validation.md)。
 - 1.0.9 本地运行通过 167 项测试。真实高数课程生成 17 / 3 / 2 / 4 页 PDF，四册均通过 11 项 PDF QA，网页与牌组正常导出。复杂公式和公式图片回退仍需按说明使用显式来源关联。见[验证记录](docs/validation.md)。
 - 1.0.0 本地运行通过 155 项测试。两门示例均完成四册 PDF 和网页、牌组导出。断网 Chrome 刷新后仍能取回作答，导出后可独立复算。
 - 开发期 12 组课程样本覆盖高数、电路、统计、编程、医学、历史和经济等领域，主要是小范围压力测试。某次物理盲评里，普通对话在两种展示顺序下都赢了。后续两阶段写作在两门抽测课程上有所改善。没有真实学生提分结论。

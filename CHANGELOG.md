@@ -1,3 +1,10 @@
+# 1.1.0 · 2026-12-16
+
+- Installation checks the skill manifest and core pins, attempts offline dependency reuse, bounds network retries and repairs missing files on upgrade. If needed, it tries a private Typst wheel and a verified Noto font.
+- Guided intake now follows the learner's answers and retains the requested outputs. CoursePack 2.0 accepts lessons without an exam. Select PDF volumes with `--pdf`. Empty exam exports fail explicitly.
+- Fixed paragraph display math, coefficients next to variable products, absolute-value fractions and overly broad math fallback. System CJK fonts use consistent detection in audit and rendering.
+- Offline reading works without JavaScript. Narrow layouts, empty modules, Chinese notes, Windows JSON encoding, stale local entries and cache validation have regression coverage or manual checks.
+
 # 1.0.9 · 2026-12-16
 
 - **Formula reliability**: matrix/aligned/cases environments; deterministic original-image fallback via explicit `asset_id` or `source_unit`; pre-export preflight and precise failure; image fallback now works in PDF, HTML and Anki. Unsupported nested/complex expressions remain explicit fallbacks, not silent guesses.

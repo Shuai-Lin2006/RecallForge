@@ -2,9 +2,15 @@
 
 [English](../README.md) · [中文](../README.zh-CN.md) · [How to reproduce](../CONTRIBUTING.md)
 
+## 1.1.0 · 2026-12-16
+
+Local validation on macOS arm64, Python 3.12.16, Typst CLI 0.15.1. The [full suite](evidence/unittest-v1.1.0.txt) used the optional science, layout and extras packages. Run it from agent-core with `PYTHONPATH=termfinale/scripts:tests python -m unittest discover -s tests -v`. The eight new student delivery tests also passed with `RECALLFORGE_PRIVATE_TYPST=1` and typst-py 0.15.2. A separate test selected the downloaded Noto Sans SC as the sole CJK family and exported the tangent sample.
+
+Chrome offline checks covered 320, 390 and 1366 CSS pixel layouts, exercise input, a timed mock across reload, submission, rating and session export. At 375 pixels with JavaScript disabled, the lecture remained readable. The two-tab test covered Web Locks, stale writes, and downloading an unrecognized saved record. These checks used desktop Chrome with different viewports. Native mobile WebViews and every agent's skill discovery and permissions remain host-dependent.
+
 **2026-12-16 · RecallForge 1.0.9**. Read the scopes separately. A CLI test, a GitHub Actions smoke job, a native host invoking the skill and a student learning more are different questions. No student records or private host transcripts are included.
 
-## 1. Current release · 正式版实测
+## 1. Previous release · 1.0.9 历史记录
 
 ### 1.1 macOS local full suite
 

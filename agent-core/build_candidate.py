@@ -63,6 +63,7 @@ def build(revision, output):
     with zipfile.ZipFile(output, "x") as z:
         for name, (mode, data) in sorted(files.items()):
             info = zipfile.ZipInfo("RecallForge/" + name, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = mode << 16
             z.writestr(info, data)

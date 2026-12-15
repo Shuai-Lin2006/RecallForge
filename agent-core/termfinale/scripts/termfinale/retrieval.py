@@ -155,7 +155,7 @@ def _bm25s_ranks(units, terms):
 def _load_model2vec(model_ref: Any):
     if model_ref is None:
         return None
-    if hasattr(model_ref, "encode"):
+    if not isinstance(model_ref, (str, bytes)) and hasattr(model_ref, "encode"):
         return model_ref
     key = str(model_ref)
     if not os.path.isdir(key):
@@ -200,6 +200,17 @@ def _semantic_ranks(units, query: str, semantic_model: Any = None) -> tuple[dict
                 for idx, sim in zip(indices, sims):
                     if float(sim) > 0.20:
                         scores[idx] += float(sim)
+                mode = "model2vec"
+            except ImportError:
+                # A host may provide a list-returning encoder without NumPy.
+                import math
+                q = model.encode([query])[0]
+                for idx, vec in zip(indices, model.encode(texts)):
+                    norm = math.hypot(*q) * math.hypot(*vec)
+                    if norm and len(q) == len(vec):
+                        sim = sum(x*y for x, y in zip(q, vec)) / norm
+                        if sim > 0.20:
+                            scores[idx] += sim
                 mode = "model2vec"
             except Exception:
                 pass

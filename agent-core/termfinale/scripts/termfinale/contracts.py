@@ -884,7 +884,7 @@ class CoursePack(Record):
     attribution: Body
     topics: list[TopicModule] = Field(min_length=1, max_length=40)
     drills: list[AssessmentItem] = Field(default_factory=list, max_length=60)
-    exam: list[AssessmentItem] = Field(min_length=1, max_length=60)
+    exam: list[AssessmentItem] = Field(default_factory=list, max_length=60)
 
     @field_validator(
         "course", "title", "subtitle", "semester", "school_label", "attribution"

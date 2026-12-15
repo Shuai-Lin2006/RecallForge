@@ -1,0 +1,215 @@
+test_information_uses_discrimination (test_decision_integrity.DecisionIntegrity.test_information_uses_discrimination) ... ok
+test_map_monotone_and_matches_likelihood (test_decision_integrity.DecisionIntegrity.test_map_monotone_and_matches_likelihood) ... ok
+test_paused_subtree_excluded (test_decision_integrity.DecisionIntegrity.test_paused_subtree_excluded) ... ok
+test_recheck_level_matches_observation (test_decision_integrity.DecisionIntegrity.test_recheck_level_matches_observation) ... ok
+test_incomplete_extraction_cannot_update_profile (test_decision_integrity.PastPaperIntegrity.test_incomplete_extraction_cannot_update_profile) ... ok
+test_oversize_pdf_explains_page_limit (test_decision_integrity.PastPaperIntegrity.test_oversize_pdf_explains_page_limit) ... ok
+test_segmentation_marks_boundaries_and_apply (test_decision_integrity.PastPaperIntegrity.test_segmentation_marks_boundaries_and_apply) ... ok
+test_unmarked_questions_and_paused_topics (test_decision_integrity.PastPaperIntegrity.test_unmarked_questions_and_paused_topics) ... ok
+test_bundle_rollback_glyphs_and_content (test_hardening.Candidate.test_bundle_rollback_glyphs_and_content) ... ok
+test_disallow_untrusted_execution (test_hardening.Candidate.test_disallow_untrusted_execution) ... ok
+test_exact_decimal_and_unit_scale (test_hardening.Candidate.test_exact_decimal_and_unit_scale) ... ok
+test_exam_targets_and_ranking (test_hardening.Candidate.test_exam_targets_and_ranking) ... ok
+test_file_failure_collision_and_link (test_hardening.Candidate.test_file_failure_collision_and_link) ... ok
+test_full_course_content_survives_export (test_hardening.Candidate.test_full_course_content_survives_export) ... ok
+test_lecture_escapes_code_and_preserves_anchors (test_hardening.Candidate.test_lecture_escapes_code_and_preserves_anchors) ... ok
+test_local_skill_bridge (test_hardening.Candidate.test_local_skill_bridge) ... ok
+test_multiline_answer_and_comparison (test_hardening.Candidate.test_multiline_answer_and_comparison) ... ok
+test_no_silent_partial_merges (test_hardening.Candidate.test_no_silent_partial_merges) ... ok
+test_prime_and_scoring_notes_reach_print (test_hardening.Candidate.test_prime_and_scoring_notes_reach_print) ... ok
+test_richness_and_grounding (test_hardening.Candidate.test_richness_and_grounding) ... ok
+test_session_without_as_of_and_replay (test_hardening.Candidate.test_session_without_as_of_and_replay) ... ok
+test_truncated_source_is_visible_in_brief_checks (test_hardening.Candidate.test_truncated_source_is_visible_in_brief_checks) ... ok
+test_web_and_anki_math (test_hardening.Candidate.test_web_and_anki_math) ... ok
+test_chemistry_wheatstone_fsm_pattern_error_clinic_math_and_cjk_unigram (test_integrations.Integrations.test_chemistry_wheatstone_fsm_pattern_error_clinic_math_and_cjk_unigram) ... ok
+test_circuit_full_export_and_reordered_drill_figure_numbers (test_integrations.Integrations.test_circuit_full_export_and_reordered_drill_figure_numbers) ... ok
+test_circuit_to_publication_and_transfer_feedback (test_integrations.Integrations.test_circuit_to_publication_and_transfer_feedback) ... ok
+test_code_sandbox_anti_slop_anki_and_mcp_server (test_integrations.Integrations.test_code_sandbox_anti_slop_anki_and_mcp_server) ... ok
+test_flow_respects_fixed_and_forbidden_levels (test_integrations.Integrations.test_flow_respects_fixed_and_forbidden_levels) ... ok
+test_fsrs_full_lifecycle_and_export (test_integrations.Integrations.test_fsrs_full_lifecycle_and_export) ... ok
+test_fsrs_review_consumes_time_without_grading (test_integrations.Integrations.test_fsrs_review_consumes_time_without_grading) ... ok
+test_grand_ceiling_breaker_all_five_upgrades (test_integrations.Integrations.test_grand_ceiling_breaker_all_five_upgrades)
+End-to-end verification of all 5 ceiling-breaking upgrades: ... ok
+test_layout_multipage_audit_export_regions_and_missing_java (test_integrations.Integrations.test_layout_multipage_audit_export_regions_and_missing_java) ... ok
+test_layout_search_table (test_integrations.Integrations.test_layout_search_table) ... ok
+test_native_typst_diagrams_and_expanded_circuits_export (test_integrations.Integrations.test_native_typst_diagrams_and_expanded_circuits_export) ... ok
+test_near_deadline_and_declared_workload (test_integrations.Integrations.test_near_deadline_and_declared_workload) ... ok
+test_nonstem_finance_law_medicine_humanities_full_pipeline (test_integrations.Integrations.test_nonstem_finance_law_medicine_humanities_full_pipeline) ... ok
+test_pint_edge_cases_db_ohm_and_audit_warning (test_integrations.Integrations.test_pint_edge_cases_db_ohm_and_audit_warning) ... ok
+test_pint_propagates_input_units (test_integrations.Integrations.test_pint_propagates_input_units) ... ok
+test_red_team_security_correctness_and_full_unbroken_chain (test_integrations.Integrations.test_red_team_security_correctness_and_full_unbroken_chain)
+Red-team hardening tests covering every bug found during full-system audit: ... ok
+test_ux_perfection_all_eight_fixes (test_integrations.Integrations.test_ux_perfection_all_eight_fixes)
+End-to-end verification of all 8 real-world UX fixes: ... ok
+test_z3_scipy_and_bm25s_rrf_stack (test_integrations.Integrations.test_z3_scipy_and_bm25s_rrf_stack) ... ok
+test_admissible_probability (test_key_integrity.KeyIntegrity.test_admissible_probability) ... ok
+test_currency_and_precision (test_key_integrity.KeyIntegrity.test_currency_and_precision) ... ok
+test_formula_aliases_in_history (test_key_integrity.KeyIntegrity.test_formula_aliases_in_history) ... ok
+test_irr_sign_and_scale (test_key_integrity.KeyIntegrity.test_irr_sign_and_scale) ... ok
+test_labeled_solutions_follow_variables (test_key_integrity.KeyIntegrity.test_labeled_solutions_follow_variables) ... ok
+test_mass_key_precision (test_key_integrity.KeyIntegrity.test_mass_key_precision) ... ok
+test_structure_alias_and_formula_case (test_key_integrity.KeyIntegrity.test_structure_alias_and_formula_case) ... ok
+test_tail_probability_and_quadrature (test_key_integrity.KeyIntegrity.test_tail_probability_and_quadrature) ... ok
+test_bad_computations (test_learning.AuditTests.test_bad_computations) ... ok
+test_block_evidence (test_learning.AuditTests.test_block_evidence) ... ok
+test_discrete_counts_and_rare_events (test_learning.AuditTests.test_discrete_counts_and_rare_events) ... ok
+test_first_miss_rechecks_without_replaying_drill (test_learning.AuditTests.test_first_miss_rechecks_without_replaying_drill) ... ok
+test_freeze_and_mutate_blueprint (test_learning.AuditTests.test_freeze_and_mutate_blueprint) ... ok
+test_latest_answer_only_and_fresh_drill (test_learning.AuditTests.test_latest_answer_only_and_fresh_drill) ... ok
+test_parameter_binding_and_leakage (test_learning.AuditTests.test_parameter_binding_and_leakage) ... ok
+test_pdf_vector_region_to_exam_and_stale_guard (test_learning.AuditTests.test_pdf_vector_region_to_exam_and_stale_guard) ... ok
+test_search_and_fallback (test_learning.AuditTests.test_search_and_fallback) ... ok
+test_blueprint_independent_of_weakness (test_learning.Planning.test_blueprint_independent_of_weakness) ... ok
+test_cycle_or_missing (test_learning.Planning.test_cycle_or_missing) ... ok
+test_dependency_closure_and_exclusion (test_learning.Planning.test_dependency_closure_and_exclusion) ... ok
+test_small_daily_budget_rotation (test_learning.Planning.test_small_daily_budget_rotation) ... ok
+test_uncertainty_changes_decision (test_learning.Planning.test_uncertainty_changes_decision) ... ok
+test_visits_and_budget (test_learning.Planning.test_visits_and_budget) ... ok
+test_changed_deck_invalidates_slide_cache (test_performance.RenderCacheTests.test_changed_deck_invalidates_slide_cache) ... ok
+test_ingest_cache_skips_parser_and_restores_assets (test_performance.RenderCacheTests.test_ingest_cache_skips_parser_and_restores_assets) ... ok
+test_pptx_slide_cache_skips_libreoffice_on_second_call (test_performance.RenderCacheTests.test_pptx_slide_cache_skips_libreoffice_on_second_call) ... ok
+test_typst_pdf_cache_skips_second_compile (test_performance.RenderCacheTests.test_typst_pdf_cache_skips_second_compile) ... ok
+test_badfile (test_pipeline.Cases.test_badfile) ... ok
+test_badmath (test_pipeline.Cases.test_badmath) ... ok
+test_doc_conflicts (test_pipeline.Cases.test_doc_conflicts) ... ok
+test_docs (test_pipeline.Cases.test_docs) ... ok
+test_false_formula (test_pipeline.Cases.test_false_formula) ... ok
+test_implicit (test_pipeline.Cases.test_implicit) ... ok
+test_invalid (test_pipeline.Cases.test_invalid) ... ok
+test_language (test_pipeline.Cases.test_language) ... ok
+test_manual (test_pipeline.Cases.test_manual) ... ok
+test_missing (test_pipeline.Cases.test_missing) ... ok
+test_process (test_pipeline.Cases.test_process) ... ok
+test_publish (test_pipeline.Cases.test_publish) ... ok
+test_quote (test_pipeline.Cases.test_quote) ... ok
+test_slide (test_pipeline.Cases.test_slide) ... ok
+test_style (test_pipeline.Cases.test_style) ... ok
+test_update (test_pipeline.Cases.test_update) ... ok
+test_visual (test_pipeline.Cases.test_visual) ... ok
+test_wrong_answer (test_pipeline.Cases.test_wrong_answer) ... ok
+test_combined_reservation (test_product.Product.test_combined_reservation) ... ok
+test_grade (test_product.Product.test_grade) ... ok
+test_illegal_crop (test_product.Product.test_illegal_crop) ... ok
+test_marks (test_product.Product.test_marks) ... ok
+test_mock_repair_respects_bookings (test_product.Product.test_mock_repair_respects_bookings) ... ok
+test_name_stability (test_product.Product.test_name_stability) ... ok
+test_power_scope (test_product.Product.test_power_scope) ... ok
+test_record (test_product.Product.test_record) ... ok
+test_recover_split_mocks (test_product.Product.test_recover_split_mocks) ... ok
+test_reservation_impossible (test_product.Product.test_reservation_impossible) ... ok
+test_reserve (test_product.Product.test_reserve) ... ok
+test_stale_anchor (test_product.Product.test_stale_anchor) ... ok
+test_asset_directory_not_overwritten (test_rc2.EditorialTests.test_asset_directory_not_overwritten) ... ok
+test_brief_report_has_no_source_body (test_rc2.EditorialTests.test_brief_report_has_no_source_body) ... ok
+test_choice_keys_are_not_arbitrary_text (test_rc2.EditorialTests.test_choice_keys_are_not_arbitrary_text) ... ok
+test_duplicate_and_unsafe_item_id (test_rc2.EditorialTests.test_duplicate_and_unsafe_item_id) ... ok
+test_grading_only_trusts_verified_exercises (test_rc2.EditorialTests.test_grading_only_trusts_verified_exercises) ... ok
+test_image_from_other_location_rejected (test_rc2.EditorialTests.test_image_from_other_location_rejected) ... ok
+test_irrelevant_marking_never_accepted (test_rc2.EditorialTests.test_irrelevant_marking_never_accepted) ... ok
+test_personalized_explanation_changes_without_changing_solution (test_rc2.EditorialTests.test_personalized_explanation_changes_without_changing_solution) ... ok
+test_repetition_never_yields_computational_credit (test_rc2.EditorialTests.test_repetition_never_yields_computational_credit) ... ok
+test_rollback_when_final_doctor_fails (test_rc2.EditorialTests.test_rollback_when_final_doctor_fails) ... 准备复习工具与 PDF 排版环境…
+ok
+test_unicode_math_submission (test_rc2.EditorialTests.test_unicode_math_submission) ... ok
+test_honest_verifier_tiers_and_algebra_answer_bugfix (test_rc_audit.RC1AuditTests.test_honest_verifier_tiers_and_algebra_answer_bugfix)
+确保 objective_key 返回 key_checked（非 verified），且 sympy_algebra 必核对 answer。 ... ok
+test_installer_multi_host_and_upgrade (test_rc_audit.RC1AuditTests.test_installer_multi_host_and_upgrade)
+验证 install.sh --host all 与 --upgrade 保留用户文件并正确安装多宿主软链。 ... ok
+test_numeric_unit_compound_units_and_tautology_guard (test_rc_audit.RC1AuditTests.test_numeric_unit_compound_units_and_tautology_guard)
+验证复合工程单位换算、安全数学函数与纯常量自证警告。 ... ok
+test_personalization_difficulty_open_book_cram_and_coverage (test_rc_audit.RC1AuditTests.test_personalization_difficulty_open_book_cram_and_coverage)
+验证 Course.difficulty 生效、学校不伪造概率、开卷速查原文定位表与完整覆盖率审计。 ... ok
+test_stats_prob_verifier_and_grading (test_rc_audit.RC1AuditTests.test_stats_prob_verifier_and_grading)
+验证统计与概率（均值、样本方差、z分数、二项分布、贝叶斯、组合、期望）。 ... ok
+test_sympy_linalg_verifier_and_grading (test_rc_audit.RC1AuditTests.test_sympy_linalg_verifier_and_grading)
+验证线性代数行列式、迹、秩、线性方程组求解与有理特征值。 ... ok
+test_audit_gates_exam_example_overlap_missing_circuit_diagram_and_bare_exp (test_real_course_hardening.RealCourseHardeningTests.test_audit_gates_exam_example_overlap_missing_circuit_diagram_and_bare_exp) ... ok
+test_latex_backslash_space_in_set_builder_math (test_real_course_hardening.RealCourseHardeningTests.test_latex_backslash_space_in_set_builder_math) ... ok
+test_multi_clause_search_ranks_full_page_above_partial_fragment (test_real_course_hardening.RealCourseHardeningTests.test_multi_clause_search_ranks_full_page_above_partial_fragment)
+Long page covering all query clauses must outrank short fragments matching only one clause. ... ok
+test_nfkc_kangxi_radical_and_math_unicode_quote_and_search (test_real_course_hardening.RealCourseHardeningTests.test_nfkc_kangxi_radical_and_math_unicode_quote_and_search) ... ok
+test_ocr_quality_gate_flags_gibberish_and_passes_clean_text (test_real_course_hardening.RealCourseHardeningTests.test_ocr_quality_gate_flags_gibberish_and_passes_clean_text) ... ok
+test_offline_study_js_compound_physics_and_chem_units (test_real_course_hardening.RealCourseHardeningTests.test_offline_study_js_compound_physics_and_chem_units) ... ok
+test_oversize_pdf_allowed_with_pages_filter (test_real_course_hardening.RealCourseHardeningTests.test_oversize_pdf_allowed_with_pages_filter)
+A >300-page PDF succeeds when --pages selects <=300 pages, preserving original P301..P302. ... ok
+test_page_spec_parsing_and_bounds (test_real_course_hardening.RealCourseHardeningTests.test_page_spec_parsing_and_bounds) ... ok
+test_pdf_toc_and_page_range_preserves_true_page_numbers (test_real_course_hardening.RealCourseHardeningTests.test_pdf_toc_and_page_range_preserves_true_page_numbers) ... ok
+test_rotated_watermark_filtering_preserves_body_and_sideways_pages (test_real_course_hardening.RealCourseHardeningTests.test_rotated_watermark_filtering_preserves_body_and_sideways_pages) ... ok
+test_stem_friction_fixes_kohm_bind_prompt_and_typst_math (test_real_course_hardening.RealCourseHardeningTests.test_stem_friction_fixes_kohm_bind_prompt_and_typst_math) ... ok
+test_textbook_proof_labels_do_not_trigger_false_conflicts (test_real_course_hardening.RealCourseHardeningTests.test_textbook_proof_labels_do_not_trigger_false_conflicts)
+Repeated '证明：'/'解：'/'Proof:' headers across pages must not falsely block citations, while real value conflicts still trigger. ... ok
+test_guidance_is_consistent_across_hosts (test_release_fixes.ReleaseFixes.test_guidance_is_consistent_across_hosts) ... ok
+test_indices_do_not_collapse (test_release_fixes.ReleaseFixes.test_indices_do_not_collapse) ... ok
+test_learner_preferences_reach_all_entry_points (test_release_fixes.ReleaseFixes.test_learner_preferences_reach_all_entry_points) ... ok
+test_long_course_survives_export (test_release_fixes.ReleaseFixes.test_long_course_survives_export) ... ok
+test_mcp_partial_failure_retains_diagnostics (test_release_fixes.ReleaseFixes.test_mcp_partial_failure_retains_diagnostics) ... ok
+test_schema_and_guards (test_release_fixes.ReleaseFixes.test_schema_and_guards) ... ok
+test_v103_onboarding_formulas_and_font_fallback (test_release_fixes.ReleaseFixes.test_v103_onboarding_formulas_and_font_fallback) ... ok
+test_v104_offline_web_rich_math_no_garble_and_onboarding_guide (test_release_fixes.ReleaseFixes.test_v104_offline_web_rich_math_no_garble_and_onboarding_guide) ... ok
+test_v105_global_install_all_hosts_and_intake_guard (test_release_fixes.ReleaseFixes.test_v105_global_install_all_hosts_and_intake_guard) ... 准备复习工具与 PDF 排版环境…
+已全局安装到 <temp>/fake_home（宿主入口见检查结果）。现在可在任意课程目录打开 Agent，直接说「用 termfinale 帮我复习」或输入 $termfinale / /termfinale，无需切换目录或重复安装。
+准备复习工具与 PDF 排版环境…
+旧版保留在 <temp>/fake_home/.termfinale/backup-48d94192a758
+已自动迁移并备份旧版项目内技能（避免旧版覆盖新版，你的课件与 profile.json 均完整保留）：<temp>/old_course/.dsh/skills/termfinale; <temp>/old_course/.agents/skills/termfinale -> <temp>/old_course/.termfinale/migrated-to-global-f5a0be6f7842
+已全局安装到 <temp>/fake_home（宿主入口见检查结果）。现在可在任意课程目录打开 Agent，直接说「用 termfinale 帮我复习」或输入 $termfinale / /termfinale，无需切换目录或重复安装。
+ok
+test_cjk_math_text_falls_back_to_readable_text (test_rich_math.RichMath.test_cjk_math_text_falls_back_to_readable_text) ... ok
+test_conservative_conversion (test_rich_math.RichMath.test_conservative_conversion) ... ok
+test_formula_preflight_warns_before_export (test_rich_math.RichMath.test_formula_preflight_warns_before_export) ... ok
+test_inline_math_and_scoring (test_rich_math.RichMath.test_inline_math_and_scoring) ... ok
+test_matrix_and_aligned_environments (test_rich_math.RichMath.test_matrix_and_aligned_environments) ... ok
+test_prime_products_long_formulas_and_operatorname (test_rich_math.RichMath.test_prime_products_long_formulas_and_operatorname) ... ok
+test_python_exponent_answer_is_rendered_as_superscript (test_rich_math.RichMath.test_python_exponent_answer_is_rendered_as_superscript) ... ok
+test_cache_revalidates_input (test_student_delivery.Delivery.test_cache_revalidates_input) ... ok
+test_chinese_note_and_windows_redirect (test_student_delivery.Delivery.test_chinese_note_and_windows_redirect) ... ok
+test_display_math_does_not_break_lecture (test_student_delivery.Delivery.test_display_math_does_not_break_lecture) ... ok
+test_four_deliverables (test_student_delivery.Delivery.test_four_deliverables) ... ok
+test_installer_hashes_and_unrelated_alias (test_student_delivery.Delivery.test_installer_hashes_and_unrelated_alias) ... ok
+test_lecture_without_questions (test_student_delivery.Delivery.test_lecture_without_questions) ... ok
+test_math_grouping (test_student_delivery.Delivery.test_math_grouping) ... ok
+test_refuse_empty_exam (test_student_delivery.Delivery.test_refuse_empty_exam) ... ok
+test_choice_control_and_key_must_agree (test_study_integrity.StudyIntegrity.test_choice_control_and_key_must_agree) ... ok
+test_concept_boundaries_and_excerpt (test_study_integrity.StudyIntegrity.test_concept_boundaries_and_excerpt) ... ok
+test_exported_answers_bound_to_checked_pack (test_study_integrity.StudyIntegrity.test_exported_answers_bound_to_checked_pack) ... ok
+test_only_applied_reviews_set_date (test_study_integrity.StudyIntegrity.test_only_applied_reviews_set_date) ... ok
+test_ratings_distinguish_replay_conflict_and_older (test_study_integrity.StudyIntegrity.test_ratings_distinguish_replay_conflict_and_older) ... ok
+test_reimport_does_not_evict_earlier_results (test_study_integrity.StudyIntegrity.test_reimport_does_not_evict_earlier_results) ... ok
+test_stats_small_spread_at_large_offset (test_study_integrity.StudyIntegrity.test_stats_small_spread_at_large_offset) ... ok
+test_web_grading_hints (test_study_integrity.StudyIntegrity.test_web_grading_hints) ... ok
+test_cross_model_determinism (test_typesetting.TypesettingStressTests.test_cross_model_determinism)
+跨模型一致性：不同模型以不同 JSON 键序/空白序列化相同语义内容，产物 IR 与排版结果严格一致。 ... ok
+test_reject_html_css_and_style_params (test_typesetting.TypesettingStressTests.test_reject_html_css_and_style_params)
+严禁模型自由注入 HTML/CSS 或任意排版样式参数。 ... ok
+test_stress_01_short_content (test_typesetting.TypesettingStressTests.test_stress_01_short_content)
+1. 短内容：单考点精简资料，无空白页或首页大面积死白。 ... ok
+test_stress_02_long_content (test_typesetting.TypesettingStressTests.test_stress_02_long_content)
+2. 长内容：多段正文、推论、附注、详细推导，连续自然分页无越界无孤行。 ... ok
+test_stress_03_ultra_long_formula (test_typesetting.TypesettingStressTests.test_stress_03_ultra_long_formula)
+3. 超长公式：高复杂度有理分式求导与多因子乘积导数，自动缩放到版心内且零越界。 ... ok
+test_stress_04_multilevel_headings (test_typesetting.TypesettingStressTests.test_stress_04_multilevel_headings)
+4. 多级标题：多章（第 1/2 章）、多节（1.1/1.2/2.1/2.2）、定义/定理/推论层级。 ... ok
+test_stress_05_large_table (test_typesetting.TypesettingStressTests.test_stress_05_large_table)
+5. 大型表格：跨页三线表自动重复表头，零溢界。 ... ok
+test_stress_06_mixed_figures (test_typesetting.TypesettingStressTests.test_stress_06_mixed_figures)
+6. 图片混排：合成真实 PDF 多处局部裁图 + 表格 + 正文混排（跨平台零外部路径依赖）。 ... ok
+test_stress_07_cross_page_example (test_typesetting.TypesettingStressTests.test_stress_07_cross_page_example)
+7. 跨页例题：超长 8 步例题与 8 步试卷解答跨页断开自然，不留大片空白。 ... ok
+test_stress_08_variable_exam_counts_and_seal (test_typesetting.TypesettingStressTests.test_stress_08_variable_exam_counts_and_seal)
+8. 不同数量试卷题目（1/3/5/8 题）+ 混合题型动态答题空间 + 密封线模式。 ... ok
+test_thumbnail_renderer (test_typesetting.TypesettingStressTests.test_thumbnail_renderer)
+验证页面截图渲染器与多页缩略图拼图工具可用。 ... ok
+test_dangling_asset_id_rejected (test_universal.UniversalArchTests.test_dangling_asset_id_rejected)
+引用不存在的 asset_id 必须被审计阻断。 ... ok
+test_multimodal_ingest_and_end_to_end_universal_pack (test_universal.UniversalArchTests.test_multimodal_ingest_and_end_to_end_universal_pack)
+端到端：PDF+PPTX+DOCX 导入 → 真实资产提取 → 通用 CoursePack → 验证 → 4 PDFs → 多验证器判分。 ... ok
+test_scanned_pdf_ocr_adapter (test_universal.UniversalArchTests.test_scanned_pdf_ocr_adapter)
+验证扫描件（无文本层）PDF 的自动识别与显式 ocr_unverified 标记。 ... ok
+test_v1_draft_migration_and_cli_schema_pack (test_universal.UniversalArchTests.test_v1_draft_migration_and_cli_schema_pack)
+验证旧版 G1/G1.1 Draft 可通过 tf migrate 无损升级为 v2.0 CoursePack。 ... ok
+test_verifiers_multi_discipline (test_universal.UniversalArchTests.test_verifiers_multi_discipline)
+验证全部 6 类确定性/诚实人工验证器及跨单位/跨进制自动判分。 ... ok
+
+----------------------------------------------------------------------
+Ran 175 tests in 54.548s
+
+OK

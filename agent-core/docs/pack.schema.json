@@ -3227,7 +3227,6 @@
         "$ref": "#/$defs/AssessmentItem"
       },
       "maxItems": 60,
-      "minItems": 1,
       "title": "Exam",
       "type": "array"
     }
@@ -3237,8 +3236,7 @@
     "title",
     "duration",
     "attribution",
-    "topics",
-    "exam"
+    "topics"
   ],
   "title": "CoursePack",
   "type": "object"

@@ -157,17 +157,17 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
         c for c in report["normalized"]["courses"] if c["name"] == pack.course
     )
     total_points = sum(q.points for q in pack.exam)
-    if selected.exam_points is not None and total_points != selected.exam_points:
+    if pack.exam and selected.exam_points is not None and total_points != selected.exam_points:
         errors.append(f"实际总分 {total_points} 与指定总分 {selected.exam_points} 不一致")
-    elif total_points != 100 and selected.exam_points is None and not selected.blueprint:
+    elif pack.exam and total_points != 100 and selected.exam_points is None and not selected.blueprint:
         warnings.append(f"本卷共 {total_points} 分，请确认总分或在课程指定 exam_points")
-    if len(pack.exam) < 3:
+    if 0 < len(pack.exam) < 3:
         warnings.append(
             f"本卷仅 {len(pack.exam)} 道题（共 {total_points} 分），建议至少 3 题覆盖回忆、应用与迁移"
         )
     if len(pack.exam) > pack.duration:
         warnings.append("平均每题不足一分钟，请复核试卷时长")
-    if parsed["mock_minutes"] and parsed["mock_minutes"] != pack.duration:
+    if pack.exam and parsed["mock_minutes"] and parsed["mock_minutes"] != pack.duration:
         errors.append("试卷时长与计划预留不一致")
     for t in selected.topics:
         for e in t.evidence:
@@ -626,8 +626,9 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             diagram_spec=item.diagram,
         )
 
-    check_constraints(pack.exam, selected, errors)
-    blueprint = compare(pack.exam, selected.blueprint, errors)
+    if pack.exam:
+        check_constraints(pack.exam, selected, errors)
+    blueprint = compare(pack.exam, selected.blueprint if pack.exam else [], errors)
     course_map = build_map(pack, scope, checked, assets, errors, warnings)
     if selected.blueprint:
         for previous, current in course_map["repeated_inputs"]:
@@ -652,9 +653,9 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
         warnings.append(f"输入文件 {uf} 未被任何知识点引用，请确认是否遗漏材料")
 
     for topic in sorted(required):
-        if topic not in topics_with_examples and topic not in topics_with_drills:
+        if (pack.exam or pack.drills) and topic not in topics_with_examples and topic not in topics_with_drills:
             warnings.append(f"{topic} 仅有讲解或考试题，缺少例题与练习")
-        if topic not in topics_with_exam:
+        if pack.exam and topic not in topics_with_exam:
             warnings.append(f"{topic} 未纳入本卷")
     verified_count = sum(x["status"] == "verified" for x in checked.values())
     key_checked_count = sum(x["status"] == "key_checked" for x in checked.values())
@@ -682,7 +683,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             topics_with_examples=len(topics_with_examples & required),
             topics_with_drills=len(topics_with_drills & required),
             topics_with_exam=len(topics_with_exam & required),
-            uncovered_in_exam=sorted(required - topics_with_exam),
+            uncovered_in_exam=sorted(required - topics_with_exam) if pack.exam else [],
             source_files_total=len(non_dup_files),
             source_files_cited=len(cited_files),
             source_files_unused=unused_files,

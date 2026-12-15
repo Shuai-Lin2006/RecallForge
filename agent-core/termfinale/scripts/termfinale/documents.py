@@ -146,25 +146,12 @@ _NON_CONFLICT_KEYS = frozenset(
 )
 
 
-def _ingest_internal(
-    paths: list[Path],
-    *,
-    assets_dir: Path | None = None,
-    enable_ocr: bool = False,
-    render_native_shapes: bool = True,
-    regions: Regions | None = None,
-    layout: bool = False,
-    pages: str | None = None,
-) -> tuple[Ledger, AssetStore]:
+def _validate_sources(paths: list[Path]) -> None:
+    # Check before hashing: unsupported or oversized paths must never block a
+    # cache lookup, and cache hits must respect the same rules as a fresh parse.
     if not 1 <= len(paths) <= 60:
         raise ValueError("请选择 1 至 60 个文件")
-    out = Ledger(files=[], units=[], conflicts=[], assets=[])
-    store = AssetStore(persist_dir=assets_dir)
-    pending = {r.asset_id: r for r in regions.regions} if regions else {}
-    seen: dict[str, str] = {}
     total = 0
-    signatures: dict[str, tuple[str, str]] = {}
-
     _SUPPORTED = (
         ".pdf",
         ".pptx",
@@ -187,6 +174,28 @@ def _ingest_internal(
         total += path.stat().st_size
         if total > 256 * 1024 * 1024:
             raise ValueError("输入合计超过 256 MiB")
+
+
+def _ingest_internal(
+    paths: list[Path],
+    *,
+    assets_dir: Path | None = None,
+    enable_ocr: bool = False,
+    render_native_shapes: bool = True,
+    regions: Regions | None = None,
+    layout: bool = False,
+    pages: str | None = None,
+) -> tuple[Ledger, AssetStore]:
+    if not 1 <= len(paths) <= 60:
+        raise ValueError("请选择 1 至 60 个文件")
+    out = Ledger(files=[], units=[], conflicts=[], assets=[])
+    store = AssetStore(persist_dir=assets_dir)
+    pending = {r.asset_id: r for r in regions.regions} if regions else {}
+    seen: dict[str, str] = {}
+    signatures: dict[str, tuple[str, str]] = {}
+
+    for path in paths:
+        suffix = path.suffix.lower()
         raw = path.read_bytes()
         digest = sha(raw)
         info: dict = dict(
@@ -335,12 +344,21 @@ def _ingest_internal(
 
             if suffix in (".md", ".txt"):
                 try:
-                    decoded = raw.decode("utf-8-sig")
+                    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+                        decoded = raw.decode("utf-16")
+                    else:
+                        decoded = raw.decode("utf-8-sig")
                 except UnicodeDecodeError:
                     from charset_normalizer import from_bytes
 
-                    best = from_bytes(raw).best()
-                    decoded = str(best) if best is not None else raw.decode("utf-8", errors="replace")
+                    # Very short GBK notes are often misidentified as Japanese.
+                    try:
+                        decoded = raw.decode("gb18030")
+                        if not re.search(r"[\u4e00-\u9fff]", decoded):
+                            raise ValueError
+                    except ValueError:
+                        best = from_bytes(raw).best()
+                        decoded = str(best) if best is not None else raw.decode("utf-8", errors="replace")
                 lines = decoded.splitlines()
                 heading_stack: list[str] = []
                 buf: list[str] = []
@@ -827,7 +845,7 @@ def _ingest_internal(
 
 
 # Bump when parser, OCR, asset extraction or normalization semantics change.
-_INGEST_CACHE_SCHEMA = 2
+_INGEST_CACHE_SCHEMA = 3
 
 
 def _file_sha256(path: Path) -> str:
@@ -916,6 +934,7 @@ def _ingest_cached(
     layout: bool,
     pages: str | None,
 ) -> tuple[Ledger, AssetStore]:
+    _validate_sources(paths)
     # Explicit assets directories have user-visible file lifecycle semantics;
     # leave those calls uncached so all existing persistence behavior is exact.
     # If an optional --layout dependency is absent, let the real parser raise
@@ -952,7 +971,8 @@ def _ingest_cached(
         layout=layout,
         pages=pages,
     )
-    _store_ingest_cache(key, ledger, store)
+    if not any(u.state == "failed" for u in ledger.units):
+        _store_ingest_cache(key, ledger, store)
     return ledger, store
 
 

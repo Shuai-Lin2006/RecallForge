@@ -28,7 +28,7 @@ jobs:
           python -m pip check
       - name: Check evidence, contracts and the desktop bridge
         run: |
-          python -m unittest -v test_release_fixes test_hardening.Candidate.test_local_skill_bridge
+          python -m unittest -v test_student_delivery test_release_fixes test_hardening.Candidate.test_local_skill_bridge
           node --check termfinale/scripts/termfinale/study.js
       - name: Audit and export both courses without Typst
         run: |
@@ -42,3 +42,27 @@ jobs:
           python build_candidate.py HEAD "$RUNNER_TEMP/one.zip"
           python build_candidate.py HEAD "$RUNNER_TEMP/two.zip"
           cmp "$RUNNER_TEMP/one.zip" "$RUNNER_TEMP/two.zip"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify Windows setup and actual PDF delivery
+        shell: pwsh
+        working-directory: agent-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP '高数 复习'
+          & ./install.ps1 -TargetDir $dir
+          if ($LASTEXITCODE) { throw 'Install failed' }
+          $tf = Join-Path $dir '.agents/skills/termfinale/scripts/tf.cmd'
+          & $tf export examples/daoshu/profile.json examples/daoshu/pack.json examples/daoshu/source.md --out "$dir/out" --pdf lecture exam answers --with-web --brief
+          if ($LASTEXITCODE) { throw 'Export failed' }
+          foreach ($name in 'lecture.pdf','exam.pdf','answers.pdf','study_app.html') {
+            if ((Get-Item "$dir/out/$name").Length -lt 1000) { throw $name }
+          }

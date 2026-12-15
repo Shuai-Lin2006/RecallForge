@@ -23,6 +23,14 @@
   ]
 }
 
+// Explicit par() rejects display equations nested in prose. Let Typst
+// start paragraphs around blocks while preserving ordinary paragraph spacing.
+#let flow-text(body) = {
+  parbreak()
+  body
+  parbreak()
+}
+
 #let variant-label(v) = (
   theorem: "定理",
   rule: "命题",
@@ -35,7 +43,7 @@
 
 #let render(b) = {
   if b.kind == "paragraph" {
-    par(rich(b.text))
+    flow-text(rich(b.text))
   } else if b.kind == "definition" {
     keep([
       #block(
@@ -126,7 +134,7 @@
           #v(3.5pt)
           #small([*图 #b.number*　#rich(b.caption)])
         ]
-        #if b.asset_id != none and b.note != none { par(small(rich(b.note))) }
+        #if b.asset_id != none and b.note != none { flow-text(small(rich(b.note))) }
       ]
     }
   } else if b.kind == "example" {
@@ -151,13 +159,13 @@
       #show raw: set text(font: (mono-font, "Source Han Sans SC"), size: 8.7pt)
       #raw(b.source, block: true)
     ]
-    if b.explanation != none { par(small(rich(b.explanation))) }
+    if b.explanation != none { flow-text(small(rich(b.explanation))) }
   } else if b.kind == "experiment" {
     block(above: 10pt, below: 4pt, sticky: true)[#text(font: sans-font, weight: "bold", fill: book-navy)[实验 #b.number　#rich(b.title)]　#rich(b.objective)]
-    if b.setup != none { par(rich(b.setup)) }
+    if b.setup != none { flow-text(rich(b.setup)) }
     enum(..b.procedure.map(p => rich(p)))
-    if b.observation != none { par(rich(b.observation)) }
-    par([*结论：*#rich(b.conclusion)])
+    if b.observation != none { flow-text(rich(b.observation)) }
+    flow-text([*结论：*#rich(b.conclusion)])
   } else if b.kind == "case_study" {
     keep([
       #block(
@@ -229,7 +237,7 @@
   for s in ch.sections {
     heading(level: 2)[#s.number　#rich(s.title)]
     if s.authored_summary != none and not s.blocks.any(b => b.at("text", default: none) == s.authored_summary) {
-      par(rich(s.authored_summary))
+      flow-text(rich(s.authored_summary))
     }
     for b in s.blocks { render(b) }
     for k in s.key_points {
@@ -238,11 +246,11 @@
     for pitfall in s.pitfalls {
       block(above: 5pt, below: 5pt)[#text(font: sans-font, weight: "bold", fill: key-crimson)[注意]　#rich(pitfall)]
     }
-    for note in s.notes { par(small(rich(note))) }
+    for note in s.notes { flow-text(small(rich(note))) }
     let locs = s.citations.map(c => c.file + " " + c.location).dedup()
     if locations.len() > 1 and locs.len() > 0 {
       block(above: 5pt, below: 2pt)[#text(font: serif-font, size: 8.2pt, fill: ink-faint)[参考来源：#locs.join("、")]]
     }
   }
 }
-#for ref in doc.meta.references { par(small(rich(ref))) }
+#for ref in doc.meta.references { flow-text(small(rich(ref))) }

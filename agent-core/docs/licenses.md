@@ -30,6 +30,7 @@ All packages in `termfinale/requirements.txt` are pinned to exact versions. No m
 
 | Component | License | Role |
 |---|---|---|
+| **typst-py** (0.15.2) | Apache-2.0 | Installed as a private wheel when the CLI is missing |
 | **Typst** (tested 0.15.1) | Apache-2.0 | Deterministic PDF compilation engine |
 | **Source Han Serif SC / Source Han Sans SC** (or **Noto Serif / Sans CJK SC**) | SIL OFL 1.1 | Required cross-platform open-license CJK body & heading fonts |
 | **Libertinus Serif / New Computer Modern Math / DejaVu Sans Mono** | SIL OFL 1.1 / GUST / Bitstream Vera | Embedded in Typst for Latin text, math formulas & monospace code |

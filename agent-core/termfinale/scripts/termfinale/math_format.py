@@ -241,8 +241,6 @@ _LATEX_SIMPLE_CMDS: dict[str, str] = {
     "quad": "quad",
     "qquad": "wide",
     "mid": "|",
-    "vert": "|",
-    "Vert": "||",
     "setminus": "without",
     "backslash": "without",
     "colon": ":",
@@ -803,6 +801,11 @@ def to_typst_math(
         buf.append(_UNICODE_MAP.get(ch, ch))
     out = "".join(buf)
 
+    # A coefficient must not hide a product from the identifier pass (2ah).
+    out = re.sub(r"(?<![A-Za-z0-9])(\d+(?:\.\d+)?)(?=[A-Za-z]{2})", r"\1 ", out)
+    # Group absolute values before Typst binds a slash to the closing bar.
+    # Leave conditional probabilities and double bars alone.
+    out = re.sub(r"(^|[=+\-*/(,])\s*\|([^|,]+)\|(?!\|)", r"\1 abs(\2)", out)
     # Convert differentials such as dx, dt, dh, dV, dA when standalone words.
     out = re.sub(r"\bd([A-Za-z])\b", r"dif \1", out)
     # Remove spaces directly before _ or ^ attached to operators (e.g. "lim _(n->infinity)" -> "lim_(n->infinity)")
@@ -879,7 +882,7 @@ def to_typst_math(
             return w
         if len(w) > 6 and w.startswith("zzop") and w.endswith("zz"):
             return f'op("{w[4:-2]}")'
-        if len(w) == 1 or w in _KNOWN_WORDS:
+        if len(w) == 1 or w == "abs" or w in _KNOWN_WORDS:
             return w
         if w.lower() in _EN_STOP:
             raise ValueError("prose")
@@ -1015,7 +1018,7 @@ def latex_to_readable_text(expr: str) -> str:
 
 
 def tokenize_rich_text(
-    text: str, *, display_tall: bool = False
+    text: str, *, display_tall: bool = False, fallbacks: dict[str, str] | None = None
 ) -> list[tuple[Literal["t", "m", "d"], str]]:
     """Split prose/step text into plain text ('t'), inline math ('m'), and display math ('d') runs."""
     if not text:
@@ -1034,6 +1037,8 @@ def tokenize_rich_text(
             display_style=(True if is_block else display_tall),
         )
         if tmath is not None and not _currency_span(m):
+            if fallbacks is not None:
+                fallbacks[tmath] = latex_to_readable_text(inner)
             out.append(("d" if is_block else "m", tmath))
         elif _currency_span(m):
             out.append(("t", m.group(0)))
@@ -1312,7 +1317,6 @@ def _math_latex_to_html(expr: str) -> str:
                 )
                 + "</span>"
             )
-        delim = _MATRIX_DELIMS[env]
         left = {"pmatrix": "(", "bmatrix": "[", "Bmatrix": "{", "vmatrix": "|", "Vmatrix": "||", "cases": "{"}.get(env, "")
         right = {"pmatrix": ")", "bmatrix": "]", "Bmatrix": "}", "vmatrix": "|", "Vmatrix": "||", "cases": "}"}.get(env, "")
         return (

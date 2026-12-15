@@ -41,6 +41,10 @@ def _read_json_bytes(path: Path, limit: int = 2) -> bytes:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > limit * 1024**2:
         raise ValueError(f"只接受 {limit} MiB 内本地 JSON")
     raw = path.read_bytes()
+    # Windows PowerShell 5 writes redirected output as UTF-16LE by default.
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        raw = raw.decode("utf-16").encode("utf-8")
+    raw = raw.removeprefix(b"\xef\xbb\xbf")
     json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     return raw
 
@@ -178,16 +182,22 @@ def execute(argv):
                 "--brief", action="store_true", help="只显示结论、覆盖范围与待复核项"
             )
         if action == "export":
+            cmd.add_argument("--pdf", nargs="+", choices=["lecture", "exam", "answers", "cram"],
+                             help="选择 PDF，例如 --pdf lecture 或 --pdf exam answers")
             cmd.add_argument("--with-anki", action="store_true", default=False)
             cmd.add_argument("--with-web", action="store_true", default=False)
             cmd.add_argument("--all-outputs", action="store_true", default=False)
 
     a = p.parse_args(argv)
+    if a.action == "export" and a.pdf and a.all_outputs:
+        raise ValueError("--all-outputs 与 --pdf 不能同时使用")
     if a.action == "doctor":
         active_fonts = None
         open_fonts = None
         font_source = None
-        if shutil.which("typst"):
+        from .publish import typst_command
+        renderer = typst_command()
+        if renderer:
             try:
                 from .publish import font_selection
 
@@ -200,10 +210,26 @@ def execute(argv):
                     font_source = "system_local"
             except (ValueError, OSError, subprocess.SubprocessError):
                 active_fonts = None
+        from importlib.metadata import PackageNotFoundError, version
+        missing = []
+        skill = Path(__file__).resolve().parents[2]
+        for line in (skill / "requirements.txt").read_text(encoding="utf-8").splitlines():
+            name, sep, pinned = line.partition("==")
+            if sep:
+                try:
+                    if version(name) != pinned:
+                        missing.append(line)
+                except PackageNotFoundError:
+                    missing.append(line)
+        for file in ("scripts/termfinale/study.js", "references/deliver.md",
+                     "templates/lecture.typ", "templates/exam.typ", "templates/answers.typ"):
+            if not (skill / file).is_file():
+                missing.append(file)
         return dict(
             version=__version__,
-            revision="v1.0.9",
-            core_ready=True,
+            revision=f"v{__version__}",
+            core_ready=not missing,
+            missing_core=missing,
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
                 "prerequisites",
@@ -241,6 +267,8 @@ def execute(argv):
                 "session_sync_loopback",
                 "chapter_pack_merge",
                 "one_pass_bundle_export",
+                "selective_pdf_export",
+                "lecture_without_exam",
                 "multimodal_md_txt_image_ingest",
             ],
             layout_package=find_spec("opendataloader_pdf") is not None,
@@ -254,17 +282,18 @@ def execute(argv):
             math_ocr_latex=find_spec("rapid_latex_ocr") is not None,
             anki_genanki=find_spec("genanki") is not None,
             python=sys.version.split()[0],
-            typst=bool(shutil.which("typst")),
+            typst=bool(renderer),
+            pdf_engine=("cli" if len(renderer) == 1 else "python" if renderer else None),
             open_fonts=open_fonts,
             active_fonts=active_fonts,
             font_source=font_source,
-            pdf_ready=bool(active_fonts),
+            pdf_ready=bool(active_fonts) and not missing,
             install_hints={
                 "typst": "brew install typst (macOS) / winget install Typst.Typst (Windows)"
-                if not shutil.which("typst")
+                if not renderer
                 else None,
                 "open_fonts": "sh install.sh <课程目录> --upgrade --with-fonts (自动下载 SIL OFL 1.1 Noto SC 到插件私有目录)"
-                if not open_fonts
+                if not active_fonts
                 else None,
                 "science": "sh install.sh <课程目录> --upgrade --with-science (可选安装 SciPy / Z3 / BM25S)"
                 if not (find_spec("scipy") and find_spec("z3") and find_spec("bm25s"))
@@ -473,6 +502,7 @@ def execute(argv):
             enable_ocr=a.ocr,
             render_native_shapes=not a.no_render_slides,
             extras=extras,
+            documents=a.pdf or (("lecture", "exam", "answers", "cram") if a.all_outputs else None),
         )
     if getattr(a, "brief", False):
         summary = {
@@ -489,6 +519,7 @@ def execute(argv):
             )
         }
         if "output" in report:
+            summary["pdf_files"] = [str(a.out / (name + ".pdf")) for name in report["output"]]
             summary["pages"] = {
                 name: info["page_count"] for name, info in report["output"].items()
             }

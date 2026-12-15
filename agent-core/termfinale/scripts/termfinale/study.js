@@ -4,6 +4,29 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"})[c]);
 const exam = DATA.questions.filter(q => q.slot === "exam");
 const drills = DATA.questions.filter(q => q.slot === "drill");
+const available = {
+  lecture: true, drill: !!drills.length, exam: !!exam.length,
+  cards: !!DATA.cards.length, errors: !!(DATA.questions.length || DATA.cards.length)
+};
+for (const btn of document.querySelectorAll("[data-tab], [data-jump]")) {
+  btn.hidden = !available[btn.dataset.tab || btn.dataset.jump];
+}
+// The visible steps depend on which materials were requested.
+for (const selector of [".tab-btn", ".g-step"]) {
+  let n = 0;
+  for (const btn of document.querySelectorAll(selector)) {
+    if (btn.hidden) continue;
+    const label = (btn.querySelector("b") || btn).firstChild;
+    label.textContent = label.textContent.replace(/^[①②③④⑤]/, "①②③④⑤"[n++]);
+  }
+}
+const advance = document.querySelector("#tab-lecture [data-jump]");
+if (advance && !drills.length) {
+  const next = exam.length ? "exam" : "cards";
+  advance.dataset.jump = next;
+  advance.hidden = !available[next];
+  advance.textContent = next === "exam" ? "进入限时模考 →" : "去回忆卡片自测 →";
+}
 const defaultTab = () => (DATA.topic_count ? "lecture" : (DATA.questions[0] ? DATA.questions[0].slot : "lecture"));
 const fresh = () => ({
   tab: defaultTab(), deadline: null, done: false,
@@ -54,7 +77,7 @@ if (el("toggle-guide")) {
   };
 }
 function jumpTab(tab) {
-  if (running()) return;
+  if (running() || !available[tab]) return;
   state.tab = tab;
   render();
   window.scrollTo({top: 0, behavior: "smooth"});
@@ -88,9 +111,7 @@ el("start").onclick = () => {
 el("finish").onclick = () => { if (running() && confirm("交卷后作答锁定，显示参考答案。")) finish(); };
 for (const button of document.querySelectorAll("[data-tab]")) {
   button.onclick = () => {
-    if (running()) return;
-    state.tab = button.dataset.tab;
-    render();
+    jumpTab(button.dataset.tab);
   };
 }
 
@@ -235,7 +256,7 @@ function questions(slot,root) {
     else {
       const input=document.createElement("textarea");
       input.id="ans-"+i; input.rows=q.status === "manual" ? 5 : 2;
-      input.placeholder="写下你的答案（填完后点下方「核对答案」）"; input.value=state.answers[i]; input.disabled=locked;
+      input.placeholder=slot === "exam" ? "写下答案，交卷后核对" : "写下你的答案（填完后点下方「核对答案」）"; input.value=state.answers[i]; input.disabled=locked;
       input.oninput=()=>update(input.value);
       list.append(input);
     }
@@ -277,8 +298,8 @@ function questions(slot,root) {
     nav.className = "step-next-bar";
     const nxt = document.createElement("button");
     nxt.className = "btn";
-    nxt.textContent = "专项练完了？下一步：进入限时模考 →";
-    nxt.onclick = () => jumpTab("exam");
+    nxt.textContent = exam.length ? "进入限时模考 →" : "去回忆卡片自测 →";
+    nxt.onclick = () => jumpTab(exam.length ? "exam" : "cards");
     nav.append(nxt);
     root.append(nav);
   }
@@ -366,7 +387,10 @@ function renderErrors() {
   if (!wrong.length) root.append(Object.assign(document.createElement("div"), {className: "card", textContent: "暂无待复核错题。做专项练习或模考后标记错因，这里会自动汇总。"}));
 }
 function render() {
+  if (!available[state.tab]) state.tab=defaultTab();
   if (running()) state.tab="exam";
+  el("guide-banner").hidden = running() || !available.errors;
+  el("reset").hidden = !available.errors;
   for (const b of document.querySelectorAll("[data-tab]")) {
     const active = b.dataset.tab===state.tab;
     b.disabled=running()&&!active;
@@ -375,10 +399,11 @@ function render() {
   }
   el("start").hidden=running()||state.done;
   el("finish").hidden=!running();
-  questions("drill",el("tab-drill"));
-  questions("exam",el("paper"));
-  renderCards();
-  renderErrors();
+  if (drills.length) questions("drill",el("tab-drill"));
+  if (exam.length) questions("exam",el("paper"));
+  if (state.tab === "cards") renderCards();
+  if (state.tab === "errors") renderErrors();
+  else el("cnt-errors").textContent = Object.values(state.causes).filter(Boolean).length + "题";
   save();
   tick();
 }
@@ -411,6 +436,7 @@ function startSession() {
       target.append(backup);
     }
   }
+  if (window.matchMedia("(max-width: 720px)").matches) el("toggle-guide").click();
   render();
   el("busy").hidden = true;
   el("workbench").hidden = false;
@@ -445,7 +471,11 @@ async function openSession() {
       return;
     }
   } catch (error) {
-    if (acquired) throw error;
+    if (acquired) {
+      el("busy").hidden = true;
+      console.error(error);
+      return;
+    }
     // Some local file origins cannot acquire locks.
   }
   boot();

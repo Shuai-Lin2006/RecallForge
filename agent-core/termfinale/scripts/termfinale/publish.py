@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import tempfile
 import time
+import sys
+from importlib.util import find_spec
 from pathlib import Path
 from .assets import AssetStore, cache_root
 from .circuits import materialize
@@ -42,6 +44,21 @@ SYSTEM_CJK_FONT_PAIRS = (
 )
 
 
+def typst_command() -> list[str]:
+    if os.environ.get("RECALLFORGE_PRIVATE_TYPST") == "1" and find_spec("typst"):
+        return [sys.executable, "-I", "-X", "utf8", str(Path(__file__).with_name("typst_worker.py"))]
+    if shutil.which("typst"):
+        return ["typst"]
+    # GUI sessions can omit the Homebrew or cargo bin directories used at setup.
+    for folder in (Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path.home() / ".cargo/bin"):
+        candidate = folder / ("typst.exe" if os.name == "nt" else "typst")
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return [str(candidate)]
+    if find_spec("typst") is not None:
+        return [sys.executable, "-I", "-X", "utf8", str(Path(__file__).with_name("typst_worker.py"))]
+    return []
+
+
 def font_path_args() -> list[str]:
     """Return --font-path flags for plugin-local fonts/ and TERMFINALE_FONT_PATH."""
     args: list[str] = []
@@ -54,7 +71,7 @@ def font_path_args() -> list[str]:
     candidates.append(LOCAL_FONTS)
     for d in candidates:
         if d.is_dir():
-            args.extend(["--font-path", str(d)])
+            args.extend(["--font-path", str(d.resolve())])
     return args
 
 
@@ -94,7 +111,7 @@ def font_selection() -> tuple[str, str, bool]:
     """Select CJK (sans, serif, is_open_license), preferring SIL OFL 1.1 pairs before OS fallbacks."""
     available = set(
         subprocess.check_output(
-            ["typst", "fonts", *font_path_args()],
+            [*typst_command(), "fonts", *font_path_args()],
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -132,7 +149,7 @@ _TYPST_DOCS = ("lecture", "exam", "answers", "cram")
 def _typst_version() -> str:
     try:
         return subprocess.check_output(
-            ["typst", "--version"], text=True, timeout=10
+            [*typst_command(), "--version"], text=True, timeout=10
         ).strip()
     except (OSError, subprocess.SubprocessError):
         return "unknown"
@@ -267,15 +284,22 @@ def publish(
     enable_ocr: bool = False,
     render_native_shapes: bool = True,
     extras=None,
+    documents=None,
 ):
     if not report["ok"]:
         raise ValueError("未通过检查")
     if out.exists() or out.is_symlink():
         raise ValueError("请指定全新的输出目录")
-    if not shutil.which("typst"):
+    if not typst_command():
         raise ValueError("未找到 Typst")
 
     pack = ensure_course_pack(content)
+    if documents is None:
+        documents = _TYPST_DOCS if pack.exam else ("lecture",)
+    if not documents or not set(documents) <= set(_TYPST_DOCS):
+        raise ValueError("请选择有效的 PDF 册名")
+    if not pack.exam and set(documents) & {"exam", "answers"}:
+        raise ValueError("缺少 exam 题目，无法生成试卷或答案。仅做讲义请用 --pdf lecture")
     units = {u["id"]: u for u in report["ledger"]["units"]}
     maths: list[str] = []
     math_docs = set()
@@ -416,6 +440,7 @@ def publish(
         _collect_strings(pub_dict)
 
         expr_dedup: dict[str, str] = {}
+        fallbacks: dict[str, str] = {}
         rich_map: dict[str, list[list[str]]] = {}
         rm_seq = 0
 
@@ -443,7 +468,7 @@ def publish(
 
         for s in sorted(all_strings):
             for prefix, tall in (("I:", False), ("D:", True)):
-                runs = tokenize_rich_text(s, display_tall=tall)
+                runs = tokenize_rich_text(s, display_tall=tall, fallbacks=fallbacks)
                 if any(k in ("m", "d") for k, _ in runs):
                     rich_map[prefix + s] = [
                         [k, _register_expr(v) if k in ("m", "d") else v]
@@ -482,7 +507,7 @@ def publish(
         dest = work / "ready"
         dest.mkdir()
         stats = {}
-        for name in ("lecture", "exam", "answers", "cram"):
+        for name in dict.fromkeys(documents):
             doc_has_math = name in math_docs
             cache_key = _typst_cache_key(
                 work,
@@ -502,7 +527,7 @@ def publish(
                     try:
                         p = subprocess.run(
                             [
-                                "typst",
+                                *typst_command(),
                                 "compile",
                                 "--root",
                                 ".",
@@ -535,11 +560,15 @@ def publish(
                     # authored text. Solver stems and proofs must always compile.
                     failed = {maths[i].split('"')[1] for i in rows}
                     cacheable = False
-                    for key, parts in list(rich_map.items()):
-                        if key.startswith(("I:", "D:")) and any(
-                            kind in ("d", "m") and val in failed for kind, val in parts
-                        ):
-                            rich_map[key] = [["t", clean_math_for_plain_display(key[2:])]]
+                    readable = {eid: fallbacks[expr] for expr, eid in expr_dedup.items() if eid in failed and expr in fallbacks}
+                    for key, parts in rich_map.items():
+                        if key.startswith(("I:", "D:")):
+                            if any(k in ("d", "m") and v in failed and v not in readable for k, v in parts):
+                                rich_map[key] = [["t", clean_math_for_plain_display(key[2:])]]
+                                continue
+                            for run in parts:
+                                if run[0] in ("d", "m") and run[1] in readable:
+                                    run[:] = ["t", readable[run[1]]]
                     for chapter in publication.chapters:
                         for section in chapter.sections:
                             for block in section.blocks:

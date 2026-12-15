@@ -4,7 +4,7 @@
 
 ## Choose an installation · 选择安装方式
 
-**Student ZIP** — Extract `RecallForge-1.0.9.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
+**Student ZIP** — Extract `RecallForge-1.1.0.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
 
 **学生安装包**解压后进入 RecallForge 目录。**Git 源码**进入 agent-core 目录。下列安装命令都从这里执行。目标是另外的课程目录，日常只需打开课程目录。
 
@@ -21,15 +21,15 @@
 | PDF layout, Java 11+ | `--with-layout` | `-WithLayout` |
 | All three extensions / 三组扩展，字体另选 | `--with-all` | `-WithAll` |
 
-Use Python 3.12. Use only the extensions you need. Optional models can require separately supplied weights. OCR quality varies with language packs, scan contrast and notation. The built-in font installer downloads assets and checks their expected hashes. Alternatively, install **Source Han Sans SC and Source Han Serif SC** or **Noto Sans CJK SC and Noto Serif CJK SC**. Install Typst separately for PDFs. Check with `typst --version` and `tf doctor`.
+Use Python 3.12. Use only the extensions you need. Optional models can require separately supplied weights. OCR quality varies with language packs, scan contrast and notation. The built-in font installer downloads assets and checks their expected hashes. Alternatively, install **Source Han Sans SC and Source Han Serif SC** or **Noto Sans CJK SC and Noto Serif CJK SC**. Setup tries the private typst-py wheel when no CLI is available and downloads one verified Noto font if needed. Check `tf doctor` for pdf_engine, active_fonts and pdf_ready.
 
-建议使用 Python 3.12，按需装扩展。可选模型可能需要独立权重。默认无需下载全部组件。PDF 需要 Typst 和一对中文字体，可使用思源黑体 SC 与思源宋体 SC，或相应的 Noto 字体。字体选项只安装到技能目录，不替你安装 Typst。扫描件需要对应的 OCR 语言包，低质量页面请回看原图。
+建议使用 Python 3.12，按需装扩展。可选模型可能需要独立权重。默认无需下载全部组件。未检测到 Typst 命令行时尝试在插件环境中安装排版引擎，没有可用中文字体时尝试下载一份经哈希校验的 Noto 字体。下载失败请核对 doctor 的具体提示。扫描件需要对应的 OCR 语言包，低质量页面请回看原图。
 
 <a id="desktop"></a>
 ## Connect a desktop skill · 桌面技能
 
 1. **Codex / Antigravity / DSH NEXT.** Open your course as a local workspace. Check for `.agents/skills/termfinale/SKILL.md`. DSH additionally uses the project alias `.dsh/skills/termfinale`. Start a new session and explicitly request the skill. Claude Code uses `.claude/skills/termfinale`. Its native runtime has not been tested here.
-2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.9/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
+2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.1.0/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
 3. **Doubao Work on macOS.** Keep the course-specific core installed. From the unzipped installer directory, run the commands below once. Stop if the skill already exists and compare versions before updating.
 
 ```sh
@@ -128,6 +128,14 @@ The browser is an offline self-check tool. It stores progress locally and can lo
 **Developer integration** — The installed `tf mcp` serves JSON-RPC over stdio. Configure the absolute executable path in a trusted MCP client with a single `mcp` argument. Grant access only to intended files. It can read and write with the local account's permissions. There is no public endpoint to expose.
 
 **开发者接入** — 通过已安装的 `tf mcp` 启动本机标准输入输出服务。在可信客户端指定绝对路径与参数 `mcp`，限制文件权限，不要暴露到公网。
+
+## File delivery · 按需交付
+
+先准备画像和课程包，详见[最短交付路径](../agent-core/termfinale/references/deliver.md)。导出时保留导入所用的范围与参数。
+
+- `tf export profile.json pack.json source.md --pdf lecture --out lecture-01 --brief` allows a pack without exam questions.
+- `tf export profile.json pack.json source.md --pdf lecture exam answers --with-web --out bundle-01 --brief` produces the four study files with a single audit.
+- `--all-outputs` also includes cram and Anki. Keep audit and publication metadata private.
 
 ## Guided review
 

@@ -16,7 +16,7 @@ from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
 from pdfminer.pdftypes import resolve1
 from .documents import sha
-from .glyphs import inspect_glyphs
+from .glyphs import CJK_FONT_NAMES, inspect_glyphs
 
 A4_WIDTH_PT = 595.28
 A4_HEIGHT_PT = 841.89
@@ -118,7 +118,7 @@ def audit_pdf_fonts(path: Path) -> dict[str, Any]:
     unembedded = [e["name"] for e in entries if not e["embedded"]]
     unlicensed = [e["name"] for e in entries if not e["open_license"]]
     has_cjk = any(
-        any(k in e["name"] for k in ("SourceHan", "NotoSerif", "NotoSans"))
+        any(k in e["name"] for k in CJK_FONT_NAMES)
         for e in entries
     )
     has_math = any(

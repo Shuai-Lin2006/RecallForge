@@ -11,9 +11,9 @@ cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT INT TERM
 
 echo "正在获取 RecallForge 最新正式版校验清单..." >&2
-curl -fsSL --connect-timeout 12 --max-time 60 --retry 2 --retry-delay 1 "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
+curl -fsSL --connect-timeout 8 --max-time 20 --retry 1 --retry-delay 1 "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
 
-ZIP_LINE=$(grep -E 'RecallForge-[0-9]+\.[0-9]+\.[0-9]+\.zip$' "${TMP_DIR}/SHA256SUMS.txt" | head -n 1 || true)
+ZIP_LINE=$(tr -d '\r' < "${TMP_DIR}/SHA256SUMS.txt" | grep -E '^[0-9a-f]{64}[[:space:]]+RecallForge-[0-9]+\.[0-9]+\.[0-9]+\.zip$' | head -n 1 || true)
 if [ -z "$ZIP_LINE" ]; then
   echo "无法从 SHA256SUMS.txt 解析发布包文件名，请访问 https://github.com/${REPO}/releases 手动下载。" >&2
   exit 1
@@ -22,7 +22,9 @@ EXPECTED_SHA=$(printf '%s\n' "$ZIP_LINE" | awk '{print $1}')
 ZIP_NAME=$(printf '%s\n' "$ZIP_LINE" | awk '{print $2}')
 
 echo "正在下载 ${ZIP_NAME}..." >&2
-curl -fsSL --connect-timeout 12 --max-time 120 --retry 2 --retry-delay 1 "${BASE_URL}/${ZIP_NAME}" -o "${TMP_DIR}/${ZIP_NAME}"
+VERSION=${ZIP_NAME#RecallForge-}
+VERSION=${VERSION%.zip}
+curl -fsSL --connect-timeout 8 --max-time 45 --retry 1 --retry-delay 1 "https://github.com/${REPO}/releases/download/v${VERSION}/${ZIP_NAME}" -o "${TMP_DIR}/${ZIP_NAME}"
 
 if command -v shasum >/dev/null 2>&1; then
   ACTUAL_SHA=$(shasum -a 256 "${TMP_DIR}/${ZIP_NAME}" | awk '{print $1}')
@@ -39,5 +41,11 @@ if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
 fi
 
 echo "校验通过，正在解压并安装全局技能..." >&2
-unzip -q "${TMP_DIR}/${ZIP_NAME}" -d "${TMP_DIR}/src"
+if command -v unzip >/dev/null 2>&1; then
+  unzip -q "${TMP_DIR}/${ZIP_NAME}" -d "${TMP_DIR}/src"
+elif command -v python3 >/dev/null 2>&1; then
+  python3 -I -m zipfile -e "${TMP_DIR}/${ZIP_NAME}" "${TMP_DIR}/src"
+else
+  uv run --no-project --python 3.12 python -I -m zipfile -e "${TMP_DIR}/${ZIP_NAME}" "${TMP_DIR}/src"
+fi
 sh "${TMP_DIR}/src/RecallForge/install.sh" --global --upgrade "$@"

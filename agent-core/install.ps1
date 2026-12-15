@@ -14,16 +14,23 @@ if ($WithAll) { $Flags+='--with-all' }
 if ($Upgrade) { $Flags+='--upgrade' }
 if ($NoDoctor) { $Flags+='--no-doctor' }
 $env:PATH="$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:LOCALAPPDATA\Programs\uv;$env:PATH"
-if (Get-Command py -ErrorAction SilentlyContinue) {
-  & py -3 -X utf8 @Flags
-} elseif (Get-Command python -ErrorAction SilentlyContinue) {
-  & python -X utf8 @Flags
-} elseif (Get-Command python3 -ErrorAction SilentlyContinue) {
-  & python3 -X utf8 @Flags
-} elseif (Get-Command uv -ErrorAction SilentlyContinue) {
-  & uv run --no-project --python 3.12 @Flags
-} else {
-  Write-Error "请先安装 uv 或 Python 3.12 后重试。"
-  exit 1
+# Skip Windows Store placeholders and unsupported interpreter versions.
+foreach ($Candidate in @("py", "python", "python3")) {
+  $Bin = Get-Command $Candidate -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $Bin -or $Bin.Source -like "*\Microsoft\WindowsApps\*") { continue }
+  $Versions = if ($Candidate -eq "py") { @("-3.12","-3") } else { @("default") }
+  foreach ($Version in $Versions) {
+    $Launch = @()
+    if ($Version -ne "default") { $Launch += $Version }
+    & $Bin.Source @Launch -I -c "import sys;sys.exit(not (3,11)<=sys.version_info[:2]<=(3,14))" 2>$null
+    if ($LASTEXITCODE -eq 0) {
+      & $Bin.Source @Launch -I -X utf8 @Flags
+      exit $LASTEXITCODE
+    }
+  }
 }
-exit $LASTEXITCODE
+if (Get-Command uv -ErrorAction SilentlyContinue) {
+  & uv run --no-project --python 3.12 python -I -X utf8 @Flags
+  exit $LASTEXITCODE
+}
+throw "请先安装 uv 或 Python 3.12 后重试。"

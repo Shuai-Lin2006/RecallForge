@@ -1,8 +1,12 @@
-# RecallForge · 1.0.9
+# RecallForge · 1.1.0
 
-[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.9/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.9/docs/guide.md)
+[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.0/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.0/docs/guide.md)
 
-## Start here · 从这里开始
+## 全局安装或更新 · Global install or upgrade
+
+在此目录中，macOS / Linux 运行 `sh install.sh --global --upgrade`，Windows 运行 `.\install.ps1 -Global -Upgrade`。查看返回的 core_ready 与 pdf_ready，再用 `$termfinale 开始复习`。
+
+## 单课程安装 · Course-local setup
 
 Extract the installer, open this directory in a terminal, and choose one command. Use uv or Python 3.12. First installation downloads dependencies. Replace Calculus with a course folder you control.
 
@@ -33,6 +37,6 @@ E=examples/tangent
 
 Open trial.html. HTML and Anki include answers. Your host may send course content to its provider. Back up work before upgrades. Do not execute untrusted code.
 
-打开 trial.html 即可。网页与牌组含答案，宿主可能把资料传给服务商。升级前备份，不执行陌生代码。PDF 导出还需 Typst 和中文字体。
+打开 trial.html 即可。网页与牌组含答案，宿主可能把资料传给服务商。升级前备份，不执行陌生代码。安装时尝试自动补齐 Typst 和中文字体，导出前检查 pdf_ready。
 
 [Algorithms](docs/algorithms.md) · [Schema](docs/pack.schema.json) · [Workflow](termfinale/references/workflow.md) · [Notices](docs/licenses.md)

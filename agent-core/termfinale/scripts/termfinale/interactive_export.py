@@ -529,7 +529,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 }}
 * {{ box-sizing: border-box; }}
 body {{
-  margin: 0; max-width: 100%; overflow-x: clip;
+  margin: 0; max-width: 100%; overflow-wrap: anywhere;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   background: var(--ivory); color: var(--ink); line-height: 1.65;
 }}
@@ -569,7 +569,7 @@ main {{ max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }}
 }}
 .guide-head strong {{ font-size: 15px; color: var(--navy); }}
 .guide-steps {{
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px;
 }}
 .g-step {{
   background: #fff; border: 1px solid #D8E3EE; border-radius: 8px; padding: 10px 12px;
@@ -736,7 +736,33 @@ math {{ overflow-x: auto; padding: 8px 0; font-size: 1.18em; }}
 }}
 @media(max-width:480px) {{
   .guide-steps {{ grid-template-columns: 1fr; }}
+  main {{ padding: 0 10px 40px; margin-top: 10px; }}
+  header, .card, .guide-box, .flashcard, .blk, .rubric {{ padding: 12px; }}
+  .tabs {{ padding: 8px; gap: 4px; }}
+  .tab-btn {{ padding: 8px; flex: 1 1 auto; justify-content: center; }}
+  .fig-box {{ padding: 4px; }}
+  textarea, select {{ font-size: 16px; }}
+  .math-display {{ padding-inline: 3px; }}
+  header .meta {{ gap: 7px; }}
 }}
+.lecture-topic {{ scroll-margin-top: 90px; }}
+.opt-list, .opt-list label, .opt-list span, .flashcard > *, .btn-row > *, header .meta > * {{
+  min-width: 0; max-width: 100%;
+}}
+.math-inline, .math-display {{ display: inline-block; vertical-align: middle; max-width: 100%; overflow-x: auto; white-space: nowrap; }}
+.math-display, math, .formula-scroll, .scroll, pre {{ max-width: 100%; overflow-x: auto; }}
+.math-inline, .math-display {{ padding-block: .25em; }}
+.m-num, .m-den, .m-matrix-row {{ min-width: max-content; }}
+#tab-lecture table :is(td, th) {{ min-width: 6em; }}
+#tab-lecture p, .rub-line, .rub-ans {{ white-space: pre-wrap; }}
+#tab-lecture img, .fig-box svg {{ max-width: 100%; height: auto; }}
+/* The lecture must remain readable in file previews and if JS cannot start. */
+#workbench[hidden] {{ display: block !important; }}
+#workbench[hidden] header, #workbench[hidden] nav.tabs, #workbench[hidden] #guide-banner,
+#workbench[hidden] .step-next-bar, #workbench[hidden] .panel {{ display: none; }}
+#workbench[hidden] #tab-lecture {{ display: block; }}
+#busy:not([hidden]) + #workbench[hidden] {{ display: none !important; }}
+#workbench:not([hidden]) .static-heading {{ display: none; }}
 </style>
 </head>
 <body>
@@ -759,17 +785,17 @@ math {{ overflow-x: auto; padding: 8px 0; font-size: 1.18em; }}
 <main>
   <section class="guide-box" id="guide-banner">
     <div class="guide-head">
-      <strong>复习指引 · 4 步用好这份离线工作台</strong>
+      <strong>复习指引</strong>
       <button class="btn secondary" id="toggle-guide" type="button" style="padding:4px 10px;font-size:12px">收起指引</button>
     </div>
     <div class="guide-steps" id="guide-steps">
       <button type="button" class="g-step" data-jump="lecture"><b>① 先读课程讲义</b>按目录看概念、公式、例题和易错诊所，点例题可自测解法。</button>
       <button type="button" class="g-step" data-jump="drill"><b>② 做专项练习</b>逐题输入或勾选答案，点击「核对答案」即时看解析并标错因。</button>
       <button type="button" class="g-step" data-jump="exam"><b>③ 限时全真模考</b>点「开始模考」按考场计时作答，交卷后解锁全套评分细则。</button>
-      <button type="button" class="g-step" data-jump="errors"><b>④ 刷闪卡并同步</b>用回忆卡片自评，最后导出记录发回 Agent 安排下一轮复习。</button>
+      <button type="button" class="g-step" data-jump="errors"><b>④ 导出学习记录</b>完成练习或卡片自评后，导出记录安排下一轮复习。</button>
     </div>
   </section>
-  <section id="tab-lecture" class="panel">{lecture}<div class="step-next-bar"><button class="btn" type="button" data-jump="drill">讲义看完了？下一步：去专项练习 →</button></div></section>
+  <section id="tab-lecture" class="panel"><h1 class="static-heading">{page_title}</h1>{lecture}<div class="step-next-bar"><button class="btn" type="button" data-jump="drill">讲义看完了？下一步：去专项练习 →</button></div></section>
   <section id="tab-drill" class="panel"></section>
   <section id="tab-exam" class="panel">
     <ol id="instructions" hidden></ol>

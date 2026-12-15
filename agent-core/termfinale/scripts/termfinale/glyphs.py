@@ -38,6 +38,13 @@ def _subset(spec):
     return lookup
 
 
+CJK_FONT_NAMES = (
+    "SourceHan", "NotoSansCJK", "NotoSerifCJK", "NotoSerifSC", "NotoSansSC",
+    "PingFang", "Songti", "Hiragino", "STHeiti", "STSong", "YaHei", "SimSun",
+    "SimHei", "DengXian", "WenQuanYi", "ARPL", "UKai", "UMing",
+)
+
+
 class _Resources(PDFResourceManager):
     def __init__(self):
         super().__init__()
@@ -50,21 +57,7 @@ class _Resources(PDFResourceManager):
             and font not in self.subsets
             and any(
                 family in str(spec.get("BaseFont"))
-                for family in (
-                    "SourceHan",
-                    "NotoSans",
-                    "NotoSerif",
-                    "PingFang",
-                    "Songti",
-                    "Hiragino",
-                    "STHeiti",
-                    "STSong",
-                    "YaHei",
-                    "SimSun",
-                    "SimHei",
-                    "DengXian",
-                    "WenQuanYi",
-                )
+                for family in CJK_FONT_NAMES
             )
         ):
             self.subsets[font] = _subset(spec)
