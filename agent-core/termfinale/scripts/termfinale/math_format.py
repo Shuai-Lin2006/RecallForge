@@ -941,9 +941,51 @@ _SUP = str.maketrans("0123456789+-=()ni", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼�
 _SUB = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
 
 
+_MATRIX_PLAIN_DELIMS = {
+    "pmatrix": ("(", ")"),
+    "bmatrix": ("[", "]"),
+    "Bmatrix": ("{", "}"),
+    "vmatrix": ("|", "|"),
+    "Vmatrix": ("||", "||"),
+    "cases": ("{", ""),
+}
+
+
+def _matrix_plain_text(expr: str) -> str:
+    """Convert matrix/aligned environments to stable plain text for Anki/plain fallback."""
+    def replace(match: re.Match[str]) -> str:
+        env = match.group(1)
+        if env not in _MATRIX_DELIMS or "\\begin{" in match.group(2):
+            return match.group(0)
+        body = match.group(2)
+        if env == "array":
+            body = re.sub(r"^\s*\{[^{}]*\}", "", body, count=1)
+        rows = [r.strip() for r in re.split(r"\\\\", body) if r.strip()]
+        if not rows:
+            return match.group(0)
+        rendered = []
+        for row in rows:
+            cells = [c.strip() for c in row.split("&")]
+            joiner = (
+                " "
+                if env in ("aligned", "align", "align*", "alignedat", "gathered", "split", "eqnarray")
+                else ", "
+            )
+            rendered.append(joiner.join(latex_to_readable_text(c) for c in cells))
+        left, right = _MATRIX_PLAIN_DELIMS.get(env, ("", ""))
+        return left + "; ".join(rendered) + right
+
+    return re.sub(
+        r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|align|align\*|alignedat|gathered|split|eqnarray)\}(.*?)\\end\{\1\}",
+        replace,
+        expr,
+        flags=re.DOTALL,
+    )
+
+
 def latex_to_readable_text(expr: str) -> str:
     """Last-resort lowering of any LaTeX span to clean Unicode text. Never leaves a backslash behind."""
-    s = expr.strip()
+    s = _matrix_plain_text(expr.strip())
     s = re.sub(r"\\(?:begin|end)\s*\{[^{}]*\}(?:\{[^{}]*\})?", " ", s)
     s = s.replace("\\\\", "；").replace("&", " ")
     s = re.sub(r"\\(?:left|right|bigl|bigr|Bigl|Bigr|big|Big|displaystyle|textstyle|limits|nolimits)\b\s*\.?", "", s)
@@ -1168,6 +1210,8 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
         if to_typst_math(span, allow_atom=True) is None:
             return original
         s = span.strip()
+        if "\\begin{" in s:
+            return _matrix_plain_text(s)
         # Strip outer delimiters when formula=True receives delimited expression
         if len(s) >= 4 and (
             (s.startswith("$$") and s.endswith("$$"))

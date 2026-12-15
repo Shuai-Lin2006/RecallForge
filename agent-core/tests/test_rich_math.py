@@ -102,6 +102,12 @@ class RichMath(unittest.TestCase):
             self.assertIsNotNone(converted, expr)
             self.assertIn(marker, converted)
             self.assertNotIn("\\begin", converted)
+        self.assertEqual(
+            clean_math_for_plain_display(
+                r"$\begin{pmatrix}1&0\\0&1\end{pmatrix}$"
+            ),
+            "(1, 0; 0, 1)",
+        )
 
     def test_formula_preflight_warns_before_export(self):
         from termfinale.audit import check

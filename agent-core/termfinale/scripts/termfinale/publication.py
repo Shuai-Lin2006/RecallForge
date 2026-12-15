@@ -685,9 +685,14 @@ def compile_publication(
                     converted = to_typst_math(
                         norm_expr, allow_atom=True, display_style=True
                     )
+                    fallback_id = blk.asset_id
+                    if converted is None and not fallback_id and blk.source_unit:
+                        source_unit = units.get(blk.source_unit)
+                        if source_unit is not None:
+                            fallback_id = source_unit.asset_id if hasattr(source_unit, "asset_id") else source_unit.get("asset_id")
                     fallback_file = ""
-                    if converted is None and blk.asset_id:
-                        fallback_file = asset_files.get(blk.asset_id, "")
+                    if converted is None and fallback_id:
+                        fallback_file = asset_files.get(fallback_id, "")
                     blocks.append(
                         FormulaBlock(
                             number=f"{ch_num}.{eq_seq}",
@@ -698,7 +703,7 @@ def compile_publication(
                             explanation=_norm_text(blk.explanation)
                             if blk.explanation
                             else None,
-                            asset_id=blk.asset_id if fallback_file else None,
+                            asset_id=fallback_id if fallback_file else None,
                             file=fallback_file,
                         )
                     )

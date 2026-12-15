@@ -231,7 +231,7 @@ def fonts() -> tuple[str, str]:
     return sans, serif
 
 
-def _collect_referenced_asset_ids(pack) -> set[str]:
+def _collect_referenced_asset_ids(pack, units: dict) -> set[str]:
     ids: set[str] = set()
     for tm in pack.topics:
         for ref in tm.refs:
@@ -240,8 +240,13 @@ def _collect_referenced_asset_ids(pack) -> set[str]:
         for blk in tm.blocks:
             if blk.kind == "figure":
                 ids.add(blk.asset_id)
-            elif blk.kind == "formula" and blk.asset_id:
-                ids.add(blk.asset_id)
+            elif blk.kind == "formula":
+                if blk.asset_id:
+                    ids.add(blk.asset_id)
+                elif blk.source_unit:
+                    unit = units.get(blk.source_unit)
+                    if unit and unit.get("asset_id"):
+                        ids.add(unit["asset_id"])
             elif blk.kind == "example":
                 ids.update(blk.asset_ids)
     for item in (*pack.drills, *pack.exam):
@@ -293,7 +298,7 @@ def publish(
                     if field == "stem":
                         math_docs.add("exam")
 
-    ref_asset_ids = _collect_referenced_asset_ids(pack)
+    ref_asset_ids = _collect_referenced_asset_ids(pack, units)
     if ref_asset_ids and asset_store is None and paths:
         _, asset_store = ingest_with_assets(
             list(paths),

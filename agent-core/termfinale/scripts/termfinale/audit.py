@@ -456,13 +456,26 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                 if blk.explanation:
                     prose.append(blk.explanation)
                 if to_typst_math(blk.expression, allow_atom=True, display_style=True) is None:
-                    if blk.asset_id:
-                        if blk.asset_id not in assets:
-                            errors.append(f"{tm.topic} 公式块引用了未知资产 {blk.asset_id}")
+                    fallback_id = blk.asset_id
+                    if not fallback_id and blk.source_unit:
+                        source_unit = units.get(blk.source_unit)
+                        if source_unit is None:
+                            errors.append(
+                                f"{tm.topic} 公式块引用了未知来源对象 {blk.source_unit}"
+                            )
+                        elif not source_unit.asset_id:
+                            errors.append(
+                                f"{tm.topic} 公式块来源对象 {blk.source_unit} 没有可回退的图片资产"
+                            )
                         else:
-                            referenced_assets.add(blk.asset_id)
+                            fallback_id = source_unit.asset_id
+                    if fallback_id:
+                        if fallback_id not in assets:
+                            errors.append(f"{tm.topic} 公式块引用了未知资产 {fallback_id}")
+                        else:
+                            referenced_assets.add(fallback_id)
                             warnings.append(
-                                f"{tm.topic} 公式块将使用原图回退（{blk.asset_id}）：{blk.expression[:80]}"
+                                f"{tm.topic} 公式块将使用原图回退（{fallback_id}）：{blk.expression[:80]}"
                             )
                     else:
                         warnings.append(

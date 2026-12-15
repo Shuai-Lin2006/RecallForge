@@ -1824,6 +1824,21 @@
           ],
           "default": null,
           "title": "Asset Id"
+        },
+        "source_unit": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Unit"
         }
       },
       "required": [

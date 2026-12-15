@@ -99,8 +99,11 @@ Actual host token accounting was not instrumented and is not claimed.
   fixes are retained and tested.
 - Added safe matrix/aligned/cases environments (`pmatrix`, `bmatrix`, `vmatrix`, `aligned`,
   `cases`, etc.) for Typst PDF and browser HTML; nested environments remain an explicit fallback.
-- `MathFormulaBlock.asset_id` is now an optional original-image fallback. If conversion fails
-  and the asset is valid, the PDF renders the original image instead of dropping the formula.
+- `MathFormulaBlock` now supports explicit original-image fallback via `asset_id` or
+  `source_unit`. `source_unit` is resolved by the ledger object's own asset relationship, never
+  by adjacent position; missing units, units without assets and unknown assets are rejected.
+  If conversion fails and the asset is valid, the PDF renders the original image instead of
+  dropping the formula.
 - `tf check` now reports a preflight warning for every formula block that cannot be converted
   (or that will use the image fallback); `publish` raises a precise error before Typst if an
   unconvertible formula has neither an image fallback nor a valid asset. Export still performs the full inherited PDF QA.
@@ -139,9 +142,9 @@ Additional integration validation on the real course:
 3. Nested matrix environments and some complex formula macros remain unsupported; they use the
    existing safe fallback. Anki/plain-display matrix formatting still needs a dedicated plain
    renderer.
-4. The formula image fallback requires an asset_id to be associated with the formula block;
-   automatic MathType-image association is not implemented. Preflight is a warning, not a hard
-   block.
+4. The formula image fallback requires an explicit `asset_id` or `source_unit`; automatic
+   MathType-object/image association from geometry is not implemented. Preflight is a warning,
+   while publish blocks export when an unconvertible formula has no valid fallback.
 5. Cache schema versions are constants and must be bumped when parser/normalizer/Typst/QA
    semantics change.
 6. Exact model token consumption cannot be measured from this CLI; JSON-size reduction is
