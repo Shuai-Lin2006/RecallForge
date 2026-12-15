@@ -1,3 +1,9 @@
+# 1.0.9 · 2026-12-16
+
+- **Formula reliability**: matrix/aligned/cases environments; deterministic original-image fallback via explicit `asset_id` or `source_unit`; pre-export preflight and precise failure; image fallback now works in PDF, HTML and Anki. Unsupported nested/complex expressions remain explicit fallbacks, not silent guesses.
+- **Performance without quality loss**: local SHA-256 ingest/render caches, per-document Typst PDF cache with PDF QA retained, direct `tf export --brief`, and faster lossless PNG normalization. The real course remains 17 / 3 / 2 / 4 pages with all 11 PDF QA checks.
+- **Verification and documentation**: formula/matrix/fallback/cache regression tests; chapter checkpoint protocol; explicit limits for automatic MathType OLE matching and nested matrices.
+
 # 1.0.8 · 2026-12-15
 
 - **Fixed: Agent only chatted and never produced files.** Once a learner picks a lecture, practice or mock exam (or says "make it into materials"), the skill now treats it as an explicit delivery request: write `pack.json`, run `tf check` + `tf export`/`tf web`, and report the `lecture.pdf` / `exam.pdf` / `answers.pdf` / `study_app.html` paths instead of ending after a chat explanation. Chat-only still works when the learner asks for it.
