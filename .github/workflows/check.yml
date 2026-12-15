@@ -66,3 +66,34 @@ jobs:
           foreach ($name in 'lecture.pdf','exam.pdf','answers.pdf','study_app.html') {
             if ((Get-Item "$dir/out/$name").Length -lt 1000) { throw $name }
           }
+  published-installer:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install latest release twice on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sh install-global.sh > "$RUNNER_TEMP/first.json"
+          sh install-global.sh > "$RUNNER_TEMP/second.json"
+          cmp "$RUNNER_TEMP/first.json" "$RUNNER_TEMP/second.json"
+          python -c 'import sys,json; d=json.load(sys.stdin); assert d["pdf_ready"] and d["core_ready"],d' < "$RUNNER_TEMP/second.json"
+      - name: Install latest release twice on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $first = & ./install-global.ps1 | ConvertFrom-Json
+          $second = & ./install-global.ps1 | ConvertFrom-Json
+          if (!$first.core_ready -or !$second.pdf_ready -or $first.version -ne $second.version) {
+            throw 'Published installer did not return a healthy environment'
+          }

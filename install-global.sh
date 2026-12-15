@@ -21,23 +21,42 @@ fi
 EXPECTED_SHA=$(printf '%s\n' "$ZIP_LINE" | awk '{print $1}')
 ZIP_NAME=$(printf '%s\n' "$ZIP_LINE" | awk '{print $2}')
 
-echo "正在下载 ${ZIP_NAME}..." >&2
-VERSION=${ZIP_NAME#RecallForge-}
-VERSION=${VERSION%.zip}
-curl -fsSL --connect-timeout 8 --max-time 45 --retry 1 --retry-delay 1 "https://github.com/${REPO}/releases/download/v${VERSION}/${ZIP_NAME}" -o "${TMP_DIR}/${ZIP_NAME}"
+sha256() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    echo "缺少 shasum / sha256sum，无法校验安装包完整性。" >&2
+    return 1
+  fi
+}
 
-if command -v shasum >/dev/null 2>&1; then
-  ACTUAL_SHA=$(shasum -a 256 "${TMP_DIR}/${ZIP_NAME}" | awk '{print $1}')
-elif command -v sha256sum >/dev/null 2>&1; then
-  ACTUAL_SHA=$(sha256sum "${TMP_DIR}/${ZIP_NAME}" | awk '{print $1}')
+# Only cache public release bytes. A match requires the current remote hash,
+# and extraction always reads a private copy that has passed verification.
+ARCHIVE="$TMP_DIR/$ZIP_NAME"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/RecallForge"
+CACHED="$CACHE_DIR/installer.zip"
+if [ -f "$CACHED" ] && [ ! -L "$CACHED" ] && cp "$CACHED" "$ARCHIVE" 2>/dev/null &&
+   [ "$(sha256 "$ARCHIVE")" = "$EXPECTED_SHA" ]; then
+  echo "已校验缓存中的 ${ZIP_NAME}，跳过重复下载。" >&2
 else
-  echo "缺少 shasum / sha256sum，无法校验安装包完整性。" >&2
-  exit 1
-fi
-
-if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
-  echo "SHA-256 校验失败：期望 ${EXPECTED_SHA}，实际 ${ACTUAL_SHA}。" >&2
-  exit 1
+  echo "正在下载 $ZIP_NAME..." >&2
+  VERSION=${ZIP_NAME#RecallForge-}
+  VERSION=${VERSION%.zip}
+  curl -fsSL --connect-timeout 8 --max-time 45 --retry 1 --retry-delay 1 "https://github.com/${REPO}/releases/download/v${VERSION}/${ZIP_NAME}" -o "$ARCHIVE"
+  ACTUAL_SHA=$(sha256 "$ARCHIVE")
+  if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+    echo "SHA-256 校验失败：期望 ${EXPECTED_SHA}，实际 ${ACTUAL_SHA}。" >&2
+    exit 1
+  fi
+  # Cache failures must never prevent installation on restricted hosts.
+  if mkdir -p "$CACHE_DIR" 2>/dev/null && [ ! -L "$CACHE_DIR" ] &&
+     cache_tmp=$(mktemp "$CACHE_DIR/installer.XXXXXX" 2>/dev/null); then
+    if ! (cp "$ARCHIVE" "$cache_tmp" && mv -f "$cache_tmp" "$CACHED") 2>/dev/null; then
+      rm -f "$cache_tmp" || true
+    fi
+  fi
 fi
 
 echo "校验通过，正在解压并安装全局技能..." >&2

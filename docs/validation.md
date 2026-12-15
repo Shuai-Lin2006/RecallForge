@@ -111,3 +111,9 @@ For decision logic, see [algorithm notes](../agent-core/docs/algorithms.md), [be
 The DSH comparison tested byte-level agreement on three commands. A separate Antigravity RC2 handoff recorded four analysis PDFs (five pages total), each passing 11 layout checks. Its audit flagged missing examples and practice. These were different tasks, not a head-to-head teaching trial. The public summary excludes private logs and course files.
 
 首页五道题取自历史课程评测 C、E、H、S、P 五份单题试卷。题目经改写，提示为编辑补充。每份仅代表一个知识点。 / The five homepage prompts were adapted from single-question papers C, E, H, S and P. They illustrate individual topics only.
+
+## 1.1.0 published installer
+
+The public [release](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.1.0) uses commit `ff03ebe`. Two local builds matched byte for byte. Installer SHA-256 is `9d33c2e080f5533b9349c5664d6e612572984abfcde027fb4e0b9f82fd232903`. [GitHub Actions](https://github.com/Shuai-Lin2006/RecallForge/actions/runs/49677540863) passed the Ubuntu smoke checks and Windows installation and four-file export.
+
+On macOS with dependencies in uv's cache, executing the downloaded script against the public release in a clean test home took 21.5 seconds. The installed tool exported the four files for the existing daoshu course pack, with 1.07 seconds reported inside the CLI. The subsequent main-branch installer caches the verified public ZIP. A repeat run with a valid cached ZIP and healthy skill took 4.36 seconds including fetching the remote checksum list. A damaged cached ZIP was replaced after verification. These are individual measurements excluding the initial script fetch, agent response time and authoring. Uncached downloads depend on network speed and platform.

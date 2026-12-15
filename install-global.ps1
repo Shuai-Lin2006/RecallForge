@@ -23,13 +23,33 @@ try {
   $ZipName = $Parts[1]
   $ZipPath = Join-Path $TmpDir $ZipName
 
-  Write-Host "正在下载 $ZipName..." -ForegroundColor Cyan
-  $Version = $ZipName.Substring(12, $ZipName.Length - 16)
-  Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/v$Version/$ZipName" -OutFile $ZipPath -UseBasicParsing -TimeoutSec 45
+  # The remote manifest remains authoritative, even on cache hits.
+  $CacheDir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "RecallForge"
+  $Cache = Join-Path $CacheDir "installer.zip"
+  $Hit = $false
+  try {
+    if (Test-Path -LiteralPath $Cache -PathType Leaf) {
+      Copy-Item -LiteralPath $Cache -Destination $ZipPath
+      $Hit = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash -eq $ExpectedSha
+    }
+  } catch { $Hit = $false }
 
-  $ActualSha = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-  if ($ActualSha -ne $ExpectedSha) {
-    throw "SHA-256 校验失败：期望 $ExpectedSha，实际 $ActualSha。"
+  if ($Hit) {
+    Write-Host "已校验缓存中的 ${ZipName}，跳过重复下载。" -ForegroundColor Cyan
+  } else {
+    Write-Host "正在下载 $ZipName..." -ForegroundColor Cyan
+    $Version = $ZipName -replace '^RecallForge-', '' -replace '\.zip$', ''
+    Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/v$Version/$ZipName" -OutFile $ZipPath -UseBasicParsing -TimeoutSec 45
+    $ActualSha = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($ActualSha -ne $ExpectedSha) {
+      throw "SHA-256 校验失败：期望 ${ExpectedSha}，实际 ${ActualSha}。"
+    }
+    try {
+      New-Item -ItemType Directory -Force -Path $CacheDir | Out-Null
+      $CacheTmp = Join-Path $CacheDir ([System.Guid]::NewGuid().ToString("N") + ".tmp")
+      Copy-Item -LiteralPath $ZipPath -Destination $CacheTmp
+      Move-Item -LiteralPath $CacheTmp -Destination $Cache -Force
+    } catch { Write-Verbose "Cache unavailable" }
   }
 
   Write-Host "校验通过，正在解压并安装全局技能..." -ForegroundColor Cyan
