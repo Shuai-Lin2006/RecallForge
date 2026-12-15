@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import shutil
 import subprocess
 import tempfile
@@ -100,7 +101,7 @@ def normalize_image_bytes(
                 Image.Resampling.LANCZOS,
             )
         out = io.BytesIO()
-        rgb.save(out, format="PNG", optimize=True)
+        rgb.save(out, format="PNG", compress_level=_PNG_COMPRESS_LEVEL)
         return out.getvalue(), rgb.width, rgb.height
 
 
@@ -131,10 +132,80 @@ def render_pdf_region(
         return normalize_image_bytes(buf.getvalue(), min_side=16)
 
 
+# Bump when the rasterizer, tokenizer or normalization pipeline changes.
+_RENDER_CACHE_SCHEMA = 2
+# PNG compression is lossless. "optimize" re-runs trial compressions and is very
+# slow on large decks; a fixed moderate level cuts export time materially.
+_PNG_COMPRESS_LEVEL = 3
+
+
+def cache_root() -> Path:
+    """Local-only cache root for deterministic parsing and rendering.
+
+    ``TERMFINALE_CACHE_DIR`` can point tests or privacy-sensitive users at a
+    dedicated directory. Nothing in this cache is uploaded.
+    """
+    override = os.environ.get("TERMFINALE_CACHE_DIR")
+    if override:
+        return Path(override).expanduser()
+    try:
+        from platformdirs import user_cache_dir
+
+        return Path(user_cache_dir("RecallForge"))
+    except Exception:
+        return Path.home() / ".cache" / "RecallForge"
+
+
+def _render_cache_root() -> Path:
+    return cache_root() / "render"
+
+
+def _render_cache_path(namespace: str, digest: str, page_index: int, scale: float) -> Path:
+    return (
+        _render_cache_root()
+        / namespace
+        / digest[:2]
+        / digest
+        / f"{page_index}-{float(scale):g}-v{_RENDER_CACHE_SCHEMA}.png"
+    )
+
+
+def _read_cached_render(path: Path) -> tuple[bytes, int, int] | None:
+    try:
+        if not path.is_file():
+            return None
+        raw = path.read_bytes()
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.format != "PNG":
+                return None
+            return raw, im.width, im.height
+    except Exception:
+        return None
+
+
+def _write_cached_render(path: Path, raw: bytes) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+        tmp.write_bytes(raw)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
 def render_pdf_page(
-    pdf_bytes: bytes, page_index: int, *, scale: float = 2.0
+    pdf_bytes: bytes, page_index: int, *, scale: float = 2.0, cache: bool = True
 ) -> tuple[bytes, int, int]:
     """Render a full PDF page to normalized RGB PNG (for scanned pages or inspection)."""
+    digest = sha256_bytes(pdf_bytes)
+    cache_path = _render_cache_path("pdf", digest, page_index, scale) if cache else None
+    if cache_path is not None:
+        hit = _read_cached_render(cache_path)
+        if hit is not None:
+            return hit
     import pypdfium2 as pdfium
 
     with pdfium.PdfDocument(pdf_bytes) as doc:
@@ -142,7 +213,10 @@ def render_pdf_page(
         pil_img = p.render(scale=scale).to_pil()
         buf = io.BytesIO()
         pil_img.save(buf, format="PNG")
-        return normalize_image_bytes(buf.getvalue(), min_side=16)
+        result = normalize_image_bytes(buf.getvalue(), min_side=16)
+    if cache_path is not None:
+        _write_cached_render(cache_path, result[0])
+    return result
 
 
 def has_tesseract() -> bool:
@@ -270,11 +344,26 @@ def run_tesseract_ocr(png_bytes: bytes, *, langs: str = "chi_sim+eng") -> str | 
 def render_pptx_slides_via_soffice(
     pptx_bytes: bytes, slide_indices: list[int], *, scale: float = 2.0
 ) -> dict[int, tuple[bytes, int, int]]:
-    """Render PPTX slides with native shapes/grouped diagrams via isolated LibreOffice."""
+    """Render PPTX slides with native shapes/grouped diagrams via isolated LibreOffice.
+
+    Slide images are cached locally by source SHA-256, slide number, scale and
+    renderer schema. A second check/export on the same deck skips LibreOffice
+    entirely when every requested slide is cached.
+    """
     exe = shutil.which("soffice") or shutil.which("libreoffice")
     if not exe or not slide_indices:
         return {}
+    digest = sha256_bytes(pptx_bytes)
     rendered: dict[int, tuple[bytes, int, int]] = {}
+    missing: list[int] = []
+    for idx in slide_indices:
+        hit = _read_cached_render(_render_cache_path("pptx", digest, idx, scale))
+        if hit is not None:
+            rendered[idx] = hit
+        else:
+            missing.append(idx)
+    if not missing:
+        return rendered
     try:
         with tempfile.TemporaryDirectory(prefix="tf_lo_") as tmp:
             tdir = Path(tmp)
@@ -301,15 +390,19 @@ def render_pptx_slides_via_soffice(
             )
             pdf_out = tdir / "deck.pdf"
             if proc.returncode != 0 or not pdf_out.is_file():
-                return {}
+                return rendered
             pdf_bytes = pdf_out.read_bytes()
-            for idx in slide_indices:
+            for idx in missing:
                 try:
-                    rendered[idx] = render_pdf_page(pdf_bytes, idx, scale=scale)
+                    result = render_pdf_page(pdf_bytes, idx, scale=scale, cache=False)
+                    rendered[idx] = result
+                    _write_cached_render(
+                        _render_cache_path("pptx", digest, idx, scale), result[0]
+                    )
                 except Exception:
                     continue
     except (subprocess.TimeoutExpired, OSError):
-        return {}
+        return rendered
     return rendered
 
 

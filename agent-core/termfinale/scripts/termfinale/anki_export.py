@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import html
 import tempfile
-from .math_format import clean_math_for_plain_display
+from .math_format import clean_math_for_plain_display, to_typst_math
 from .outputs import new_file
 from .question_display import formula
 from pathlib import Path
@@ -23,6 +23,19 @@ def _stable_id(seed: str) -> int:
 
 def _esc(text: str, *, formula: bool = False) -> str:
     return html.escape(clean_math_for_plain_display(text, formula=formula)).replace("\n", "<br>")
+
+
+def _formula_fallback_asset_id(block, report: dict[str, Any]) -> str | None:
+    asset_id = getattr(block, "asset_id", None)
+    if asset_id:
+        return asset_id
+    source_unit = getattr(block, "source_unit", None)
+    if not source_unit:
+        return None
+    for unit in report.get("ledger", {}).get("units", []):
+        if unit.get("id") == source_unit:
+            return unit.get("asset_id")
+    return None
 
 
 def export_anki(
@@ -151,6 +164,14 @@ def export_anki(
                     else f"【核心公式】默写「{tm.topic}」的关键公式并说明适用条件。"
                 )
                 back_f = f"<b>{_esc(blk.expression, formula=True)}</b>"
+                fallback_id = _formula_fallback_asset_id(blk, report)
+                if fallback_id and to_typst_math(blk.expression, allow_atom=True, display_style=True) is None:
+                    raw = asset_store.get_bytes(fallback_id) if asset_store else None
+                    if not raw or hashlib.sha256(raw).hexdigest() != digests.get(fallback_id):
+                        raise ValueError(f"Anki 公式回退图缺失或校验失败 {fallback_id}")
+                    filename = f"tf-formula-{hashlib.sha256(raw).hexdigest()[:16]}.png"
+                    media[filename] = raw
+                    back_f = f'<img src="{filename}">'
                 if blk.explanation:
                     back_f += f"<br>{_esc(blk.explanation)}"
                 add_note(

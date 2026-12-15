@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from .math_format import clean_math_for_plain_display as display_math, render_rich_html
+from .math_format import clean_math_for_plain_display as display_math, render_rich_html, to_typst_math
 from .outputs import new_file
 from .question_display import formula
 import html
@@ -162,6 +162,19 @@ def _render_asset_html(asset_id: str, asset_store: AssetStore | None, caption: s
     )
 
 
+def _formula_fallback_asset_id(block, report: dict[str, Any]) -> str | None:
+    asset_id = getattr(block, "asset_id", None)
+    if asset_id:
+        return asset_id
+    source_unit = getattr(block, "source_unit", None)
+    if not source_unit:
+        return None
+    for unit in report.get("ledger", {}).get("units", []):
+        if unit.get("id") == source_unit:
+            return unit.get("asset_id")
+    return None
+
+
 def _safe_json_for_script(obj: Any) -> str:
     """Safely serialize JSON for inline <script> avoiding </script> breakout."""
     raw = json.dumps(obj, ensure_ascii=False)
@@ -235,7 +248,15 @@ def _lecture_html(pack, report, store):
                 out.append(f'<div class="blk blk-formula">{anchor_html}')
                 if getattr(b, "title", None):
                     out.append(f"<h3>{esc(b.title)}</h3>")
-                out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
+                fallback_id = _formula_fallback_asset_id(b, report)
+                if fallback_id and to_typst_math(b.expression, allow_atom=True, display_style=True) is None:
+                    fallback_html = _render_asset_html(fallback_id, store, getattr(b, "title", None) or "")
+                    if fallback_html:
+                        out.append(fallback_html)
+                    else:
+                        out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
+                else:
+                    out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
                 paragraph(b.explanation)
                 out.append("</div>")
             elif b.kind in ("table", "comparison"):
@@ -610,6 +631,10 @@ main {{ max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }}
 .m-cases {{ display: inline-flex; align-items: center; vertical-align: middle; }}
 .m-brace {{ font-size: 2.1em; line-height: 1; margin-right: 4px; font-weight: 300; }}
 .m-case-rows {{ display: inline-flex; flex-direction: column; text-align: left; gap: 3px; }}
+.m-matrix {{ display: inline-flex; align-items: center; vertical-align: middle; gap: 3px; }}
+.m-matrix-delim {{ font-size: 2.1em; line-height: 1; font-weight: 300; }}
+.m-matrix-row {{ display: flex; gap: 10px; justify-content: center; }}
+.m-matrix-cell {{ text-align: center; }}
 .inline-code {{ background: #EEF2F6; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }}
 #tab-lecture summary {{ cursor: pointer; color: var(--navy); font-weight: 700; }}
 .solution-details, .callout-details, .source-details {{

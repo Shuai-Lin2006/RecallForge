@@ -193,6 +193,8 @@ class FormulaBlock(Record):
     label: str
     caption: str | None = None
     explanation: str | None = None
+    asset_id: str | None = None
+    file: str = ""
 
 
 class TableBlock(Record):
@@ -680,18 +682,29 @@ def compile_publication(
                     eq_seq += 1
                     eq_label = f"eq-{ch_num}-{eq_seq}"
                     norm_expr = _norm_text(blk.expression)
+                    converted = to_typst_math(
+                        norm_expr, allow_atom=True, display_style=True
+                    )
+                    fallback_id = blk.asset_id
+                    if converted is None and not fallback_id and blk.source_unit:
+                        source_unit = units.get(blk.source_unit)
+                        if source_unit is not None:
+                            fallback_id = source_unit.asset_id if hasattr(source_unit, "asset_id") else source_unit.get("asset_id")
+                    fallback_file = ""
+                    if converted is None and fallback_id:
+                        fallback_file = asset_files.get(fallback_id, "")
                     blocks.append(
                         FormulaBlock(
                             number=f"{ch_num}.{eq_seq}",
-                            expr_id=eq_label
-                            if to_typst_math(norm_expr, allow_atom=True, display_style=True)
-                            else None,
+                            expr_id=eq_label if converted else None,
                             display_text=norm_expr,
                             label=eq_label,
                             caption=_norm_text(blk.title) if blk.title else None,
                             explanation=_norm_text(blk.explanation)
                             if blk.explanation
                             else None,
+                            asset_id=fallback_id if fallback_file else None,
+                            file=fallback_file,
                         )
                     )
                     if not rule_summary_parts:

@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
+import os
 import re
+import shutil
 import zipfile
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Literal
 from pydantic import Field
@@ -19,6 +23,7 @@ from .assets import (
     AssetRecord,
     AssetStore,
     Regions,
+    cache_root,
     assess_ocr_quality,
     extract_pdf_toc,
     has_soffice,
@@ -29,6 +34,7 @@ from .assets import (
     render_pptx_slides_via_soffice,
     run_tesseract_ocr,
 )
+from . import __version__
 from .math_ocr import has_math_ocr, recognize_formula_image
 from .profile_model import Record
 
@@ -820,6 +826,136 @@ def _ingest_internal(
     return out, store
 
 
+# Bump when parser, OCR, asset extraction or normalization semantics change.
+_INGEST_CACHE_SCHEMA = 2
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _ingest_cache_key(
+    paths: list[Path],
+    *,
+    enable_ocr: bool,
+    render_native_shapes: bool,
+    regions: Regions | None,
+    layout: bool,
+    pages: str | None,
+) -> str:
+    payload = {
+        "schema": _INGEST_CACHE_SCHEMA,
+        "version": __version__,
+        "files": [
+            {"name": path.name, "sha256": _file_sha256(path), "bytes": path.stat().st_size}
+            for path in paths
+        ],
+        "pages": pages or "",
+        "ocr": bool(enable_ocr),
+        "render_native_shapes": bool(render_native_shapes),
+        "layout": bool(layout),
+        "regions": regions.model_dump_json() if regions else None,
+        # Installing/changing an optional parser must not keep an old result.
+        "deps": {
+            "tesseract": has_tesseract(),
+            "math_ocr": has_math_ocr(),
+            "soffice": has_soffice(),
+            "layout_package": find_spec("opendataloader_pdf") is not None,
+            "java": bool(shutil.which("java")),
+        },
+    }
+    return sha(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+
+
+def _load_ingest_cache(key: str) -> tuple[Ledger, AssetStore] | None:
+    entry = cache_root() / "ingest" / key
+    try:
+        ledger = Ledger.model_validate_json((entry / "ledger.json").read_bytes())
+        store = AssetStore()
+        for rec in ledger.assets:
+            blob = (entry / f"{rec.id}.png").read_bytes()
+            if sha(blob) != rec.sha256:
+                return None
+            store._blobs[rec.id] = blob
+        store.records = list(ledger.assets)
+        return ledger, store
+    except Exception:
+        return None
+
+
+def _store_ingest_cache(key: str, ledger: Ledger, store: AssetStore) -> None:
+    entry = cache_root() / "ingest" / key
+    try:
+        entry.mkdir(parents=True, exist_ok=True)
+        for rec in ledger.assets:
+            blob = store.get_bytes(rec.id)
+            if blob is None:
+                return
+            tmp = entry / f"{rec.id}.{os.getpid()}.tmp"
+            tmp.write_bytes(blob)
+            os.replace(tmp, entry / f"{rec.id}.png")
+        tmp = entry / f"ledger.{os.getpid()}.tmp"
+        tmp.write_bytes(ledger.model_dump_json().encode("utf-8"))
+        os.replace(tmp, entry / "ledger.json")
+    except Exception:
+        # Cache is an optimization only; a read-only cache must not break ingest.
+        return
+
+
+def _ingest_cached(
+    paths: list[Path],
+    *,
+    assets_dir: Path | None,
+    enable_ocr: bool,
+    render_native_shapes: bool,
+    regions: Regions | None,
+    layout: bool,
+    pages: str | None,
+) -> tuple[Ledger, AssetStore]:
+    # Explicit assets directories have user-visible file lifecycle semantics;
+    # leave those calls uncached so all existing persistence behavior is exact.
+    # If an optional --layout dependency is absent, let the real parser raise
+    # its actionable Java/OpenDataLoader error instead of hiding it behind a hit.
+    if assets_dir is not None or (
+        layout and not (find_spec("opendataloader_pdf") and shutil.which("java"))
+    ):
+        return _ingest_internal(
+            paths,
+            assets_dir=assets_dir,
+            enable_ocr=enable_ocr,
+            render_native_shapes=render_native_shapes,
+            regions=regions,
+            layout=layout,
+            pages=pages,
+        )
+    key = _ingest_cache_key(
+        paths,
+        enable_ocr=enable_ocr,
+        render_native_shapes=render_native_shapes,
+        regions=regions,
+        layout=layout,
+        pages=pages,
+    )
+    hit = _load_ingest_cache(key)
+    if hit is not None:
+        return hit
+    ledger, store = _ingest_internal(
+        paths,
+        assets_dir=None,
+        enable_ocr=enable_ocr,
+        render_native_shapes=render_native_shapes,
+        regions=regions,
+        layout=layout,
+        pages=pages,
+    )
+    _store_ingest_cache(key, ledger, store)
+    return ledger, store
+
+
 def ingest(
     paths: list[Path],
     *,
@@ -831,7 +967,7 @@ def ingest(
     pages: str | None = None,
 ) -> Ledger:
     """Parse PDF, PPTX, and DOCX sources into a verifiable Ledger with visual assets."""
-    ledger, _ = _ingest_internal(
+    ledger, _ = _ingest_cached(
         paths,
         assets_dir=assets_dir,
         enable_ocr=enable_ocr,
@@ -854,7 +990,7 @@ def ingest_with_assets(
     pages: str | None = None,
 ) -> tuple[Ledger, AssetStore]:
     """Parse sources and return both the Ledger and the live AssetStore for publishing."""
-    return _ingest_internal(
+    return _ingest_cached(
         paths,
         assets_dir=assets_dir,
         enable_ocr=enable_ocr,
