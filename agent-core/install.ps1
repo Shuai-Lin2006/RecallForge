@@ -1,10 +1,11 @@
-﻿param([string]$TargetDir="",[ValidateSet("","agents","codex","claude","cursor","dsh","antigravity","all")][string]$HostMode="",[switch]$Global,[switch]$Upgrade,[switch]$NoDoctor,[switch]$WithLayout,[switch]$WithScience,[switch]$WithExtras,[switch]$WithFonts,[switch]$WithAll)
+﻿param([string]$TargetDir="",[ValidateSet("","agents","codex","claude","cursor","dsh","antigravity","all")][string]$HostMode="",[string[]]$CleanupDir=@(),[switch]$Global,[switch]$Upgrade,[switch]$NoDoctor,[switch]$WithLayout,[switch]$WithScience,[switch]$WithExtras,[switch]$WithFonts,[switch]$WithAll)
 $ErrorActionPreference="Stop"
 $Flags=@((Join-Path $PSScriptRoot 'setup_skill.py'))
 if ($Global) { $Flags+='--global' }
 if ($TargetDir -ne "") { $Flags+=$TargetDir }
 elseif (-not $Global) { $Flags+='.' }
 if ($HostMode -ne "") { $Flags+=@('--host',$HostMode) }
+foreach ($d in $CleanupDir) { if ($d -ne "") { $Flags+=@('--cleanup-dir',$d) } }
 if ($WithLayout) { $Flags+='--with-layout' }
 if ($WithScience) { $Flags+='--with-science' }
 if ($WithExtras) { $Flags+='--with-extras' }

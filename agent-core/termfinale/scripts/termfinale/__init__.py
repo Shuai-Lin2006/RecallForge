@@ -1,3 +1,3 @@
 """RecallForge local course tools. The termfinale interface is stable."""
 
-__version__ = "1.0.5"
+__version__ = "1.0.6"

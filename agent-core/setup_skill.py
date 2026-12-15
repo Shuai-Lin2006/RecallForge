@@ -78,6 +78,59 @@ def _provision_open_fonts(font_dir: Path) -> None:
             raise last_exc
 
 
+def _is_termfinale_skill_dir(path: Path) -> bool:
+    skill = path / "SKILL.md"
+    if not skill.is_file():
+        return False
+    try:
+        return "name: termfinale" in skill.read_text(encoding="utf-8")[:400].splitlines()
+    except OSError:
+        return False
+
+
+def _migrate_local_shadow(local_root: Path, global_root: Path, global_dest: Path) -> list[str]:
+    """Safely migrate any older project-local termfinale install in local_root so global skill takes effect."""
+    local_root = local_root.expanduser().resolve()
+    if local_root == global_root or not local_root.is_dir():
+        return []
+    migrated: list[str] = []
+    local_canon = local_root / ".agents" / "skills" / "termfinale"
+    # First remove project-local host alias symlinks/junctions pointing to a local termfinale skill
+    for kind in ("claude", "cursor", "dsh", "codex"):
+        alias = local_root / f".{kind}" / "skills" / "termfinale"
+        if alias.is_symlink():
+            try:
+                target = alias.resolve()
+            except OSError:
+                target = None
+            if target is None or target == local_canon or target.name == "termfinale":
+                alias.unlink()
+                migrated.append(str(alias))
+        elif os.name == "nt" and alias.exists() and getattr(alias, "is_junction", lambda: False)():
+            subprocess.run(["cmd", "/c", "rmdir", str(alias)], check=False)
+            migrated.append(str(alias))
+    # Then safely move any real old project-local .agents/skills/termfinale directory into .termfinale backup
+    if local_canon.is_symlink():
+        local_canon.unlink()
+        migrated.append(str(local_canon))
+    elif local_canon.is_dir() and _is_termfinale_skill_dir(local_canon):
+        # Preserve any previously downloaded SIL OFL fonts into the global skill if missing
+        old_fonts = local_canon / "fonts"
+        if old_fonts.is_dir() and not old_fonts.is_symlink():
+            dst_fonts = global_dest / "fonts"
+            dst_fonts.mkdir(exist_ok=True)
+            for f in old_fonts.iterdir():
+                if f.is_file() and not f.is_symlink() and not (dst_fonts / f.name).exists():
+                    shutil.copy2(f, dst_fonts / f.name)
+        state = local_root / ".termfinale"
+        if not state.is_symlink():
+            state.mkdir(exist_ok=True)
+            backup = state / ("migrated-to-global-" + uuid.uuid4().hex[:12])
+            _safe_rename(local_canon, backup)
+            migrated.append(f"{local_canon} -> {backup}")
+    return migrated
+
+
 def install(
     root,
     host,
@@ -89,6 +142,7 @@ def install(
     with_fonts=False,
     with_all_soft_fonts=False,
     global_install=False,
+    cleanup_dirs=None,
 ):
     if sys.version_info < (3, 11):
         raise ValueError("需要 Python 3.11 或更高版本")
@@ -267,6 +321,24 @@ def install(
     if skipped_aliases:
         print("已跳过非 RecallForge 已有目录：" + ", ".join(skipped_aliases), file=sys.stderr)
     if global_install:
+        seen_dirs: set[Path] = set()
+        candidates = [Path.cwd()] + [Path(d) for d in (cleanup_dirs or [])]
+        all_migrated: list[str] = []
+        for cand in candidates:
+            try:
+                resolved = cand.expanduser().resolve()
+            except OSError:
+                continue
+            if resolved in seen_dirs:
+                continue
+            seen_dirs.add(resolved)
+            all_migrated.extend(_migrate_local_shadow(resolved, root, dest))
+        if all_migrated:
+            print(
+                "已自动迁移并备份旧版项目内技能（避免旧版覆盖新版，你的课件与 profile.json 均完整保留）："
+                + "; ".join(all_migrated),
+                file=sys.stderr,
+            )
         print(
             f"已全局安装到 {root}（已自动链接 Codex / Claude Code / Cursor / DSH / Antigravity）。"
             "现在可在任意课程目录打开 Agent，直接说「用 termfinale 帮我复习」或输入 $termfinale / /termfinale，无需切换目录或重复安装。",
@@ -292,6 +364,12 @@ if __name__ == "__main__":
         dest="global_install",
         action="store_true",
         help="安装到用户主目录全局技能（一次安装，所有课程目录与主流 Agent 通用）",
+    )
+    p.add_argument(
+        "--cleanup-dir",
+        action="append",
+        default=[],
+        help="全局安装时顺带迁移指定旧课程目录中的项目内旧版技能，避免覆盖新版全局技能",
     )
     p.add_argument(
         "--host",
@@ -320,6 +398,7 @@ if __name__ == "__main__":
             with_fonts=args.with_fonts or args.with_all,
             with_all_soft_fonts=args.with_all and not args.with_fonts,
             global_install=args.global_install,
+            cleanup_dirs=args.cleanup_dir,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"安装未完成：{exc}")

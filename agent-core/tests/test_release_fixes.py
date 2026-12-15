@@ -217,10 +217,10 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.5
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.6
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.0.5")
+        self.assertEqual(doc["revision"], "v1.0.6")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
 
@@ -305,3 +305,39 @@ class ReleaseFixes(unittest.TestCase):
         self.assertIn("如果关键定制信息仍有缺失", skill_text)
         bridge_text = (agent_core / "adapters/termfinale/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("~/.agents/skills/termfinale/SKILL.md", bridge_text)
+
+        # Verify v1.0.6 automatic migration of an older project-local install in a course folder
+        old_course = self.root / "old_course"
+        old_local = old_course / ".agents/skills/termfinale"
+        (old_local / "fonts").mkdir(parents=True)
+        (old_local / "SKILL.md").write_text("---\nname: termfinale\n---\nold-v102", encoding="utf-8")
+        (old_local / "fonts/custom.ttf").write_bytes(b"fontbytes")
+        (old_course / ".dsh/skills").mkdir(parents=True)
+        (old_course / ".dsh/skills/termfinale").symlink_to(old_local)
+        (old_course / "profile.json").write_text('{"courses":[]}', encoding="utf-8")
+
+        with (
+            patch.object(module.subprocess, "run"),
+            patch.object(
+                module.subprocess,
+                "check_output",
+                return_value=b'{"version":"1.0.6","pdf_ready":true,"typst":true}',
+            ),
+        ):
+            module.install(
+                fake_home,
+                "all",
+                True,
+                True,
+                global_install=True,
+                cleanup_dirs=[old_course],
+            )
+
+        # Old local shadow & alias removed, backed up safely, fonts migrated, user files untouched
+        self.assertFalse(old_local.exists())
+        self.assertFalse((old_course / ".dsh/skills/termfinale").exists())
+        self.assertEqual((old_course / "profile.json").read_text(encoding="utf-8"), '{"courses":[]}')
+        self.assertTrue((fake_home / ".agents/skills/termfinale/fonts/custom.ttf").is_file())
+        backups = list((old_course / ".termfinale").glob("migrated-to-global-*"))
+        self.assertEqual(len(backups), 1)
+        self.assertIn("old-v102", (backups[0] / "SKILL.md").read_text(encoding="utf-8"))

@@ -1,3 +1,7 @@
+# 1.0.6 · 2026-12-15
+
+- **Automatic migration of legacy project-local installs during global upgrade**: When running `install-global.sh` / `install-global.ps1` or `setup_skill.py --global --upgrade` inside an existing course folder that previously had an older local `.agents/skills/termfinale` (or `.claude`/`.cursor`/`.dsh`/`.codex` alias), the installer now automatically migrates and backs up the old local skill into `.termfinale/migrated-to-global-*` (preserving any downloaded fonts and never touching course files or `profile.json`), guaranteeing every new and existing user runs the latest global version immediately with a single sentence.
+
 # 1.0.5 · 2026-12-15
 
 - **One-line zero-friction global install (`--global` + `install-global.sh` / `install-global.ps1`)**:

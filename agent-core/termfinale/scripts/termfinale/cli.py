@@ -202,7 +202,7 @@ def execute(argv):
                 active_fonts = None
         return dict(
             version=__version__,
-            revision="v1.0.5",
+            revision="v1.0.6",
             core_ready=True,
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
