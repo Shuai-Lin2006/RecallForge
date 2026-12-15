@@ -1,3 +1,8 @@
+# 1.0.8 · 2026-12-15
+
+- **Fixed: Agent only chatted and never produced files.** Once a learner picks a lecture, practice or mock exam (or says "make it into materials"), the skill now treats it as an explicit delivery request: write `pack.json`, run `tf check` + `tf export`/`tf web`, and report the `lecture.pdf` / `exam.pdf` / `answers.pdf` / `study_app.html` paths instead of ending after a chat explanation. Chat-only still works when the learner asks for it.
+- Prompt handbook PDF re-typeset as plain text (no dense cards).
+
 # 1.0.7 · 2026-12-15
 
 - **10× faster installs in GUI Agents (DSH / Codex / Antigravity / WorkBuddy) & automatic China PyPI mirror acceleration**:
