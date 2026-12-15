@@ -83,6 +83,14 @@
         }
         #if b.expr_id != none and b.expr_id in expressions {
           fit-math(expressions.at(b.expr_id), eq-num: b.number, size: 11.8pt)
+        } else if b.file != "" {
+          block(width: 100%, breakable: false, above: 3pt, below: 3pt)[
+            #align(center)[
+              #image(b.file, width: 70%)
+              #h(5pt)
+              #text(font: serif-font, size: 9.5pt, fill: ink-muted)[(#b.number)]
+            ]
+          ]
         } else {
           grid(
             columns: (1fr, auto),

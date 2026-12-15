@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -10,7 +11,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from .assets import AssetStore
+from .assets import AssetStore, cache_root
 from .circuits import materialize
 from .contracts import ContentInput, ensure_course_pack
 from .documents import ingest_with_assets, sha
@@ -124,6 +125,107 @@ def font_selection() -> tuple[str, str, bool]:
     )
 
 
+_TYPST_CACHE_SCHEMA = 1
+_TYPST_DOCS = ("lecture", "exam", "answers", "cram")
+
+
+def _typst_version() -> str:
+    try:
+        return subprocess.check_output(
+            ["typst", "--version"], text=True, timeout=10
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def _publication_projection(publication, name: str) -> dict:
+    """Only the PublicationDocument fields read by this Typst template.
+
+    Templates read a small documented subset of the shared publication.json:
+    lecture -> meta/chapters/citations; exam/answers -> meta/exam_sections;
+    cram -> meta/chapters/drills/plan_topics/schedule/citations. Hashing this
+    projection lets an edit to one output avoid invalidating the other three.
+    """
+    data = publication.model_dump(mode="json")
+    fields = {
+        "lecture": ("meta", "chapters", "citations"),
+        "exam": ("meta", "exam_sections"),
+        "answers": ("meta", "exam_sections"),
+        "cram": ("meta", "chapters", "drills", "plan_topics", "schedule", "citations"),
+    }[name]
+    return {key: data.get(key) for key in fields}
+
+
+def _typst_cache_key(
+    work: Path,
+    name: str,
+    publication,
+    *,
+    sans: str,
+    serif: str,
+    open_license_fonts: bool,
+    expect_math: bool,
+) -> str:
+    files = []
+    for path in sorted(work.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(work)
+        if "ready" in rel.parts:
+            continue
+        if rel.name == "publication.json":
+            continue
+        if rel.name in {f"{d}.typ" for d in _TYPST_DOCS} and rel.name != f"{name}.typ":
+            continue
+        files.append((str(rel), sha(path.read_bytes())))
+    payload = {
+        "schema": _TYPST_CACHE_SCHEMA,
+        "name": name,
+        "publication": _publication_projection(publication, name),
+        "files": files,
+        "typst": _typst_version(),
+        "font_paths": font_path_args(),
+        "fonts": [sans, serif, open_license_fonts],
+        "expect_math": expect_math,
+    }
+    return hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
+
+def _typst_cache_files(key: str, name: str) -> tuple[Path, Path]:
+    base = cache_root() / "typst" / key[:2] / key
+    return base / f"{name}.pdf", base / f"{name}.sha256"
+
+
+def _read_typst_cache(key: str, name: str) -> bytes | None:
+    pdf_path, sum_path = _typst_cache_files(key, name)
+    try:
+        raw = pdf_path.read_bytes()
+        expected = sum_path.read_text(encoding="ascii").strip()
+        if sha(raw) != expected:
+            return None
+        return raw
+    except OSError:
+        return None
+
+
+def _write_typst_cache(key: str, name: str, raw: bytes) -> None:
+    pdf_path, sum_path = _typst_cache_files(key, name)
+    try:
+        pdf_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = pdf_path.with_name(pdf_path.name + f".{os.getpid()}.tmp")
+        tmp.write_bytes(raw)
+        os.replace(tmp, pdf_path)
+        sum_path.write_text(sha(raw), encoding="ascii")
+    except OSError:
+        # Publication cache is an optimization; never fail the export for it.
+        try:
+            tmp.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
 def fonts() -> tuple[str, str]:
     sans, serif, _ = font_selection()
     return sans, serif
@@ -137,6 +239,8 @@ def _collect_referenced_asset_ids(pack) -> set[str]:
                 ids.add(ref.asset_id)
         for blk in tm.blocks:
             if blk.kind == "figure":
+                ids.add(blk.asset_id)
+            elif blk.kind == "formula" and blk.asset_id:
                 ids.add(blk.asset_id)
             elif blk.kind == "example":
                 ids.update(blk.asset_ids)
@@ -357,68 +461,91 @@ def publish(
             )
 
         write_expressions()
+        for chapter in publication.chapters:
+            for section in chapter.sections:
+                for block in section.blocks:
+                    if block.kind == "formula" and block.file:
+                        report["warnings"].append(
+                            f"{block.label} 公式使用原图回退，请在 PDF 中核对图片与公式编号"
+                        )
 
         dest = work / "ready"
         dest.mkdir()
         stats = {}
         for name in ("lecture", "exam", "answers", "cram"):
-            for attempt in range(2):
-                try:
-                    p = subprocess.run(
-                        [
-                            "typst",
-                            "compile",
-                            "--root",
-                            ".",
-                            *font_path_args(),
-                            name + ".typ",
-                            "ready/" + name + ".pdf",
-                        ],
-                        cwd=work,
-                        capture_output=True,
-                        text=True,
-                        encoding="utf-8",
-                        errors="replace",
-                        timeout=45,
-                    )
-                except subprocess.TimeoutExpired:
-                    raise ValueError("排版超时") from None
-                if not p.returncode and "warning:" not in p.stderr:
-                    break
-                rows = {
-                    int(line) - 2 for line in re.findall(r"math[.]typ:(\d+):", p.stderr)
-                }
-                if (
-                    attempt
-                    or not rows
-                    or min(rows) < solver_count
-                    or max(rows) >= len(maths)
-                ):
-                    raise ValueError(p.stderr[:580])
-                # Only a rejected display conversion may degrade to the original
-                # authored text. Solver stems and proofs must always compile.
-                failed = {maths[i].split('"')[1] for i in rows}
-                for key, parts in list(rich_map.items()):
-                    if key.startswith(("I:", "D:")) and any(
-                        kind in ("d", "m") and val in failed for kind, val in parts
+            doc_has_math = name in math_docs
+            cache_key = _typst_cache_key(
+                work,
+                name,
+                publication,
+                sans=sans,
+                serif=serif,
+                open_license_fonts=open_license_fonts,
+                expect_math=doc_has_math,
+            )
+            cached_pdf = _read_typst_cache(cache_key, name)
+            cacheable = True
+            if cached_pdf is not None:
+                (dest / (name + ".pdf")).write_bytes(cached_pdf)
+            else:
+                for attempt in range(2):
+                    try:
+                        p = subprocess.run(
+                            [
+                                "typst",
+                                "compile",
+                                "--root",
+                                ".",
+                                *font_path_args(),
+                                name + ".typ",
+                                "ready/" + name + ".pdf",
+                            ],
+                            cwd=work,
+                            capture_output=True,
+                            text=True,
+                            encoding="utf-8",
+                            errors="replace",
+                            timeout=45,
+                        )
+                    except subprocess.TimeoutExpired:
+                        raise ValueError("排版超时") from None
+                    if not p.returncode and "warning:" not in p.stderr:
+                        break
+                    rows = {
+                        int(line) - 2 for line in re.findall(r"math[.]typ:(\d+):", p.stderr)
+                    }
+                    if (
+                        attempt
+                        or not rows
+                        or min(rows) < solver_count
+                        or max(rows) >= len(maths)
                     ):
-                        rich_map[key] = [["t", clean_math_for_plain_display(key[2:])]]
-                for chapter in publication.chapters:
-                    for section in chapter.sections:
-                        for block in section.blocks:
-                            if block.kind == "formula" and block.expr_id in failed:
-                                raw = block.display_text
-                                rich_map["D:" + raw] = [["t", clean_math_for_plain_display(raw, formula=True)]]
-                for i in rows:
-                    maths[i] = ""
-                if "lecture" not in solver_docs and not any(
-                    maths[solver_count:formula_count]
-                ):
-                    math_docs.discard("lecture")
-                report["warnings"].append(
-                    "部分公式改用纯文本，publication.json 已保留原文，请核对 " + "、".join(sorted(failed))
-                )
-                write_expressions()
+                        raise ValueError(p.stderr[:580])
+                    # Only a rejected display conversion may degrade to the original
+                    # authored text. Solver stems and proofs must always compile.
+                    failed = {maths[i].split('"')[1] for i in rows}
+                    cacheable = False
+                    for key, parts in list(rich_map.items()):
+                        if key.startswith(("I:", "D:")) and any(
+                            kind in ("d", "m") and val in failed for kind, val in parts
+                        ):
+                            rich_map[key] = [["t", clean_math_for_plain_display(key[2:])]]
+                    for chapter in publication.chapters:
+                        for section in chapter.sections:
+                            for block in section.blocks:
+                                if block.kind == "formula" and block.expr_id in failed:
+                                    raw = block.display_text
+                                    rich_map["D:" + raw] = [["t", clean_math_for_plain_display(raw, formula=True)]]
+                    for i in rows:
+                        maths[i] = ""
+                    if "lecture" not in solver_docs and not any(
+                        maths[solver_count:formula_count]
+                    ):
+                        math_docs.discard("lecture")
+                    report["warnings"].append(
+                        "部分公式改用纯文本，publication.json 已保留原文，请核对 " + "、".join(sorted(failed))
+                    )
+                    write_expressions()
             # Only require math font embedding on documents that actually contain SymPy display math
             doc_has_math = name in math_docs
             stats[name] = inspect_pdf(
@@ -432,6 +559,9 @@ def publish(
                 report["warnings"].append(
                     f"{name}.pdf 第 {sparse} 页正文稀少，请核对分页或答题留白"
                 )
+            # Store only after the full inherited PDF quality check passes.
+            if cacheable and cached_pdf is None:
+                _write_typst_cache(cache_key, name, (dest / (name + ".pdf")).read_bytes())
 
         # Persist materialized visual assets alongside exported PDFs for full provenance
         if asset_files or figure_map or diagrams:

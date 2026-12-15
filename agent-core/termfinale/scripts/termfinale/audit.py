@@ -18,6 +18,7 @@ from .contracts import ContentInput, CoursePack, Draft, ensure_course_pack
 from .diagrams import compile_diagram
 from .documents import Ledger
 from .engine import plan
+from .math_format import to_typst_math
 from .profile_model import Request
 from .verifiers import verify_assessment
 
@@ -454,6 +455,19 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                 prose.append(blk.expression)
                 if blk.explanation:
                     prose.append(blk.explanation)
+                if to_typst_math(blk.expression, allow_atom=True, display_style=True) is None:
+                    if blk.asset_id:
+                        if blk.asset_id not in assets:
+                            errors.append(f"{tm.topic} 公式块引用了未知资产 {blk.asset_id}")
+                        else:
+                            referenced_assets.add(blk.asset_id)
+                            warnings.append(
+                                f"{tm.topic} 公式块将使用原图回退（{blk.asset_id}）：{blk.expression[:80]}"
+                            )
+                    else:
+                        warnings.append(
+                            f"{tm.topic} 公式块无法转换，导出前请改写为可支持的 LaTeX 或改用图片资产：{blk.expression[:80]}"
+                        )
             elif blk.kind == "figure":
                 if blk.asset_id not in assets:
                     errors.append(f"{tm.topic} 插图引用了未知资产 {blk.asset_id}")

@@ -580,6 +580,9 @@ class MathFormulaBlock(Record):
     title: Text | None = None
     expression: Body
     explanation: Prose | None = None
+    # Optional original image for unsupported LaTeX (MathType / rendered equation).
+    # It is used as a visible fallback only when Typst conversion is impossible.
+    asset_id: Text | None = None
 
     @field_validator("title", "expression", "explanation")
     @classmethod

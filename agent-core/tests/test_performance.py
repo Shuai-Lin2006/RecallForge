@@ -2,6 +2,7 @@
 
 import io
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,3 +96,39 @@ class RenderCacheTests(unittest.TestCase):
             source.write_text("# 导数\n改过的内容。\n", encoding="utf-8")
             ledger_three, _ = documents.ingest_with_assets([source, image])
             self.assertNotEqual(ledger_three, ledger_one)
+
+    def test_typst_pdf_cache_skips_second_compile(self):
+        from termfinale.cli import execute
+        from test_pipeline import fixture
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, {"TERMFINALE_CACHE_DIR": tmp}
+        ):
+            root = Path(tmp)
+            req, draft, _ = fixture(root)
+            profile = root / "profile.json"
+            pack = root / "pack.json"
+            profile.write_text(req.model_dump_json(), encoding="utf-8")
+            pack.write_text(draft.model_dump_json(), encoding="utf-8")
+            args = [
+                "export",
+                str(profile),
+                str(pack),
+                str(root / "sample.docx"),
+                "--brief",
+            ]
+            first = execute([*args, "--out", str(root / "out-1")])
+            self.assertTrue(first["ok"], first.get("errors"))
+            # Every generated PDF is in the local cache now. A second export must
+            # not invoke Typst at all; the inherited PDF QA still runs.
+            real_run = subprocess.run
+
+            def guard(cmd, *call_args, **call_kwargs):
+                if isinstance(cmd, (list, tuple)) and list(cmd[:2]) == ["typst", "compile"]:
+                    raise AssertionError("cache miss")
+                return real_run(cmd, *call_args, **call_kwargs)
+
+            with patch("termfinale.publish.subprocess.run", side_effect=guard):
+                second = execute([*args, "--out", str(root / "out-2")])
+            self.assertTrue(second["ok"], second.get("errors"))
+            self.assertEqual(second.get("pages"), first.get("pages"))

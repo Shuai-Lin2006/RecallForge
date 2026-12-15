@@ -73,11 +73,14 @@ Anki.
 |---|---:|---:|
 | `tf check --brief`, cold | 13.0 s | 6.4 s |
 | `tf check --brief`, warm | 13.0 s | 0.27 s |
-| `tf export --all-outputs --brief`, cold | 16.3 s | 9.5–10.4 s |
-| `tf export --all-outputs --brief`, warm | 16.3 s | 3.5 s |
+| `tf export --all-outputs --brief`, cold | 16.3 s | 9.8–10.4 s |
+| `tf export --all-outputs --brief`, warm | 16.3 s | 3.1 s |
 
-Cache size for this deck: about 36 MB (26 slide render PNGs, 171 course images and ledgers).
-`TERMFINALE_CACHE_DIR` can move it; it is local-only and contains course data.
+Cache size for this deck: about 36 MB (26 slide render PNGs, 171 course images, ledgers and
+compiled PDFs). `TERMFINALE_CACHE_DIR` can move it; it is local-only and contains course data.
+The Typst per-document cache currently reuses exam/answers/cram PDFs; the lecture document still
+recompiles because two Chinese-text formulas use the deterministic text fallback, whose warning
+must be emitted on every export. This is deliberate: a fallback PDF is not silently cached.
 
 ### Context/token proxy
 
@@ -94,9 +97,15 @@ Actual host token accounting was not instrumented and is not claimed.
 
 - Existing MathJax/LaTeX-safe conversion plus the preceding prime/long-formula/operatorname
   fixes are retained and tested.
+- Added safe matrix/aligned/cases environments (`pmatrix`, `bmatrix`, `vmatrix`, `aligned`,
+  `cases`, etc.) for Typst PDF and browser HTML; nested environments remain an explicit fallback.
+- `MathFormulaBlock.asset_id` is now an optional original-image fallback. If conversion fails
+  and the asset is valid, the PDF renders the original image instead of dropping the formula.
+- `tf check` now reports a preflight warning for every formula block that cannot be converted
+  (or that will use the image fallback). Export still performs the full inherited PDF QA.
 - The actual course still produces 17/3/2/4 pages; all four PDFs pass the existing 11 checks.
 - PDF text has no residual `\`, `$`, `(cid:` or replacement glyphs.
-- Formula fallback still occurs only for the two Chinese-text formulas in this fixture
+- Formula text fallback still occurs only for the two Chinese-text formulas in this fixture
   (`\text{右边导数}`, `\text{对边}`/`\text{邻边}`); they render as readable text, not raw LaTeX.
 - No content, drills, exam items, source references, quality checks or output formats were
   removed.
@@ -105,11 +114,14 @@ Actual host token accounting was not instrumented and is not claimed.
 
 `PYTHONPATH=termfinale/scripts:tests ... python -m unittest discover -s tests -v`
 
-Result: 164 tests, all passed (about 47 seconds). New tests cover:
+Result: 167 tests, all passed (about 48 seconds). New tests cover:
 - PPTX slide cache hit skips LibreOffice on the second call.
 - Changing the deck misses the cache.
 - Ingest cache returns the same ledger and asset bytes without invoking the parser.
 - Changing a source invalidates the ingest cache.
+- A second export skips Typst compilation for cached PDFs while still running PDF QA.
+- Matrix and aligned environment conversion.
+- Formula preflight warnings before export.
 
 Additional integration validation on the real course:
 - `tf export --all-outputs --brief` succeeds.
@@ -119,14 +131,18 @@ Additional integration validation on the real course:
 ## 6. Remaining limitations
 
 1. Full chapter-level *teaching content* incrementality is not implemented; the cache covers
-   deterministic parsing, indexing, assets and rendered pages, not model-generated lessons.
-2. There is no per-output Typst build cache; four output PDFs are still compiled on export.
-3. Unsupported complex formula environments (for example matrices) still fall back or fail;
-   preserving an original formula image as the primary fallback is not implemented.
-4. `tf check` still does not preflight every formula conversion before export; the actual
-   fixture is now clean, but the next unsupported formula could surface only at export.
-5. Cache schema versions are constants and must be bumped when parser/normalizer semantics
-   change.
+   deterministic parsing, indexing, assets, rendered pages and validated PDFs, not model-generated
+   lessons. Chapter packs and merge-packs remain the safe content mechanism.
+2. Typst caching is per-document but only for stable documents. The lecture document with a
+   formula-fallback warning is intentionally recompiled so warnings are never suppressed.
+3. Nested matrix environments and some complex formula macros remain unsupported; they use the
+   existing safe fallback. Anki/plain-display matrix formatting still needs a dedicated plain
+   renderer.
+4. The formula image fallback requires an asset_id to be associated with the formula block;
+   automatic MathType-image association is not implemented. Preflight is a warning, not a hard
+   block.
+5. Cache schema versions are constants and must be bumped when parser/normalizer/Typst/QA
+   semantics change.
 6. Exact model token consumption cannot be measured from this CLI; JSON-size reduction is
    reported only as a proxy.
-7. No public main push or release was performed.
+7. No public main push or release was performed. `main` remains at `46da0f1`.

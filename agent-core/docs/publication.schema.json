@@ -813,6 +813,23 @@
           ],
           "default": null,
           "title": "Explanation"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "file": {
+          "default": "",
+          "title": "File",
+          "type": "string"
         }
       },
       "required": [

@@ -457,8 +457,20 @@ def _braces_balanced(s: str) -> bool:
     pairs = {")": "(", "]": "[", "}": "{"}
     # Each stack frame stores [opening_char, saw_comma_at_this_level]
     stack: list[list[object]] = []
+    in_double_quote = False
+    escaped = False
     for ch in s:
-        if ch in "([{":
+        if in_double_quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_double_quote = False
+            continue
+        if ch == '"':
+            in_double_quote = True
+        elif ch in "([{":
             stack.append([ch, False])
         elif ch == "," and stack:
             stack[-1][1] = True
@@ -473,7 +485,7 @@ def _braces_balanced(s: str) -> bool:
                 stack.pop()
             else:
                 return False
-    return not stack
+    return not stack and not in_double_quote
 
 
 def _escape_top_level_commas(expr: str) -> str:
@@ -652,6 +664,80 @@ def _convert_nested_sub_sup_and_sets(s: str) -> str | None:
 
 
 _TALL_MATH_RE = re.compile(r"(?:\b(?:frac|binom|sum|product|integral|lim)\b|/)")
+_MATRIX_ENV_RE = re.compile(r"\\begin\{([A-Za-z*]+)\}(.*?)\\end\{\1\}", re.DOTALL)
+_MATRIX_DELIMS = {
+    "pmatrix": '"("',
+    "bmatrix": '"["',
+    "Bmatrix": '"{"',
+    "vmatrix": '"|"',
+    "Vmatrix": '"||"',
+    "smallmatrix": "#none",
+    "matrix": "#none",
+    "array": "#none",
+    "cases": '"{"',
+    "aligned": "#none",
+    "align": "#none",
+    "align*": "#none",
+    "alignedat": "#none",
+    "gathered": "#none",
+    "split": "#none",
+    "eqnarray": "#none",
+}
+
+
+def _expand_matrix_environments(text: str) -> tuple[str, dict[str, str]] | None:
+    """Lower common LaTeX matrix/aligned environments to Typst ``mat`` calls.
+
+    Nested environments are intentionally left unsupported instead of guessing:
+    the caller can then use the normal safe fallback. Each cell is converted by
+    this same bounded converter, so no raw LaTeX reaches Typst.
+    """
+    markers: dict[str, str] = {}
+    seq = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal seq
+        env = match.group(1)
+        if env not in _MATRIX_DELIMS:
+            return match.group(0)
+        body = match.group(2)
+        if "\\begin{" in body:
+            return match.group(0)
+        if env == "array":
+            body = re.sub(r"^\s*\{[^{}]*\}", "", body, count=1)
+        rows = [r.strip() for r in re.split(r"\\\\", body) if r.strip()]
+        if not rows:
+            return match.group(0)
+        converted_rows: list[str] = []
+        for row in rows:
+            cells = [c.strip() for c in row.split("&")]
+            if env in ("aligned", "align", "align*", "alignedat", "gathered", "split", "eqnarray"):
+                converted_cells = []
+                for cell in cells:
+                    t = to_typst_math(cell, allow_atom=True)
+                    if t is None:
+                        return match.group(0)
+                    converted_cells.append(t)
+                converted_rows.append(" ".join(converted_cells))
+                continue
+            converted_cells = []
+            for cell in cells:
+                t = to_typst_math(cell, allow_atom=True)
+                if t is None:
+                    return match.group(0)
+                converted_cells.append(t)
+            converted_rows.append(", ".join(converted_cells))
+        delim = _MATRIX_DELIMS[env]
+        expr = f"mat(delim: {delim}, " + "; ".join(converted_rows) + ")"
+        token = f"zzmat{seq}zz"
+        seq += 1
+        markers[token] = expr
+        return " " + token + " "
+
+    expanded = _MATRIX_ENV_RE.sub(replace, text)
+    if "\\begin{" in expanded or "\\end{" in expanded:
+        return None
+    return expanded, markers
 
 
 def to_typst_math(
@@ -680,6 +766,11 @@ def to_typst_math(
     # (bare unescaped `;` is still rejected right after normalization by _FORBIDDEN_POST_RE).
     if re.search(r"[\u3400-\u9fff#\"`\x00-\x1f]", text):
         return None
+
+    expanded = _expand_matrix_environments(text)
+    if expanded is None:
+        return None
+    text, matrix_markers = expanded
 
     # Permit primes on a function or variable, never unmatched prose quotes.
     if re.search(r"(?<![A-Za-z0-9)}\]'′])['′]|(?<=[A-Za-z]{2})['′](?=[A-Za-z])", text):
@@ -784,6 +875,8 @@ def to_typst_math(
 
     def _check_ident(m: re.Match[str]) -> str:
         w = m.group(1)
+        if re.fullmatch(r"zzmat\d+zz", w):
+            return w
         if len(w) > 6 and w.startswith("zzop") and w.endswith("zz"):
             return f'op("{w[4:-2]}")'
         if len(w) == 1 or w in _KNOWN_WORDS:
@@ -813,8 +906,12 @@ def to_typst_math(
     except ValueError:
         return None
 
-    if any(mark in out for mark in ("#", "//", "/*", "*/")) or not _braces_balanced(
-        out
+    for marker, expr in matrix_markers.items():
+        out = out.replace(marker, expr)
+    if (
+        any(mark in out for mark in ("//", "/*", "*/"))
+        or re.search(r"#(?!none)", out)
+        or not _braces_balanced(out)
     ):
         return None
     if display_style and _TALL_MATH_RE.search(out):
@@ -1146,6 +1243,50 @@ def _math_latex_to_html(expr: str) -> str:
         s = s[1:-1].strip()
     # Escape HTML special chars (<, >, &) FIRST so all subsequent tags we insert are 100% safe.
     s = _html.escape(s, quote=False)
+
+    # Render common matrix/aligned environments into accessible HTML rows.
+    def _matrix_sub(m: re.Match[str]) -> str:
+        env = m.group(1)
+        if env not in _MATRIX_DELIMS or "\\begin{" in m.group(2):
+            return m.group(0)
+        body = m.group(2)
+        if env == "array":
+            body = re.sub(r"^\s*\{[^{}]*\}", "", body, count=1)
+        rows = [r.strip() for r in re.split(r"\\\\", body) if r.strip()]
+        if not rows:
+            return m.group(0)
+        rendered_rows = []
+        for row in rows:
+            cells = [c.strip() for c in row.split("&amp;")]
+            rendered_rows.append(
+                "<span class='m-matrix-row'>"
+                + "".join(
+                    "<span class='m-matrix-cell'>"
+                    + _math_latex_to_html(_html.unescape(cell))
+                    + "</span>"
+                    for cell in cells
+                )
+                + "</span>"
+            )
+        delim = _MATRIX_DELIMS[env]
+        left = {"pmatrix": "(", "bmatrix": "[", "Bmatrix": "{", "vmatrix": "|", "Vmatrix": "||", "cases": "{"}.get(env, "")
+        right = {"pmatrix": ")", "bmatrix": "]", "Bmatrix": "}", "vmatrix": "|", "Vmatrix": "||", "cases": "}"}.get(env, "")
+        return (
+            "<span class='m-matrix'>"
+            + (f"<span class='m-matrix-delim'>{left}</span>" if left else "")
+            + "<span class='m-case-rows'>"
+            + "".join(rendered_rows)
+            + "</span>"
+            + (f"<span class='m-matrix-delim'>{right}</span>" if right else "")
+            + "</span>"
+        )
+
+    s = re.sub(
+        r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|aligned|align|align\*|alignedat|gathered|split|eqnarray)\}(.*?)\\end\{\1\}",
+        _matrix_sub,
+        s,
+        flags=re.DOTALL,
+    )
 
     # Render \begin{cases} ... \end{cases} into clean vertical piecewise rows
     def _cases_sub(m: re.Match[str]) -> str:

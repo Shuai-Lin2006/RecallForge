@@ -89,6 +89,35 @@ class RichMath(unittest.TestCase):
         self.assertNotIn("\\", text)
         self.assertIn("右边导数", text)
 
+    def test_matrix_and_aligned_environments(self):
+        cases = {
+            r"\begin{pmatrix}1&0\\0&1\end{pmatrix}": 'mat(delim: "("',
+            r"\begin{bmatrix}a&b\\c&d\end{bmatrix}": 'mat(delim: "["',
+            r"\begin{vmatrix}a&b\\c&d\end{vmatrix}": 'mat(delim: "|"',
+            r"\begin{aligned}a&=b+c\\d&=e+f\end{aligned}": "mat(delim: #none",
+            r"\begin{cases}1&x>0\\0&x\le0\end{cases}": 'mat(delim: "{"',
+        }
+        for expr, marker in cases.items():
+            converted = to_typst_math(expr, allow_atom=True, display_style=True)
+            self.assertIsNotNone(converted, expr)
+            self.assertIn(marker, converted)
+            self.assertNotIn("\\begin", converted)
+
+    def test_formula_preflight_warns_before_export(self):
+        from termfinale.audit import check
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            req, draft, source = fixture(root)
+            pack = ensure_course_pack(draft)
+            pack.topics[0].blocks.append(MathFormulaBlock(expression=r"\unknown{x}"))
+            report = check(req, pack, source)
+            self.assertEqual(report["errors"], [])
+            self.assertTrue(
+                any("公式块无法转换" in warning for warning in report["warnings"]),
+                report["warnings"],
+            )
+
     @unittest.skipUnless(shutil.which("typst"), "Typst required")
     def test_inline_math_and_scoring(self):
         with tempfile.TemporaryDirectory() as tmp:

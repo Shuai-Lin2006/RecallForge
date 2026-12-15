@@ -610,6 +610,10 @@ main {{ max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }}
 .m-cases {{ display: inline-flex; align-items: center; vertical-align: middle; }}
 .m-brace {{ font-size: 2.1em; line-height: 1; margin-right: 4px; font-weight: 300; }}
 .m-case-rows {{ display: inline-flex; flex-direction: column; text-align: left; gap: 3px; }}
+.m-matrix {{ display: inline-flex; align-items: center; vertical-align: middle; gap: 3px; }}
+.m-matrix-delim {{ font-size: 2.1em; line-height: 1; font-weight: 300; }}
+.m-matrix-row {{ display: flex; gap: 10px; justify-content: center; }}
+.m-matrix-cell {{ text-align: center; }}
 .inline-code {{ background: #EEF2F6; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }}
 #tab-lecture summary {{ cursor: pointer; color: var(--navy); font-weight: 700; }}
 .solution-details, .callout-details, .source-details {{
