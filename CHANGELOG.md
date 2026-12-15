@@ -1,3 +1,11 @@
+# 1.0.4 · 2026-12-15
+
+- **Overhauled offline web workbench (`study_app.html`) — zero garbled formulas & complete layout**:
+  - Replaced crude plain-text math with browser-native, zero-CDN, XSS-safe rich HTML math (`render_rich_html`): real stacked fractions, `<sup>`/`<sub>` scripts, radicals, overlines, `\begin{cases}`, `\text{中文}`, and Markdown `**bold**`/`code`, with zero raw LaTeX escapes.
+  - Fixed flashcard backs (`drill`/`exam` cards), question `trap` hints, and verified `answer` displays previously bypassing math formatting.
+  - Fixed default tab opening on「① 课程讲义」(instead of jumping to an empty locked exam cover or crashing on empty questions), added chapter TOC quick-jump chips, distinct editorial cards (`concept`/`formula`/`pattern`/`error_clinic`/`example`), responsive scroll wrappers, generous diagram/SVG heights (`540px` + padded `viewBox`), and removed sticky exam-bar overlap.
+- **Clearer onboarding UI inside `study_app.html`**: Added numbered 5-step navigation tabs with live counts, a collapsible 4-step study roadmap card with one-click jump buttons, an explicit exam cover card, and "Next Step →" progression buttons at the bottom of every tab.
+
 # 1.0.3 · 2026-12-15
 
 - **Clearer guided onboarding**: Updated Codex `openai.yaml` default prompt and unified `SKILL.md` / `workflow.md` / desktop bridge guidance so invoking the skill proactively asks a crisp 4-point intake, invites the learner's own desired-effect prompt, and steps cleanly from diagnosis to lecture notes, practice, and mock exams.

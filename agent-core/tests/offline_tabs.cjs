@@ -16,6 +16,7 @@ async function check(browser, locks) {
       page.setDefaultTimeout(3000);
       await page.goto(url);
     }
+    await a.click('[data-tab="drill"]');
     await a.fill("#ans-0", "重要记录");
     if (locks) {
       await b.waitForSelector("#busy");

@@ -10,6 +10,7 @@ falling back to plain text for prose.
 
 from __future__ import annotations
 
+import html as _html
 import re
 from typing import Literal
 
@@ -1074,3 +1075,150 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
         ):
             return convert(text, text)
     return _EXPLICIT_MATH_RE.sub(render, text)
+
+
+def _math_latex_to_html(expr: str) -> str:
+    """Convert any LaTeX math span into crisp, browser-native, XSS-safe HTML math markup."""
+    s = expr.strip()
+    if len(s) >= 4 and (
+        (s.startswith("$$") and s.endswith("$$"))
+        or (s.startswith(r"\[") and s.endswith(r"\]"))
+        or (s.startswith(r"\(") and s.endswith(r"\)"))
+    ):
+        s = s[2:-2].strip()
+    elif len(s) >= 2 and s.startswith("$") and s.endswith("$"):
+        s = s[1:-1].strip()
+    # Escape HTML special chars (<, >, &) FIRST so all subsequent tags we insert are 100% safe.
+    s = _html.escape(s, quote=False)
+
+    # Render \begin{cases} ... \end{cases} into clean vertical piecewise rows
+    def _cases_sub(m: re.Match[str]) -> str:
+        body = m.group(1)
+        rows = [r.strip() for r in re.split(r"\\\\", body) if r.strip()]
+        rendered_rows = []
+        for row in rows:
+            parts = [p.strip() for p in row.split("&amp;")]
+            rendered_rows.append(
+                "<span class='m-case-row'>"
+                + " &nbsp; ".join(_math_latex_to_html(_html.unescape(p)) for p in parts)
+                + "</span>"
+            )
+        return "<span class='m-cases'><span class='m-brace'>{</span><span class='m-case-rows'>" + "".join(rendered_rows) + "</span></span>"
+
+    s = re.sub(r"\\begin\{cases\}(.*?)\\end\{cases\}", _cases_sub, s, flags=re.DOTALL)
+
+    # Strip sizing & lower non-letter spacing/brace escapes
+    s = re.sub(r"\\(?:left|right)\s*\.", "", s)
+    s = re.sub(r"\\(?:left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|biggl|biggr)\s*(?=[\(\)\[\]\|]|\\\{|\\\})", "", s)
+    s = re.sub(r"\\(?:displaystyle|textstyle|scriptstyle|limits|nolimits)\b", "", s)
+    s = (
+        s.replace(r"\{", "{")
+        .replace(r"\}", "}")
+        .replace(r"\|", "‖")
+        .replace(r"\%", "%")
+        .replace(r"\_", "_")
+        .replace(r"\,", "\u2009")
+        .replace(r"\;", "\u2005")
+        .replace(r"\:", "\u2005")
+        .replace(r"\ ", " ")
+        .replace(r"\!", "")
+        .replace("\\\\", "<br/>")
+    )
+
+    # Iteratively lower structured macros (fractions, roots, fonts, scripts) from innermost outward
+    for _ in range(12):
+        old = s
+        s = re.sub(r"\\mathbb\s*\{([A-Za-z])\}", lambda m: _HTML_BB_MAP.get(m[1], m[1]), s)
+        s = re.sub(r"\\mathbf\s*\{([^{}]+)\}", r"<b>\1</b>", s)
+        s = re.sub(r"\\(?:mathrm|text|operatorname|mathcal)\s*\{([^{}]+)\}", r"<span class='m-rm'>\1</span>", s)
+        s = re.sub(
+            r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}",
+            r"<span class='m-frac'><span class='m-num'>\1</span><span class='m-den'>\2</span></span>",
+            s,
+        )
+        s = re.sub(
+            r"\\binom\s*\{([^{}]+)\}\s*\{([^{}]+)\}",
+            r"<span class='m-binom'>(<span class='m-frac m-nobar'><span class='m-num'>\1</span><span class='m-den'>\2</span></span>)</span>",
+            s,
+        )
+        s = re.sub(
+            r"\\sqrt\s*\[([^\[\]]+)\]\s*\{([^{}]+)\}",
+            r"<sup>\1</sup>√<span class='m-rad'>\2</span>",
+            s,
+        )
+        s = re.sub(r"\\sqrt\s*\{([^{}]+)\}", r"√<span class='m-rad'>\1</span>", s)
+        s = re.sub(r"\\(?:bar|overline)\s*\{([^{}]+)\}", r"<span class='m-bar'>\1</span>", s)
+        s = re.sub(r"\\underline\s*\{([^{}]+)\}", r"<span class='m-ul'>\1</span>", s)
+        s = re.sub(r"\\(?:hat|widehat)\s*\{([^{}]+)\}", lambda m: m.group(1) + "\u0302", s)
+        s = re.sub(r"\\(?:tilde|widetilde)\s*\{([^{}]+)\}", lambda m: m.group(1) + "\u0303", s)
+        s = re.sub(r"\\vec\s*\{([^{}]+)\}", lambda m: m.group(1) + "\u20d7", s)
+        s = re.sub(r"\\dot\s*\{([^{}]+)\}", lambda m: m.group(1) + "\u0307", s)
+        s = re.sub(r"\\ddot\s*\{([^{}]+)\}", lambda m: m.group(1) + "\u0308", s)
+        s = re.sub(r"\^\{([^{}]+)\}", r"<sup>\1</sup>", s)
+        s = re.sub(r"_\{([^{}]+)\}", r"<sub>\1</sub>", s)
+        if s == old:
+            break
+
+    # Single-character and parenthesized superscripts/subscripts like x^2, a_n, lim_(h -> 0), x^(2n)
+    def _simple_scripts(chunk: str) -> str:
+        chunk = chunk.replace("-&gt;", "→").replace("&lt;=", "≤").replace("&gt;=", "≥").replace("!=", "≠")
+        chunk = re.sub(r"\^\(([^()]+)\)", r"<sup>\1</sup>", chunk)
+        chunk = re.sub(r"_\(([^()]+)\)", r"<sub>\1</sub>", chunk)
+        chunk = re.sub(r"\^([A-Za-z0-9+\-*′'])", r"<sup>\1</sup>", chunk)
+        chunk = re.sub(r"_([A-Za-z0-9+\-*])", r"<sub>\1</sub>", chunk)
+        return chunk
+
+    parts = re.split(r"(<[^>]+>)", s)
+    for idx in range(0, len(parts), 2):
+        seg = parts[idx]
+        seg = re.sub(
+            r"\\(lim|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|lg|exp|sup|inf|max|min|det|rank|tr|gcd|lcm|arg|deg|dim)\b",
+            r"<span class='m-op'>\1</span>",
+            seg,
+        )
+        seg = re.sub(r"\\[A-Za-z]+", lambda m: _HTML_LATEX_SIMPLE.get(m[0], m[0]), seg)
+        seg = _simple_scripts(seg)
+        parts[idx] = seg
+    return "".join(parts)
+
+
+def _format_prose_html(plain: str) -> str:
+    """Safely escape prose and render Markdown **bold** and `code` spans."""
+    esc = _html.escape(plain, quote=False)
+    esc = re.sub(r"`([^`\n]{1,120})`", r"<code class='inline-code'>\1</code>", esc)
+    esc = re.sub(r"\*\*([^\*\n]{1,160}?)\*\*", r"<strong>\1</strong>", esc)
+    return esc
+
+
+def render_rich_html(text: str, *, formula: bool = False) -> str:
+    """Render prose + inline/display LaTeX math into clean, zero-garble, XSS-safe HTML."""
+    if not text:
+        return ""
+    if formula:
+        stripped = text.strip()
+        if (
+            (stripped.startswith("$$") and stripped.endswith("$$"))
+            or (stripped.startswith(r"\[") and stripped.endswith(r"\]"))
+            or (stripped.startswith(r"\(") and stripped.endswith(r"\)"))
+            or (stripped.startswith("$") and stripped.endswith("$"))
+            or not _EXPLICIT_MATH_RE.search(text)
+        ):
+            return f"<span class='math-display'>{_math_latex_to_html(text)}</span>"
+
+    out: list[str] = []
+    pos = 0
+    for m in _EXPLICIT_MATH_RE.finditer(text):
+        start, end = m.span()
+        if start > pos:
+            out.append(_format_prose_html(text[pos:start]))
+        if _currency_span(m):
+            out.append(_format_prose_html(m.group(0)))
+        else:
+            is_block = m.group(1) is not None or m.group(2) is not None
+            inner = m.group(1) or m.group(2) or m.group(3) or m.group(4) or ""
+            cls = "math-display" if is_block else "math-inline"
+            out.append(f"<span class='{cls}'>{_math_latex_to_html(inner)}</span>")
+        pos = end
+    if pos < len(text):
+        out.append(_format_prose_html(text[pos:]))
+    return "".join(out)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from .math_format import clean_math_for_plain_display as display_math
+from .math_format import clean_math_for_plain_display as display_math, render_rich_html
 from .outputs import new_file
 from .question_display import formula
 import html
@@ -41,10 +41,12 @@ def _scene_to_svg(scene: dict[str, Any]) -> str:
     """Convert any native TypstVector diagram scene into a crisp standalone inline <svg>."""
     w = float(scene.get("width_mm") or 120.0)
     h = float(scene.get("height_mm") or 60.0)
-    scale = 3.2
+    pad = 4.0
+    scale = 3.6
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.2f} {h:.2f}" '
-        f'style="width:100%;max-width:{int(w * scale)}px;height:auto;display:block;margin:8px auto">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-pad:.2f} {-pad:.2f} {w + 2 * pad:.2f} {h + 2 * pad:.2f}" '
+        f'style="width:100%;max-width:{int((w + 2 * pad) * scale)}px;height:auto;display:block;margin:8px auto;'
+        f'font-family:-apple-system,\'PingFang SC\',\'Noto Sans CJK SC\',\'Microsoft YaHei\',sans-serif">'
     ]
     for p in scene.get("primitives") or []:
         op = p.get("op")
@@ -154,7 +156,7 @@ def _render_asset_html(asset_id: str, asset_store: AssetStore | None, caption: s
     cap = html.escape(caption)
     return (
         f'<figure class="fig-box"><img src="data:image/png;base64,{b64}" alt="{cap}" '
-        f'style="max-width:100%;max-height:280px;border-radius:4px" />'
+        f'style="max-width:100%;height:auto;max-height:540px;object-fit:contain;border-radius:4px" />'
         + (f"<figcaption>{cap}</figcaption>" if cap else "")
         + "</figure>"
     )
@@ -186,100 +188,161 @@ def _checked_image(aid, store, digests, caption=None):
 
 
 def _lecture_html(pack, report, store):
-    """Static reading view. Keep authored text out of JS and review history."""
+    """Static reading view with clean rich HTML math, structured cards, and chapter TOC."""
     esc = html.escape
     digests = {a["id"]: a["sha256"] for a in report["ledger"]["assets"]}
     sources = {u["id"]: u for u in report["ledger"]["units"]}
     out = []
 
-    def paragraph(value, label=""):
+    def paragraph(value, label="", cls=""):
         if value:
-            out.append(f"<p>{label}{esc(display_math(value))}</p>")
+            c = f' class="{cls}"' if cls else ""
+            lbl = f'<span class="tag-lbl">{esc(label)}</span>' if label else ""
+            out.append(f"<p{c}>{lbl}{render_rich_html(value)}</p>")
+
+    if len(pack.topics) > 1:
+        toc_links = "".join(
+            f'<a class="toc-chip" href="#topic-{ti}">{ti + 1}. {esc(t.topic)}</a>'
+            for ti, t in enumerate(pack.topics)
+        )
+        out.append(f'<nav class="toc-bar" aria-label="讲义目录"><span class="toc-title">本课目录</span>{toc_links}</nav>')
 
     for ti, topic in enumerate(pack.topics):
-        out.append(f'<article class="card"><h2>{esc(topic.topic)}</h2>')
-        paragraph(topic.summary)
+        chap = f'<span class="chap-eyebrow">{esc(topic.chapter)}</span>' if getattr(topic, "chapter", None) else ""
+        out.append(f'<article class="card lecture-topic" id="topic-{ti}">{chap}<h2>{ti + 1}. {esc(topic.topic)}</h2>')
+        paragraph(topic.summary, cls="topic-lead")
         if topic.scaffold:
-            out.append(f"<details><summary>先修补充</summary><p>{esc(display_math(topic.scaffold))}</p></details>")
+            out.append(f'<details class="callout-details"><summary>先修补充（基础回顾）</summary><div class="detail-body"><p>{render_rich_html(topic.scaffold)}</p></div></details>')
         anchors = {a.block: a for a in topic.anchors}
         examples = 0
         for idx, b in enumerate(topic.blocks):
+            anchor_html = ""
             if idx in anchors:
                 a = anchors[idx]
-                label = {"paraphrase": "改述", "derivation": "推导", "original": "自拟"}[a.basis]
-                out.append(f'<small>{label} · 来源 {", ".join(str(i+1) for i in a.refs)}</small>')
-            if getattr(b, "title", None):
-                out.append(f"<h3>{esc(b.title)}</h3>")
+                label = {"paraphrase": "原文改述", "derivation": "推导", "original": "自拟"}[a.basis]
+                anchor_html = f'<div class="anchor-chip">{label} · 来源 {", ".join(str(i+1) for i in a.refs)}</div>'
             if b.kind == "paragraph":
+                if anchor_html:
+                    out.append(anchor_html)
                 paragraph(b.text)
             elif b.kind == "concept":
+                out.append(f'<div class="blk blk-concept">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
                 paragraph(b.body)
+                out.append("</div>")
             elif b.kind == "formula":
-                out.append(f"<p>{esc(display_math(b.expression, formula=True))}</p>")
+                out.append(f'<div class="blk blk-formula">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
+                out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
                 paragraph(b.explanation)
+                out.append("</div>")
             elif b.kind in ("table", "comparison"):
+                if anchor_html:
+                    out.append(anchor_html)
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
                 out.append('<div class="scroll"><table>')
-                if b.kind == "table":
+                if b.kind == "table" and getattr(b, "caption", None):
                     out.append(f"<caption>{esc(b.caption)}</caption>")
-                out.append("<tr>" + "".join(f"<th>{esc(h)}</th>" for h in b.headers) + "</tr>")
+                out.append("<thead><tr>" + "".join(f"<th>{render_rich_html(h)}</th>" for h in b.headers) + "</tr></thead><tbody>")
                 for row in b.rows:
-                    out.append("<tr>" + "".join(f"<td>{esc(display_math(c))}</td>" for c in row) + "</tr>")
-                out.append("</table></div>")
+                    out.append("<tr>" + "".join(f"<td>{render_rich_html(c)}</td>" for c in row) + "</tr>")
+                out.append("</tbody></table></div>")
             elif b.kind == "figure":
+                if anchor_html:
+                    out.append(anchor_html)
                 out.append(_checked_image(b.asset_id, store, digests, b.caption))
                 paragraph(b.note)
             elif b.kind == "diagram":
+                if anchor_html:
+                    out.append(anchor_html)
                 scene = compile_diagram(b.spec.model_dump())
-                out.append(_scene_to_svg(scene))
-                paragraph(scene["caption"])
+                out.append(f'<figure class="fig-box">{_scene_to_svg(scene)}<figcaption>{render_rich_html(scene["caption"])}</figcaption></figure>')
                 paragraph(b.note)
             elif b.kind == "code":
+                if anchor_html:
+                    out.append(anchor_html)
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
                 out.append(f"<pre><code>{esc(b.source)}</code></pre>")
                 paragraph(b.explanation)
             elif b.kind == "experiment":
-                paragraph(b.objective, "目标　")
-                paragraph(b.setup, "准备　")
+                out.append(f'<div class="blk blk-case">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
+                paragraph(b.objective, "目标")
+                paragraph(b.setup, "准备")
                 for step in b.procedure:
                     paragraph(step)
-                paragraph(b.observation, "观察　")
-                paragraph(b.conclusion, "结论　")
+                paragraph(b.observation, "观察")
+                paragraph(b.conclusion, "结论")
+                out.append("</div>")
             elif b.kind == "case_study":
-                for value in (b.context, b.analysis, b.takeaway):
-                    paragraph(value)
+                out.append(f'<div class="blk blk-case">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
+                paragraph(b.context, "背景")
+                paragraph(b.analysis, "剖析")
+                paragraph(b.takeaway, "结论")
+                out.append("</div>")
             elif b.kind == "pattern":
-                paragraph(b.cue)
-                for step in b.steps:
-                    paragraph(step)
-                paragraph(b.guard, "适用条件　")
+                out.append(f'<div class="blk blk-pattern">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
+                paragraph(b.cue, "识别信号")
+                out.append("<ol class='step-list'>" + "".join(f"<li>{render_rich_html(step)}</li>" for step in b.steps) + "</ol>")
+                paragraph(b.guard, "适用条件")
+                out.append("</div>")
             elif b.kind == "error_clinic":
-                paragraph(b.wrong, "错解　")
-                paragraph(b.why, "原因　")
-                paragraph(b.right, "正解　")
+                out.append(f'<div class="blk blk-clinic">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>{esc(b.title)}</h3>")
+                paragraph(b.wrong, "常见错解")
+                paragraph(b.why, "失分原因")
+                paragraph(b.right, "正确做法")
+                out.append("</div>")
             elif b.kind == "example":
                 examples += 1
                 key = f"{ti}-example" + (f"-{examples}" if examples > 1 else "")
                 checked = report["checked"][key]
-                paragraph(checked.get("bound_prompt") or b.prompt, f"例 {examples}　")
+                out.append(f'<div class="blk blk-example">{anchor_html}')
+                if getattr(b, "title", None):
+                    out.append(f"<h3>例 {examples} · {esc(b.title)}</h3>")
+                paragraph(checked.get("bound_prompt") or b.prompt, "" if getattr(b, "title", None) else f"例 {examples}")
                 out.append(_checked_media(b, checked, store, digests))
-                out.append("<details><summary>查看解法与答案</summary>")
-                for step in b.steps:
-                    paragraph(step)
-                paragraph(b.answer, "参考答案　")
-                out.append("</details>")
+                out.append('<details class="solution-details"><summary>查看解法与答案</summary><div class="detail-body">')
+                out.append("<ol class='step-list'>" + "".join(f"<li>{render_rich_html(step)}</li>" for step in b.steps) + "</ol>")
+                paragraph(b.answer, "参考答案", cls="ans-highlight")
+                if getattr(b, "rubric_note", None):
+                    paragraph(b.rubric_note, "补充说明")
+                if getattr(b, "trap", None):
+                    paragraph(b.trap, "易错提醒")
+                out.append("</div></details></div>")
             else:
                 raise ValueError(f"未支持的教学块 {b.kind}")
-        for label, values in (("要点", topic.key_points), ("易错", topic.pitfalls), ("补注", topic.notes)):
-            for value in values:
-                paragraph(value, label + "　")
+        if topic.key_points or topic.pitfalls or topic.notes:
+            out.append('<div class="blk blk-summary">')
+            for label, values in (("核心要点", topic.key_points), ("高频易错", topic.pitfalls), ("补充说明", topic.notes)):
+                for value in values:
+                    paragraph(value, label)
+            out.append("</div>")
         if topic.extension:
-            out.append(f"<details><summary>进阶拓展</summary><p>{esc(display_math(topic.extension))}</p></details>")
-        for i, ref in enumerate(topic.refs, 1):
-            source = sources[ref.unit]
-            paragraph(f'{source["file"]} · {source["location"]} · {ref.unit}', f"来源 {i}　")
+            out.append(f'<details class="callout-details"><summary>进阶拓展</summary><div class="detail-body"><p>{render_rich_html(topic.extension)}</p></div></details>')
+        if topic.refs:
+            src_items = "".join(
+                f'<li><strong>来源 {i}</strong>：{esc(sources[ref.unit]["file"])} · {esc(sources[ref.unit]["location"])}（<code>{esc(ref.unit)}</code>）</li>'
+                for i, ref in enumerate(topic.refs, 1)
+            )
+            out.append(f'<details class="source-details"><summary>查看本节原文出处（{len(topic.refs)} 条）</summary><ul class="source-list">{src_items}</ul></details>')
         out.append("</article>")
-    for ref in pack.references:
-        paragraph(ref)
-    paragraph(pack.attribution)
+    if pack.references or pack.attribution:
+        out.append('<footer class="lecture-footer">')
+        for ref in pack.references:
+            paragraph(ref)
+        paragraph(pack.attribution)
+        out.append("</footer>")
     return "".join(out)
 
 
@@ -445,8 +508,9 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 }}
 * {{ box-sizing: border-box; }}
 body {{
-  margin: 0; font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  background: var(--ivory); color: var(--ink); line-height: 1.6;
+  margin: 0; max-width: 100%; overflow-x: clip;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  background: var(--ivory); color: var(--ink); line-height: 1.65;
 }}
 header {{
   background: var(--navy); color: #fff; padding: 18px 24px;
@@ -456,72 +520,173 @@ header .eyebrow {{ font-size: 12px; opacity: 0.8; letter-spacing: 0.06em; }}
 header h1 {{ margin: 4px 0 2px; font-size: 22px; font-weight: 700; }}
 header .meta {{ font-size: 13px; opacity: 0.9; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }}
 .tabs {{
-  display: flex; gap: 8px; padding: 12px 24px; background: var(--paper);
+  display: flex; gap: 6px; padding: 10px 18px; background: var(--paper);
   border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10;
+  flex-wrap: wrap; align-items: center;
 }}
 .tab-btn {{
   border: 1px solid var(--line); background: var(--ivory); color: var(--ink);
-  padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;
+  padding: 7px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13.5px;
+  display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s;
 }}
+.tab-btn:hover:not(:disabled) {{ border-color: var(--navy); background: var(--tint); }}
 .tab-btn.active {{ background: var(--navy); color: #fff; border-color: var(--navy); }}
-main {{ max-width: 920px; margin: 20px auto; padding: 0 18px 48px; }}
+.tab-btn .cnt {{
+  font-size: 11px; padding: 1px 6px; border-radius: 99px;
+  background: rgba(24,54,84,0.1); color: var(--navy); font-weight: 700;
+}}
+.tab-btn.active .cnt {{ background: rgba(255,255,255,0.22); color: #fff; }}
+main {{ max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }}
 .panel {{ display: none; }}
-#tab-lecture {{ overflow-wrap:anywhere; line-height:1.85; }}
-#tab-lecture p {{ white-space:pre-wrap; }}
-#tab-lecture summary {{ cursor:pointer; color:var(--navy); font-weight:bold; }}
-#tab-lecture details {{ padding:12px; background:var(--tint); margin:12px 0; }}
-#tab-lecture .scroll, #tab-lecture pre {{ overflow:auto; }}
-#tab-lecture table {{ border-collapse:collapse; width:100%; }}
-#tab-lecture th, #tab-lecture td {{ border:1px solid var(--line); padding:8px; min-width:7em; }}
 .panel.active {{ display: block; }}
+.guide-box {{
+  background: #F4F8FC; border: 1px solid #C8D8EA; border-radius: 10px;
+  padding: 14px 18px; margin-bottom: 18px;
+}}
+.guide-head {{
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+}}
+.guide-head strong {{ font-size: 15px; color: var(--navy); }}
+.guide-steps {{
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+}}
+.g-step {{
+  background: #fff; border: 1px solid #D8E3EE; border-radius: 8px; padding: 10px 12px;
+  font-size: 13px; line-height: 1.5; cursor: pointer; text-align: left; color: var(--ink);
+}}
+.g-step:hover {{ border-color: var(--navy); box-shadow: 0 1px 4px rgba(24,54,84,0.08); }}
+.g-step b {{ display: block; color: var(--navy); margin-bottom: 3px; font-size: 13.5px; }}
+.toc-bar {{
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 16px;
+}}
+.toc-title {{ font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }}
+.toc-chip {{
+  font-size: 13px; color: var(--navy); background: var(--tint); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; font-weight: 600;
+}}
+.toc-chip:hover {{ background: var(--navy); color: #fff; }}
+#tab-lecture {{ overflow-wrap: anywhere; line-height: 1.85; }}
+#tab-lecture p {{ margin: 8px 0; white-space: pre-wrap; }}
+.chap-eyebrow {{ display: inline-block; font-size: 12px; font-weight: 700; color: var(--crimson); letter-spacing: 0.04em; margin-bottom: 2px; }}
+.lecture-topic h2 {{ margin: 2px 0 10px; font-size: 20px; color: var(--navy); border-bottom: 2px solid var(--tint); padding-bottom: 6px; }}
+.lecture-topic h3 {{ margin: 0 0 8px; font-size: 15.5px; color: var(--navy); }}
+.topic-lead {{ font-size: 15px; color: #2D3748; }}
+.anchor-chip {{ font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }}
+.tag-lbl {{
+  display: inline-block; font-size: 12px; font-weight: 700; color: var(--navy);
+  background: var(--tint); padding: 1px 7px; border-radius: 4px; margin-right: 7px;
+}}
+.blk {{ border-radius: 8px; padding: 12px 16px; margin: 12px 0; border-left: 4px solid var(--navy); background: #FAFBFD; }}
+.blk-concept {{ border-left-color: var(--navy); background: #F4F7FB; }}
+.blk-formula {{ border-left-color: #2B4C7E; background: #F7F9FC; }}
+.blk-pattern {{ border-left-color: #166534; background: #F3FAF5; }}
+.blk-clinic {{ border-left-color: #B45309; background: #FFFBF2; }}
+.blk-case {{ border-left-color: #475569; background: #F8FAFC; }}
+.blk-example {{ border-left-color: var(--crimson); background: #FFFCFA; border: 1px solid #F0DFDB; border-left-width: 4px; }}
+.blk-summary {{ border-left-color: #4A5568; background: #F7F7F5; }}
+.step-list {{ margin: 6px 0 8px 20px; padding: 0; }}
+.step-list li {{ margin: 5px 0; }}
+.ans-highlight {{ background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 6px; padding: 8px 12px; font-weight: 600; }}
+.formula-scroll {{ overflow-x: auto; padding: 8px 4px; text-align: center; }}
+.math-inline {{
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+  font-size: 1.04em; padding: 0 2px;
+}}
+.math-display {{
+  display: inline-block; padding: 6px 12px; margin: 4px 0;
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+  font-size: 1.15em; line-height: 1.6;
+}}
+.m-frac {{ display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.15; }}
+.m-num {{ padding: 0 4px 2px; border-bottom: 1.2px solid currentColor; text-align: center; }}
+.m-den {{ padding: 2px 4px 0; text-align: center; }}
+.m-nobar .m-num {{ border-bottom: none; }}
+.m-rad {{ border-top: 1.2px solid currentColor; padding: 0 3px; }}
+.m-bar {{ border-top: 1.2px solid currentColor; padding-top: 1px; }}
+.m-ul {{ border-bottom: 1.2px solid currentColor; }}
+.m-op, .m-rm {{ font-style: normal; font-family: inherit; }}
+.m-cases {{ display: inline-flex; align-items: center; vertical-align: middle; }}
+.m-brace {{ font-size: 2.1em; line-height: 1; margin-right: 4px; font-weight: 300; }}
+.m-case-rows {{ display: inline-flex; flex-direction: column; text-align: left; gap: 3px; }}
+.inline-code {{ background: #EEF2F6; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }}
+#tab-lecture summary {{ cursor: pointer; color: var(--navy); font-weight: 700; }}
+.solution-details, .callout-details, .source-details {{
+  padding: 10px 14px; background: var(--tint); border-radius: 6px; margin: 10px 0;
+}}
+.source-details {{ background: #F6F7F9; font-size: 13px; color: var(--muted); }}
+.source-list {{ margin: 8px 0 0 18px; padding: 0; }}
+.detail-body {{ margin-top: 8px; }}
+#tab-lecture .scroll, #tab-lecture pre {{ overflow-x: auto; -webkit-overflow-scrolling: touch; }}
+#tab-lecture pre {{ background: #F4F6F8; padding: 12px; border-radius: 6px; border: 1px solid var(--line); }}
+#tab-lecture table {{ border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }}
+#tab-lecture caption {{ font-weight: 700; text-align: left; margin-bottom: 6px; color: var(--navy); }}
+#tab-lecture th {{ background: var(--tint); color: var(--navy); font-weight: 700; text-align: left; }}
+#tab-lecture th, #tab-lecture td {{ border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }}
+.step-next-bar {{
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 14px;
+  border-top: 1px dashed var(--line); flex-wrap: wrap;
+}}
+.exam-cover {{
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+  padding: 24px; text-align: center; margin-top: 12px;
+}}
+.exam-cover h3 {{ margin: 0 0 8px; color: var(--navy); font-size: 18px; }}
+.exam-cover p {{ color: var(--muted); margin: 6px auto 16px; max-width: 560px; font-size: 14px; }}
 .card {{
   background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
   padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }}
-.q-head {{ display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; }}
+.q-head {{ display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; flex-wrap: wrap; }}
 .badge {{
-  display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px;
+  display: inline-block; font-size: 11.5px; padding: 2px 9px; border-radius: 99px;
   background: var(--tint); color: var(--navy); font-weight: 600;
 }}
 .badge.crimson {{ background: #FBEAEA; color: var(--crimson); }}
-.prompt {{ font-size: 15px; margin: 6px 0 12px; white-space: pre-wrap; }}
+.prompt {{ font-size: 15px; margin: 6px 0 12px; white-space: pre-wrap; line-height: 1.75; }}
 .fig-box {{
-  margin: 10px 0 14px; padding: 10px 12px; background: #fff;
-  border: 1px solid var(--line); border-radius: 6px; text-align: center;
+  margin: 10px 0 14px; padding: 12px; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px; text-align: center; overflow-x: auto;
 }}
-.fig-box figcaption {{ font-size: 12px; color: var(--muted); margin-top: 6px; }}
-.svg-wrap svg {{ max-width: 100%; height: auto; max-height: 280px; }}
+.fig-box figcaption {{ font-size: 12.5px; color: var(--muted); margin-top: 8px; }}
+.svg-wrap svg {{ max-width: 100%; height: auto; max-height: 540px; }}
 .opt-list {{ display: grid; gap: 6px; margin-bottom: 10px; }}
 .opt-list label {{
-  display: flex; gap: 8px; padding: 8px 10px; border: 1px solid var(--line);
-  border-radius: 6px; cursor: pointer; background: var(--ivory);
+  display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--line);
+  border-radius: 6px; cursor: pointer; background: var(--ivory); line-height: 1.6;
 }}
+.opt-list label:hover {{ border-color: var(--navy); background: var(--tint); }}
 input[type="text"], textarea {{
   width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
   font-size: 14px; font-family: inherit;
 }}
 .btn {{
-  background: var(--navy); color: #fff; border: none; padding: 8px 14px;
-  border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+  background: var(--navy); color: #fff; border: none; padding: 8px 15px;
+  border-radius: 6px; cursor: pointer; font-size: 13.5px; font-weight: 600;
 }}
+.btn:hover {{ opacity: 0.92; }}
 .btn.secondary {{ background: var(--ivory); color: var(--navy); border: 1px solid var(--navy); }}
 .btn-row {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }}
 .rubric {{
-  margin-top: 12px; padding: 12px 14px; background: var(--tint);
-  border-left: 3px solid var(--navy); border-radius: 4px; font-size: 13.5px; display: none;
+  margin-top: 12px; padding: 14px 16px; background: var(--tint);
+  border-left: 4px solid var(--navy); border-radius: 6px; font-size: 14px; display: none; line-height: 1.75;
 }}
 .rubric.show {{ display: block; }}
+.rubric .rub-line {{ margin: 5px 0; }}
+.rubric .rub-ans {{ font-weight: 700; color: var(--navy); margin-bottom: 8px; }}
+.rubric .rub-src {{ font-size: 12.5px; color: var(--muted); margin-top: 8px; }}
 .result-ok {{ color: #166534; font-weight: 700; }}
 .result-err {{ color: var(--crimson); font-weight: 700; }}
 .flashcard {{
   min-height: 220px; display: flex; flex-direction: column; justify-content: center;
   text-align: center; cursor: pointer; padding: 28px; border: 2px solid var(--navy);
-  background: var(--paper); border-radius: 10px;
+  background: var(--paper); border-radius: 10px; width: 100%;
 }}
-.flashcard .front {{ font-size: 18px; font-weight: 700; color: var(--navy); white-space: pre-wrap; }}
+.flashcard .front {{ font-size: 17px; font-weight: 700; color: var(--navy); white-space: pre-wrap; line-height: 1.7; }}
 .flashcard .back {{
   margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line);
-  font-size: 15px; color: var(--ink); white-space: pre-wrap; display: none; text-align: left;
+  font-size: 15px; color: var(--ink); white-space: pre-wrap; display: none; text-align: left; line-height: 1.75;
 }}
 .flashcard.flipped .back {{ display: block; }}
 .fsrs-bar {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }}
@@ -530,25 +695,28 @@ input[type="text"], textarea {{
 .r-hard {{ background: #FEF3C7; color: #92400E; }}
 .r-good {{ background: #DCFCE7; color: #166534; }}
 .r-easy {{ background: #DBEAFE; color: #1E40AF; }}
-.timer {{ font-variant-numeric: tabular-nums; font-weight: 700; background: rgba(255,255,255,0.16); padding: 3px 10px; border-radius: 4px; }}
-[hidden] {{display:none!important}}
-.tabs {{flex-wrap:wrap;gap:6px;padding:10px 14px}}
-.tab-btn {{padding:7px 12px}}
-.card, .flashcard {{overflow-wrap:anywhere}}
-math {{overflow-x:auto;padding:8px 0;font-size:1.18em}}
-.rubric, .back {{white-space:pre-wrap}}
-#exam-bar {{position:sticky;top:57px;z-index:2;background:var(--navy);color:white;padding:10px 14px}}
-#storage {{font-size:13px}}
-@media(max-width:600px) {{
-  .tabs {{position:static}}
-  #exam-bar {{top:0}}
-  .q-head {{flex-wrap:wrap}}
-  .fsrs-bar {{grid-template-columns:repeat(2,1fr)}}
+.timer {{ font-variant-numeric: tabular-nums; font-weight: 700; background: rgba(255,255,255,0.18); padding: 3px 10px; border-radius: 4px; }}
+[hidden] {{ display: none !important; }}
+.card, .flashcard {{ overflow-wrap: anywhere; }}
+math {{ overflow-x: auto; padding: 8px 0; font-size: 1.18em; }}
+#exam-bar {{
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;
+  background: var(--navy); color: white; padding: 12px 16px; border-radius: 8px; margin-bottom: 14px;
+}}
+#storage {{ font-size: 12.5px; opacity: 0.92; }}
+@media(max-width:720px) {{
+  .guide-steps {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .tabs {{ position: static; }}
+  .fsrs-bar {{ grid-template-columns: repeat(2, 1fr); }}
+}}
+@media(max-width:480px) {{
+  .guide-steps {{ grid-template-columns: 1fr; }}
 }}
 </style>
 </head>
 <body>
-<p id="busy" role="status" hidden>另一页正在使用这份复习材料。关闭那一页后，这里会自动载入最新进度。</p>
+<noscript><p style="padding:20px;background:#FFF4E5;color:#7C2D12">请开启浏览器的 JavaScript 以使用互动刷题、模考计时与闪卡功能；下方讲义仍可静态阅读。</p></noscript>
+<p id="busy" role="status" hidden style="padding:18px 24px;background:#FEF3C7;color:#78350F;margin:0">另一页正在使用这份复习材料。关闭那一页后，这里会自动载入最新进度。</p>
 <div id="workbench" hidden>
 <header>
   <div class="eyebrow" id="hdr-course"></div>
@@ -556,21 +724,33 @@ math {{overflow-x:auto;padding:8px 0;font-size:1.18em}}
   <div class="meta"><span id="hdr-sub"></span><span id="storage" role="status"></span>
   <button class="btn secondary" id="reset">清除本机进度</button></div>
 </header>
-<nav class="tabs">
-  <button class="tab-btn" data-tab="lecture">课程讲义</button>
-  <button class="tab-btn" data-tab="drill">专项练习</button>
-  <button class="tab-btn" data-tab="exam">限时模考</button>
-  <button class="tab-btn" data-tab="cards">回忆卡片</button>
-  <button class="tab-btn" data-tab="errors">错题与导出</button>
+<nav class="tabs" aria-label="复习模块切换">
+  <button class="tab-btn" data-tab="lecture">① 课程讲义 <span class="cnt" id="cnt-lecture"></span></button>
+  <button class="tab-btn" data-tab="drill">② 专项练习 <span class="cnt" id="cnt-drill"></span></button>
+  <button class="tab-btn" data-tab="exam">③ 限时模考 <span class="cnt" id="cnt-exam"></span></button>
+  <button class="tab-btn" data-tab="cards">④ 回忆卡片 <span class="cnt" id="cnt-cards"></span></button>
+  <button class="tab-btn" data-tab="errors">⑤ 错题与导出 <span class="cnt" id="cnt-errors"></span></button>
 </nav>
 <main>
-  <section id="tab-lecture" class="panel">{lecture}</section>
+  <section class="guide-box" id="guide-banner">
+    <div class="guide-head">
+      <strong>复习指引 · 4 步用好这份离线工作台</strong>
+      <button class="btn secondary" id="toggle-guide" type="button" style="padding:4px 10px;font-size:12px">收起指引</button>
+    </div>
+    <div class="guide-steps" id="guide-steps">
+      <button type="button" class="g-step" data-jump="lecture"><b>① 先读课程讲义</b>按目录看概念、公式、例题和易错诊所，点例题可自测解法。</button>
+      <button type="button" class="g-step" data-jump="drill"><b>② 做专项练习</b>逐题输入或勾选答案，点击「核对答案」即时看解析并标错因。</button>
+      <button type="button" class="g-step" data-jump="exam"><b>③ 限时全真模考</b>点「开始模考」按考场计时作答，交卷后解锁全套评分细则。</button>
+      <button type="button" class="g-step" data-jump="errors"><b>④ 刷闪卡并同步</b>用回忆卡片自评，最后导出记录发回 Agent 安排下一轮复习。</button>
+    </div>
+  </section>
+  <section id="tab-lecture" class="panel">{lecture}<div class="step-next-bar"><button class="btn" type="button" data-jump="drill">讲义看完了？下一步：去专项练习 →</button></div></section>
   <section id="tab-drill" class="panel"></section>
   <section id="tab-exam" class="panel">
     <ol id="instructions" hidden></ol>
-    <div id="exam-bar"><span id="summary"></span>　<span class="timer" id="timer-box"></span>
-    <button class="btn secondary" id="start">开始模考</button>
-    <button class="btn secondary" id="finish">交卷并核对</button></div>
+    <div id="exam-bar"><div><span id="summary"></span>　<span class="timer" id="timer-box"></span></div>
+    <div><button class="btn secondary" id="start">开始模考</button>
+    <button class="btn secondary" id="finish">交卷并核对</button></div></div>
     <div id="paper"></div>
   </section>
   <section id="tab-cards" class="panel"></section>
@@ -634,28 +814,46 @@ def export_interactive_html(
     identity = dict(payload, questions=legacy)
     fingerprint = hashlib.sha256(_safe_json_for_script(identity).encode()).hexdigest()
     payload["pack_sha256"] = coursepack_digest(pack)
+    payload["topic_count"] = len(pack.topics)
     payload["instructions"] = [display_math(line) for line in pack.instructions]
-    # Keep raw keys and identifiers. Format only the text that the learner reads.
+    # Keep raw keys and identifiers. Format ALL learner-visible text (including drill/exam cards!) into rich HTML math.
     for card in payload["cards"]:
-        card["front"] = display_math(card["front"])
-        if "slot" not in card:
-            card["back"] = display_math(card["back"])
+        raw_front = card["front"]
+        raw_back = card["back"]
+        card["front"] = display_math(raw_front)
+        card["back"] = display_math(raw_back)
+        card["front_html"] = render_rich_html(raw_front)
+        card["back_html"] = render_rich_html(raw_back)
     authored = {item.id or f"{i}-{slot}": item for slot, items in
                 (("drill", pack.drills), ("exam", pack.exam)) for i, item in enumerate(items)}
     units = {u["id"]: u for u in rep["ledger"]["units"]}
     for question in payload["questions"]:
         key = question["id"]
         item = authored[key]
+        raw_prompt = question["prompt"]
+        raw_options = list(question["options"])
+        raw_steps = list(question["steps"])
+        raw_rubric = question["rubric_note"]
         if item.question_type != "code":
-            question["prompt"] = display_math(question["prompt"])
-            question["options"] = [display_math(o) for o in question["options"]]
-            question["steps"] = [display_math(step) for step in question["steps"]]
-            if question["rubric_note"]:
-                question["rubric_note"] = display_math(question["rubric_note"])
-            if item.verification is None or item.verification.verifier == "manual_rubric":
-                question["display_answer"] = display_math(item.answer)
+            question["prompt"] = display_math(raw_prompt)
+            question["prompt_html"] = render_rich_html(raw_prompt)
+            question["options"] = [display_math(o) for o in raw_options]
+            question["options_html"] = [render_rich_html(o) for o in raw_options]
+            question["steps"] = [display_math(step) for step in raw_steps]
+            question["steps_html"] = [render_rich_html(step) for step in raw_steps]
+            if raw_rubric:
+                question["rubric_note"] = display_math(raw_rubric)
+                question["rubric_note_html"] = render_rich_html(raw_rubric)
+            question["display_answer"] = display_math(item.answer)
+            question["display_answer_html"] = render_rich_html(item.answer)
+        else:
+            question["prompt_html"] = render_rich_html(raw_prompt)
+            question["options_html"] = [html.escape(o) for o in raw_options]
+            question["steps_html"] = [render_rich_html(step) for step in raw_steps]
+            question["display_answer_html"] = html.escape(item.answer)
         question["multi"] = item.question_type == "multi_choice"
-        question["trap"] = item.trap
+        question["trap"] = display_math(item.trap) if item.trap else None
+        question["trap_html"] = render_rich_html(item.trap) if item.trap else None
         question["sources"] = [
             f'{units[uid]["file"]} · {units[uid]["location"]} · {uid}'
             for uid in rep["course_map"]["items"][key]["units"]

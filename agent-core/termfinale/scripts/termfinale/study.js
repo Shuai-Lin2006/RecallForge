@@ -3,8 +3,10 @@ const el = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"})[c]);
 const exam = DATA.questions.filter(q => q.slot === "exam");
+const drills = DATA.questions.filter(q => q.slot === "drill");
+const defaultTab = () => (DATA.topic_count ? "lecture" : (DATA.questions[0] ? DATA.questions[0].slot : "lecture"));
 const fresh = () => ({
-  tab: DATA.questions[0].slot, deadline: null, done: false,
+  tab: defaultTab(), deadline: null, done: false,
   answers: DATA.questions.map(() => ""), causes: {}, ratings: []
 });
 let state = fresh();
@@ -38,8 +40,28 @@ el("reset").onclick = () => {
 };
 el("hdr-course").textContent = DATA.course + " · RecallForge";
 el("hdr-title").textContent = DATA.title;
-el("hdr-sub").textContent = DATA.subtitle || "离线自测";
+el("hdr-sub").textContent = DATA.subtitle || "单文件离线复习工作台";
 el("summary").textContent = exam.length + " 题 · " + DATA.points + " 分 · " + DATA.duration + " 分钟";
+if (el("cnt-lecture")) el("cnt-lecture").textContent = (DATA.topic_count || 0) + "节";
+if (el("cnt-drill")) el("cnt-drill").textContent = drills.length + "题";
+if (el("cnt-exam")) el("cnt-exam").textContent = exam.length + "题";
+if (el("cnt-cards")) el("cnt-cards").textContent = DATA.cards.length + "张";
+if (el("toggle-guide")) {
+  el("toggle-guide").onclick = () => {
+    const steps = el("guide-steps");
+    steps.hidden = !steps.hidden;
+    el("toggle-guide").textContent = steps.hidden ? "展开引导" : "收起指引";
+  };
+}
+function jumpTab(tab) {
+  if (running()) return;
+  state.tab = tab;
+  render();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+for (const btn of document.querySelectorAll("[data-jump]")) {
+  btn.onclick = () => jumpTab(btn.dataset.jump);
+}
 for (const line of DATA.instructions) {
   const item = document.createElement("li");
   item.textContent = line;
@@ -162,7 +184,16 @@ function checkQ(i, persist=true) {
 function questions(slot,root) {
   root.replaceChildren();
   if (slot === "exam" && !running() && !state.done) {
-    root.textContent = "开始后连续计时，交卷或时间结束后显示解析。刷新页面不会暂停计时。";
+    const cover = document.createElement("div");
+    cover.className = "exam-cover";
+    cover.innerHTML = `<h3>全真限时模拟卷（${exam.length} 题 · ${DATA.points} 分 · ${DATA.duration} 分钟）</h3>
+      <p>点击下方按钮后开始连续计时，交卷或时间结束后自动解锁全套参考答案、分步评分细则与错因标记。刷新页面不会暂停计时。</p>`;
+    const startBtn = document.createElement("button");
+    startBtn.className = "btn";
+    startBtn.textContent = "立即开始限时模考";
+    startBtn.onclick = () => el("start").click();
+    cover.append(startBtn);
+    root.append(cover);
     return;
   }
   DATA.questions.forEach((q,i) => {
@@ -171,10 +202,11 @@ function questions(slot,root) {
     card.className="card";
     const choice = q.options.length > 0;
     const locked = slot === "exam" && state.done;
+    const ptsTag = q.points ? (" · " + q.points + " 分") : "";
     card.innerHTML = `
-      <div class="q-head"><strong>第 ${q.number} 题 · ${q.points} 分</strong>
+      <div class="q-head"><strong>第 ${q.number} 题${ptsTag}</strong>
       <span class="badge">${esc(slot === "exam" ? q.section : q.topic)}</span></div>
-      <div class="prompt">${esc(q.prompt)}</div>${q.media_html}
+      <div class="prompt">${q.prompt_html || esc(q.prompt)}</div>${q.media_html}
       <div class="opt-list"></div>`;
     const list = card.querySelector(".opt-list");
     function update(value) {
@@ -195,13 +227,15 @@ function questions(slot,root) {
       input.checked=state.answers[i].split(",").includes(input.value);
       input.disabled=locked;
       input.onchange=() => update([...list.querySelectorAll("input:checked")].map(e=>e.value).join(","));
-      label.append(input,input.value+". "+o);
+      const txt = document.createElement("span");
+      txt.innerHTML = "<strong>" + input.value + ".</strong> " + ((q.options_html && q.options_html[j]) || esc(o));
+      label.append(input, txt);
       list.append(label);
     });
     else {
       const input=document.createElement("textarea");
       input.id="ans-"+i; input.rows=q.status === "manual" ? 5 : 2;
-      input.placeholder="写下你的答案"; input.value=state.answers[i]; input.disabled=locked;
+      input.placeholder="写下你的答案（填完后点下方「核对答案」）"; input.value=state.answers[i]; input.disabled=locked;
       input.oninput=()=>update(input.value);
       list.append(input);
     }
@@ -222,22 +256,44 @@ function questions(slot,root) {
     actions.append(btn,cause,result);
     const rub=document.createElement("div");
     rub.id="rub-"+i; rub.className="rubric";
-    rub.textContent=["参考答案　"+(q.display_answer ?? q.answer), ...q.steps, q.rubric_note,
-        ...q.required_points.map(p=>"采分词　"+p), q.trap && "易错点　"+q.trap,
-        ...q.sources.map(src=>"来源　"+src)].filter(Boolean).join("\n");
+    const ansHtml = q.display_answer_html || esc(q.display_answer ?? q.answer);
+    const stepsHtml = (q.steps_html && q.steps_html.length ? q.steps_html : q.steps.map(esc))
+      .map(s => `<div class="rub-line">${s}</div>`).join("");
+    const extraHtml = [
+      q.rubric_note_html ? `<div class="rub-line"><strong>阅卷补充：</strong>${q.rubric_note_html}</div>` : (q.rubric_note ? `<div class="rub-line"><strong>阅卷补充：</strong>${esc(q.rubric_note)}</div>` : ""),
+      q.required_points.length ? `<div class="rub-line"><strong>必备采分词：</strong>${esc(q.required_points.join("、"))}</div>` : "",
+      q.trap_html ? `<div class="rub-line"><strong>易错点：</strong>${q.trap_html}</div>` : (q.trap ? `<div class="rub-line"><strong>易错点：</strong>${esc(q.trap)}</div>` : ""),
+      q.sources.length ? `<div class="rub-src">来源：${esc(q.sources.join(" ｜ "))}</div>` : "",
+    ].filter(Boolean).join("");
+    rub.innerHTML = `<div class="rub-ans">参考答案：${ansHtml}</div>${stepsHtml}${extraHtml}`;
     card.append(actions,rub);
     if (locked) checkQ(i, false);
   });
-  if (!root.childElementCount) root.textContent="本课程暂无专项练习。";
+  if (!root.childElementCount) {
+    root.innerHTML = '<div class="card">本课程暂无专项练习，可直接进入「限时模考」或「回忆卡片」。</div>';
+  }
+  if (slot === "drill") {
+    const nav = document.createElement("div");
+    nav.className = "step-next-bar";
+    const nxt = document.createElement("button");
+    nxt.className = "btn";
+    nxt.textContent = "专项练完了？下一步：进入限时模考 →";
+    nxt.onclick = () => jumpTab("exam");
+    nav.append(nxt);
+    root.append(nav);
+  }
 }
 function renderCards() {
   const cards=DATA.cards.filter(c=>state.done || c.slot !== "exam");
   const root=el("tab-cards");
-  if (!cards.length) { root.textContent="暂无卡片，模拟题在交卷后解锁。"; return; }
+  if (!cards.length) {
+    root.innerHTML='<div class="card">暂无可刷卡片，模拟题卡片将在交卷后自动解锁。</div>';
+    return;
+  }
   const idx=state.ratings.length % cards.length, c=cards[idx];
-  root.innerHTML='<p>第 '+(idx+1)+' / '+cards.length+' 张 · 已自评 '+state.ratings.length+
-    ' 次</p><button class="flashcard" style="width:100%"><div class="front">'+esc(c.front)+'</div>'+
-    c.media_html+'<div class="back">'+esc(c.back)+'</div><small>点击翻面</small></button><div class="fsrs-bar"></div>';
+  root.innerHTML='<p style="color:var(--muted);font-size:13.5px">第 '+(idx+1)+' / '+cards.length+' 张 · 标签：<strong>'+esc(c.tag || c.topic)+'</strong> · 已自评 '+state.ratings.length+
+    ' 次</p><button class="flashcard" type="button"><div class="front">'+(c.front_html || esc(c.front))+'</div>'+
+    c.media_html+'<div class="back">'+(c.back_html || esc(c.back))+'</div><small style="margin-top:14px;color:var(--muted)">点击卡片翻面查看答案与解析</small></button><div class="fsrs-bar"></div>';
   const face=root.querySelector(".flashcard");
   face.onclick=()=>face.classList.toggle("flipped");
   ["Again · 忘了","Hard · 吃力","Good · 记得","Easy · 轻松"].forEach((name,i)=>{
@@ -253,6 +309,14 @@ function renderCards() {
     };
     root.querySelector(".fsrs-bar").append(btn);
   });
+  const nav = document.createElement("div");
+  nav.className = "step-next-bar";
+  const nxt = document.createElement("button");
+  nxt.className = "btn";
+  nxt.textContent = "刷完一轮？下一步：查看错题并导出记录 →";
+  nxt.onclick = () => jumpTab("errors");
+  nav.append(nxt);
+  root.append(nav);
 }
 function downloadText(name, data, type) {
   const a = document.createElement("a");
@@ -283,16 +347,23 @@ function renderErrors() {
     wrong.push({id:q.id,topic:q.topic,prompt:q.prompt,expected:q.answer,submitted,cause});
     const item=document.createElement("div");
     item.className="card";
-    item.innerHTML=esc(labels[cause])+" · "+esc(q.prompt)+q.media_html;
+    item.innerHTML='<div class="q-head"><span class="badge crimson">'+esc(labels[cause])+'</span><span class="badge">'+esc(q.topic)+'</span></div><div class="prompt">'+(q.prompt_html || esc(q.prompt))+'</div>'+q.media_html;
     const detail = document.createElement("div");
-    detail.className = "prompt";
-    detail.textContent = [...q.options.map((option, n) => String.fromCharCode(65+n)+". "+option),
-      "作答　"+submitted, "参考答案　"+(q.display_answer ?? q.answer), ...q.steps, q.rubric_note,
-      q.trap && "易错点　"+q.trap, ...q.sources.map(src=>"来源　"+src)].filter(Boolean).join("\n");
+    detail.className = "rubric show";
+    const optsHtml = (q.options_html && q.options_html.length ? q.options_html : q.options.map(esc))
+      .map((o, n) => `<div class="rub-line"><strong>${String.fromCharCode(65+n)}.</strong> ${o}</div>`).join("");
+    const stepsHtml = (q.steps_html && q.steps_html.length ? q.steps_html : q.steps.map(esc))
+      .map(s => `<div class="rub-line">${s}</div>`).join("");
+    detail.innerHTML = `${optsHtml}<div class="rub-line"><strong>你的作答：</strong>${esc(submitted || "（未填）")}</div>`
+      + `<div class="rub-ans">参考答案：${q.display_answer_html || esc(q.display_answer ?? q.answer)}</div>`
+      + stepsHtml
+      + (q.trap_html ? `<div class="rub-line"><strong>易错点：</strong>${q.trap_html}</div>` : "")
+      + (q.sources.length ? `<div class="rub-src">来源：${esc(q.sources.join(" ｜ "))}</div>` : "");
     item.append(detail);
     root.append(item);
   });
-  if (!wrong.length) root.append("　暂无待复核记录。");
+  if (el("cnt-errors")) el("cnt-errors").textContent = wrong.length + "题";
+  if (!wrong.length) root.append(Object.assign(document.createElement("div"), {className: "card", textContent: "暂无待复核错题。做专项练习或模考后标记错因，这里会自动汇总。"}));
 }
 function render() {
   if (running()) state.tab="exam";
@@ -356,13 +427,19 @@ window.addEventListener("pageshow", event => {
 
 async function openSession() {
   let acquired = false;
+  let started = false;
+  let busyTimer = null;
+  const boot = () => {
+    if (busyTimer) { clearTimeout(busyTimer); busyTimer = null; }
+    if (!started) { started = true; startSession(); }
+  };
   try {
     if (navigator.locks) {
-      el("busy").hidden = false;
+      busyTimer = setTimeout(() => { if (!started && !closed) el("busy").hidden = false; }, 180);
       await navigator.locks.request(storageKey, () => {
         if (closed) return;
         acquired = true;
-        startSession();
+        boot();
         return new Promise(resolve => { release = resolve; });
       });
       return;
@@ -371,6 +448,6 @@ async function openSession() {
     if (acquired) throw error;
     // Some local file origins cannot acquire locks.
   }
-  startSession();
+  boot();
 }
 openSession();

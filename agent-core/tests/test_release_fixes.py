@@ -217,9 +217,51 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.3
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.4
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.0.3")
+        self.assertEqual(doc["revision"], "v1.0.4")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
+
+    def test_v104_offline_web_rich_math_no_garble_and_onboarding_guide(self):
+        from termfinale.interactive_export import export_interactive_html
+        from termfinale.math_format import render_rich_html
+
+        # 1. Rich HTML math: stacked fractions, sub/sup, cases, Chinese \text, XSS safe
+        h = render_rich_html(
+            r"已知 **重点** $u_C(t) = 6 + 6e^{-t/(15\text{ ms})} + \frac{1}{2x}$ 且 $\begin{cases} x, & x\ge 0 \\ -x, & x<0 \end{cases}$ <script>alert(1)</script>"
+        )
+        self.assertIn("<strong>重点</strong>", h)
+        self.assertIn("m-frac", h)
+        self.assertIn("<sup>", h)
+        self.assertIn("<sub>", h)
+        self.assertIn("m-cases", h)
+        self.assertNotIn("\\frac", h)
+        self.assertNotIn("\\text", h)
+        self.assertNotIn("<script>", h)
+
+        # 2. Exported study_app.html formats ALL cards (including drill/exam backs), questions & onboarding guide
+        req, draft, source = fixture(self.root)
+        pack = ensure_course_pack(draft)
+        pack.drills[0].prompt = r"计算 $\frac{1}{2} + \int_0^1 x^2 \, dx$ 并说明原因。"
+        pack.drills[0].steps = [r"先由幂法则得 $\frac{1}{3}$。", r"相加得 $\frac{5}{6}$。"]
+        pack.drills[0].trap = r"切勿把 $x_1^2$ 算成 $2x_1$。"
+        out_html = self.root / "study_v104.html"
+        rep = export_interactive_html(req, pack, source, out_html)
+        self.assertTrue(rep["ok"], rep.get("errors"))
+        raw = out_html.read_text(encoding="utf-8")
+        self.assertIn('id="guide-banner"', raw)
+        self.assertIn("① 课程讲义", raw)
+        self.assertIn("立即开始限时模考", raw)
+        data, _ = json.JSONDecoder().raw_decode(raw.split("const DATA = ", 1)[1])
+        self.assertEqual(data["topic_count"], len(pack.topics))
+        for card in data["cards"]:
+            self.assertIn("front_html", card)
+            self.assertIn("back_html", card)
+            self.assertNotIn("\\frac", card["back_html"])
+            self.assertNotIn("\\,", card["back_html"])
+        q0 = data["questions"][0]
+        self.assertIn("m-frac", q0["prompt_html"])
+        self.assertNotIn("\\,", q0["prompt_html"])
+        self.assertIn("<sub>", q0["trap_html"])
