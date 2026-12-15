@@ -2,9 +2,54 @@
 
 [English](../README.md) · [中文](../README.zh-CN.md) · [How to reproduce](../CONTRIBUTING.md)
 
-**2026-12-14 · RecallForge 1.0.0**. Read the three scopes separately. A CLI test, a host invoking the skill and a student learning more are different questions. No student records or private host transcripts are included.
+**2026-12-16 · RecallForge 1.0.9**. Read the scopes separately. A CLI test, a GitHub Actions smoke job, a native host invoking the skill and a student learning more are different questions. No student records or private host transcripts are included.
 
 ## 1. Current release · 正式版实测
+
+### 1.1 macOS local full suite
+
+- Environment: macOS 26.2 arm64, Python 3.12.16, Typst 0.15.1.
+- Command: `PYTHONPATH=termfinale/scripts:tests python -m unittest discover -s tests -p "test_*.py" -v`
+- Result: **167 tests in 48.679 seconds, OK, 0 failed, 0 skipped**.
+- Evidence: [actual test names and output](evidence/unittest-v1.0.9.txt).
+- Scope: the full local unittest suite, including PDF Typst tests and the real-course/formula/cache regressions. This is the 167-test figure.
+
+### 1.2 GitHub Actions CI
+
+- Run: [Course checks #49590912094](https://github.com/Shuai-Lin2006/RecallForge/actions/runs/49590912094), Ubuntu runner, after the v1.0.9 merge.
+- Test step: `python -m unittest -v test_release_fixes test_hardening.Candidate.test_local_skill_bridge`
+- Result: **10 tests, 9 passed, 1 skipped, 0 failed**. The skipped test is `test_long_course_survives_export` (`Typst required`); the Ubuntu runner does not install Typst.
+- Additional steps in the same job: `node --check study.js`; `tf check` and `tf web` for both `tangent` and `daoshu`; deterministic `build_candidate.py` comparison.
+- Scope: CI smoke coverage only. **It is not the 167-test local suite and does not validate PDF export.**
+
+### 1.3 Real high-math course (macOS local)
+
+- Source: `高数测试.pptx` + `gaoshu/pack.json` + `gaoshu/profile.json`.
+- Result: **17 / 3 / 2 / 4 pages** for lecture / exam / answers / cram; exam has 10 questions, 100 points, 90 minutes.
+- PDF QA: **11 checks per PDF, all true** for all four PDFs.
+- Evidence: [audit excerpt with page counts, checks, warnings and source hashes](evidence/v1.0.9-real-course.json).
+- The audit excerpt records the actual local warning set, including the two Chinese-text formula text fallbacks. It is intentionally an excerpt; the full ledger contains course content and local paths.
+- Local visual review covered formula-heavy lecture pages, answers, cram, a matrix case and an original-image fallback case. No raw PDF LaTeX, `$`, CID or replacement glyphs were found in the final real-course outputs.
+- HTML and Anki were generated. APKG ZIP/database/media structure was checked; **no native Anki client import is claimed**. Native browser clicking is not claimed for this release check.
+
+### 1.4 Release assets and install (local)
+
+- Release: v1.0.9, commit `7c3593230b4d904c6d316a602e47ad113207c423`.
+- Candidate `RecallForge-1.0.9.zip` SHA-256: `1768a5cd98178db0b6fe992e4493912f3339803f3fdf6e5fd8cbdd8877a9d97d`.
+- Clean extraction and `install.sh` succeeded; installed `tf doctor` reported version `1.0.9`, `core_ready: true`, `pdf_ready: true`, `typst: true`.
+- Installed copy exported the real course to 17 / 3 / 2 / 4 pages and the same 11 PDF QA checks passed.
+- Release asset hashes and `SHA256SUMS.txt` were checked against the GitHub release download.
+
+### 1.5 Known limits in this release
+
+- Automatic MathType OLE/geometry matching is not implemented; use explicit `asset_id` or `source_unit`. The source PPTX contains PNG images, not OLE MathType objects.
+- Nested matrices and some complex macros use explicit fallback/error paths.
+- Native Anki client import, real-browser clicking and live multi-host native invocation are not part of this automated release gate.
+- `lecture` PDF is intentionally recompiled when a Chinese-text formula fallback warning exists; other three PDFs can reuse Typst cache.
+
+## 2. Historical v1.0.0 release evidence
+
+The following records are preserved as history and do not describe the v1.0.9 test counts or native-client coverage.
 
 | Check | Observed result | Evidence |
 |---|---|---|
@@ -18,7 +63,7 @@ The released UI screenshots are direct captures of the sample HTML in Chromium. 
 
 本地回归测试覆盖来源错引、部分导入失败、长内容跨页、题目与标准答案、学习记录和安装升级。中文例卷有意保留单题短测警告。英文示例复算数字，不对学生全部推理作自动背书。偏好优先的测试确认入口指令已更新，不能保证每个模型每次都服从。
 
-## 2. Native hosts · 原生宿主复核
+## 3. Historical native hosts · 原生宿主复核
 
 Development source `60e4525f09cd1deb453ec703d59c3bb00fb17120` (TermFinale RC2 compat.5), macOS. One isolated installation, one synthetic derivative note, one profile, three commands per host. The task asked each agent to load the skill and save its own raw results. The 12 files matched the corresponding local command outputs byte for byte. [Recorded SHA-256 values](evidence/hosts-compat5.sha256.txt). Identical outputs are a consistency check on a shared core. This does not measure four independent teaching models.
 
@@ -35,7 +80,7 @@ These historical hashes cannot identify the v1 binary. The doctor version, teach
 
 上述证据来自发布前的一次相同输入验证。四个宿主均完成原生调用，有三份输出可按哈希核对。反重力最近一次尝试遇到额度不足。Claude Code 仅验证别名。公开仓库从干净快照开始，历史提交号用于标明来源，不在新仓库中伪造历史。原始桌面日志含个人路径，不公开。
 
-## 3. Teaching quality · 教学质量
+## 4. Teaching quality · 教学质量
 
 | Earlier test | Result | Limitation |
 |---|---|---|

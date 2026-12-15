@@ -1,0 +1,138 @@
+{
+  "release": "v1.0.9",
+  "captured_at": "2026-12-16",
+  "source": {
+    "presentation": "高数测试.pptx",
+    "pack": "gaoshu/pack.json",
+    "profile": "gaoshu/profile.json",
+    "presentation_sha256": "c2ad374590e4cc50a20f3846d23c2050e2b56f70804bfde663a139d243c040c4",
+    "pack_sha256": "f0d65c4055c2d90cfaacb3783312fc97bd498456da7efd7ff12fbedb5278ebed"
+  },
+  "source_audit_sha256": "5a3b7f18872cd3e52ca8c158a9fe5c5117c70512a9644d3c589cde3c12484d41",
+  "ok": true,
+  "exam_summary": {
+    "questions": 10,
+    "points": 100,
+    "minutes": 90
+  },
+  "pdfs": {
+    "lecture": {
+      "pages": 17,
+      "checks": {
+        "a4_geometry": true,
+        "fonts_embedded": true,
+        "open_license_fonts": true,
+        "cjk_font_glyphs": true,
+        "text_decoded": true,
+        "no_text_overflow": true,
+        "no_blank_pages": true,
+        "no_heading_orphans": true,
+        "no_orphan_solution_lead": true,
+        "no_line_collisions": true,
+        "no_formula_overflow": true
+      },
+      "all_checks": true
+    },
+    "exam": {
+      "pages": 3,
+      "checks": {
+        "a4_geometry": true,
+        "fonts_embedded": true,
+        "open_license_fonts": true,
+        "cjk_font_glyphs": true,
+        "text_decoded": true,
+        "no_text_overflow": true,
+        "no_blank_pages": true,
+        "no_heading_orphans": true,
+        "no_orphan_solution_lead": true,
+        "no_line_collisions": true,
+        "no_formula_overflow": true
+      },
+      "all_checks": true
+    },
+    "answers": {
+      "pages": 2,
+      "checks": {
+        "a4_geometry": true,
+        "fonts_embedded": true,
+        "open_license_fonts": true,
+        "cjk_font_glyphs": true,
+        "text_decoded": true,
+        "no_text_overflow": true,
+        "no_blank_pages": true,
+        "no_heading_orphans": true,
+        "no_orphan_solution_lead": true,
+        "no_line_collisions": true,
+        "no_formula_overflow": true
+      },
+      "all_checks": true
+    },
+    "cram": {
+      "pages": 4,
+      "checks": {
+        "a4_geometry": true,
+        "fonts_embedded": true,
+        "open_license_fonts": true,
+        "cjk_font_glyphs": true,
+        "text_decoded": true,
+        "no_text_overflow": true,
+        "no_blank_pages": true,
+        "no_heading_orphans": true,
+        "no_orphan_solution_lead": true,
+        "no_line_collisions": true,
+        "no_formula_overflow": true
+      },
+      "all_checks": true
+    }
+  },
+  "warnings_count": 46,
+  "warnings": [
+    "0-example-2 待人工评阅",
+    "1-example 待人工评阅",
+    "1-example-2 待人工评阅",
+    "1-example-3 待人工评阅",
+    "1-example-4 待人工评阅",
+    "1-example-5 待人工评阅",
+    "2-example 待人工评阅",
+    "2-example-2 待人工评阅",
+    "2-example-3 待人工评阅",
+    "3-example 待人工评阅",
+    "3-example-2 待人工评阅",
+    "3-example-3 待人工评阅",
+    "4-example 待人工评阅",
+    "4-example-2 待人工评阅",
+    "4-example-3 待人工评阅",
+    "5-example 待人工评阅",
+    "5-example-2 待人工评阅",
+    "6-example 待人工评阅",
+    "6-example-2 待人工评阅",
+    "E10 待人工评阅",
+    "E2 待人工评阅",
+    "E3 待人工评阅",
+    "E4 待人工评阅",
+    "E5 待人工评阅",
+    "E6 待人工评阅",
+    "E7 待人工评阅",
+    "E8 待人工评阅",
+    "E9 待人工评阅",
+    "P2 待人工评阅",
+    "P3 待人工评阅",
+    "P3 训练难度 2，建议 1",
+    "P4 训练难度 2，建议 1",
+    "P5 待人工评阅",
+    "P5 训练难度 2，建议 1",
+    "P6 待人工评阅",
+    "P6 训练难度 2，建议 1",
+    "P7 待人工评阅",
+    "P7 训练难度 2，建议 1",
+    "P8 待人工评阅",
+    "七、7天复习计划与考场检查 仅有讲解或考试题，缺少例题与练习",
+    "七、7天复习计划与考场检查 未纳入本卷",
+    "资料中存在同名不同值，请逐项核对",
+    "高数：按当前活动时长估算，完整一轮还差 1000 分钟",
+    "高数：未自动采用「先要一份详细讲义」",
+    "高数：未自动采用「范围是《高数测试.pptx》全部内容（第2.2节求导法则二：高阶导数、隐函数、参数方程、相关变化率）」",
+    "部分公式改用纯文本，publication.json 已保留原文，请核对 rm-26、rm-354"
+  ],
+  "note": "Excerpt from the local v1.0.9 acceptance audit; the full audit is intentionally not committed because it contains course content and local paths."
+}

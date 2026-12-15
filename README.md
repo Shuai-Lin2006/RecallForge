@@ -247,7 +247,7 @@ Open `trial.html`. Try replacing `tangent` with `daoshu` for a second example. B
 
 ## Evidence, limitations and privacy
 
-- **v1.0.9 local checks** — 167 automated tests passed on macOS. The real high-math course produced 17 / 3 / 2 / 4-page PDFs with all 11 PDF QA checks, HTML and Anki. [Performance and formula audit](agent-core/eval/PERFORMANCE_REPORT.md)
+- **v1.0.9 local checks** — 167 automated tests passed on macOS. The real high-math course produced 17 / 3 / 2 / 4-page PDFs with all 11 PDF QA checks, HTML and Anki. [Release evidence](docs/validation.md)
 - **v1.0.0 local checks** — 155 automated tests passed on macOS. Both tutorial packs produced four PDFs, a web page and an Anki archive. Chrome retained a response across reload and the core recomputed it. [Release evidence](docs/validation.md)
 - **What did direct chat do better?** In an early physics comparison, direct teaching won both presentation orders for depth and exercise coverage. A later two-stage workflow improved results on two selected subjects. These small model-judged comparisons do not establish student learning gains. [Historical evaluation](agent-core/eval/REPORT.md)
 - **Keep control of your files.** The core works locally. Your agent may send prompts, documents or tool outputs to its provider. Only use materials you have permission to process. Keep secrets out of course folders. Code execution for student submissions is disabled by default. [Security policy](SECURITY.md)
