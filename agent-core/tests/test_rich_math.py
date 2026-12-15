@@ -28,10 +28,18 @@ class RichMath(unittest.TestCase):
             "reg ^ 0x0F",
             "____",
             "价格 $5 至 $8",
-            "$x^$",
-            r"$\unknown{x}$",
         ):
             self.assertEqual(tokenize_rich_text(s), [("t", s)])
+            self.assertEqual(clean_math_for_plain_display(s), s)
+        # Invalid explicit math is lowered to readable text for rich output, never
+        # left as raw $...$ / LaTeX that would abort PDF export. Plain display
+        # remains conservative for these malformed fragments.
+        for s in ("$x^$", r"$\unknown{x}$"):
+            runs = tokenize_rich_text(s)
+            self.assertEqual([kind for kind, _ in runs], ["t"])
+            text = "".join(value for _, value in runs)
+            self.assertNotIn("$", text)
+            self.assertNotIn("\\", text)
             self.assertEqual(clean_math_for_plain_display(s), s)
         expr = r"M-\varepsilon < x_N \le x_n \le M"
         self.assertEqual(clean_math_for_plain_display(expr), expr)
@@ -47,6 +55,39 @@ class RichMath(unittest.TestCase):
         self.assertIn("overline", clean_math_for_plain_display(r"$\bar{x}$"))
         self.assertIn("⊆", clean_math_for_plain_display(r"$A\subseteq B$"))
         self.assertEqual(tokenize_rich_text(r"先 $a_1$ 再 $x^2$。")[-1], ("t", "。"))
+
+    def test_prime_products_long_formulas_and_operatorname(self):
+        # Prime products (u'v) must not be mistaken for prose apostrophes.
+        self.assertEqual(to_typst_math(r"u'v", allow_atom=True), "u'v")
+        self.assertIsNone(to_typst_math("x = 'abc'"))
+        self.assertIsNone(to_typst_math("don't", allow_atom=True))
+        cases = (
+            r"(u\pm v)'=u'\pm v',\qquad (uv)'=u'v+uv',"
+            r"\qquad \left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^{2}}\ (v\ne0)",
+            r"\frac{d^{2}y}{dx^{2}}=\frac{d}{dx}\left(\frac{dy}{dx}\right)="
+            r"\frac{\frac{d}{dt}\left(\frac{dy}{dx}\right)}{\frac{dx}{dt}}="
+            r"\frac{\psi''(t)\phi'(t)-\psi'(t)\phi''(t)}{[\phi'(t)]^{3}}",
+            r"\frac{dV}{dt}=8000\sqrt{3}\,h\cdot\frac{dh}{dt}",
+            r"\frac{dV}{dt}=28800",
+        )
+        for expr in cases:
+            typst = to_typst_math(expr, allow_atom=True, display_style=True)
+            self.assertIsNotNone(typst, expr)
+            self.assertNotIn("\\", typst)
+        self.assertEqual(
+            to_typst_math(r"\operatorname{sin} x", allow_atom=True), 'op("sin") x'
+        )
+        operator = to_typst_math(r"\operatorname*{argmax}_{x} f(x)", allow_atom=True)
+        self.assertIsNotNone(operator)
+        self.assertIn('op("argmax")', operator)
+
+    def test_cjk_math_text_falls_back_to_readable_text(self):
+        runs = tokenize_rich_text(r"$y'=y\times(\text{右边导数})$")
+        self.assertEqual([kind for kind, _ in runs], ["t"])
+        text = "".join(value for _, value in runs)
+        self.assertNotIn("$", text)
+        self.assertNotIn("\\", text)
+        self.assertIn("右边导数", text)
 
     @unittest.skipUnless(shutil.which("typst"), "Typst required")
     def test_inline_math_and_scoring(self):

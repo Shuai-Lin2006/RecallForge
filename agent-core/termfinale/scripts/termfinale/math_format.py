@@ -537,7 +537,7 @@ def _normalize_latex(s: str) -> str | None:
     )
 
     # Iteratively expand nested \frac{a}{b}, \sqrt[n]{x}, \mathbb{R}, \mathrm{d}, etc.
-    for _ in range(12):
+    for _ in range(256):
         if "\\" not in out:
             break
         changed = False
@@ -586,7 +586,24 @@ def _normalize_latex(s: str) -> str | None:
             tcmd = _LATEX_UNARY_CMDS[cmd]
             out = out[: m_cmd.start()] + f" {tcmd}({a1}) " + out[p1:]
             changed = True
-        elif cmd in ("mathrm", "text", "operatorname"):
+        elif cmd == "operatorname":
+            op_end = m_cmd.end()
+            while op_end < len(out) and out[op_end] in " \t":
+                op_end += 1
+            if out[op_end : op_end + 1] == "*":
+                op_end += 1
+            op_arg = _extract_brace_arg(out, op_end)
+            if op_arg is None or not re.fullmatch(
+                r"[A-Za-z]{1,12}", op_arg[0].strip()
+            ):
+                return None
+            out = (
+                out[: m_cmd.start()]
+                + f" zzop{op_arg[0].strip().lower()}zz "
+                + out[op_arg[1] :]
+            )
+            changed = True
+        elif cmd in ("mathrm", "text"):
             arg1 = _extract_brace_arg(out, m_cmd.end())
             if arg1 is None:
                 return None
@@ -616,13 +633,13 @@ def _normalize_latex(s: str) -> str | None:
 def _convert_nested_sub_sup_and_sets(s: str) -> str | None:
     """Convert `_{...}` / `^{...}` (including nested) to `_(...)` / `^(...)`, and `{...}` sets to `lr(brace.l ... brace.r)`."""
     out = s
-    for _ in range(10):
+    for _ in range(64):
         new_out = re.sub(r"([_^])\{([^{}]+)\}", r"\1(\2)", out)
         if new_out == out:
             break
         out = new_out
     # Remaining balanced `{...}` are mathematical set braces like `{x_n}` or `{1/(a_n - 1)}`
-    for _ in range(6):
+    for _ in range(32):
         if "{" not in out and "}" not in out:
             break
         new_out = re.sub(r"\{([^{}]+)\}", r"lr(brace.l \1 brace.r)", out)
@@ -665,7 +682,7 @@ def to_typst_math(
         return None
 
     # Permit primes on a function or variable, never unmatched prose quotes.
-    if re.search(r"(?<![A-Za-z)])'|'(?=[A-Za-z])", text):
+    if re.search(r"(?<![A-Za-z0-9)}\]'′])['′]|(?<=[A-Za-z]{2})['′](?=[A-Za-z])", text):
         return None
     norm = _normalize_latex(text)
     if norm is None:
@@ -695,8 +712,8 @@ def to_typst_math(
         buf.append(_UNICODE_MAP.get(ch, ch))
     out = "".join(buf)
 
-    # Convert differentials dx, dy, dt, du, dv, dz, dr when standalone words
-    out = re.sub(r"\bd([xyzuvtr])\b", r"dif \1", out)
+    # Convert differentials such as dx, dt, dh, dV, dA when standalone words.
+    out = re.sub(r"\bd([A-Za-z])\b", r"dif \1", out)
     # Remove spaces directly before _ or ^ attached to operators (e.g. "lim _(n->infinity)" -> "lim_(n->infinity)")
     out = re.sub(r"\s+([_^])", r"\1", out)
     # Collapse redundant spaces
@@ -767,6 +784,8 @@ def to_typst_math(
 
     def _check_ident(m: re.Match[str]) -> str:
         w = m.group(1)
+        if len(w) > 6 and w.startswith("zzop") and w.endswith("zz"):
+            return f'op("{w[4:-2]}")'
         if len(w) == 1 or w in _KNOWN_WORDS:
             return w
         if w.lower() in _EN_STOP:
@@ -821,6 +840,41 @@ def _currency_span(match: re.Match[str]) -> bool:
     )
 
 
+_SUP = str.maketrans("0123456789+-=()ni", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ")
+_SUB = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
+
+
+def latex_to_readable_text(expr: str) -> str:
+    """Last-resort lowering of any LaTeX span to clean Unicode text. Never leaves a backslash behind."""
+    s = expr.strip()
+    s = re.sub(r"\\(?:begin|end)\s*\{[^{}]*\}(?:\{[^{}]*\})?", " ", s)
+    s = s.replace("\\\\", "；").replace("&", " ")
+    s = re.sub(r"\\(?:left|right|bigl|bigr|Bigl|Bigr|big|Big|displaystyle|textstyle|limits|nolimits)\b\s*\.?", "", s)
+    for _ in range(128):
+        old = s
+        s = re.sub(r"\\(?:text|mbox|mathrm|mathbf|mathit|mathcal|mathscr|mathfrak|operatorname|boldsymbol|bm)\s*\{([^{}]*)\}", r"\1", s)
+        s = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"(\1)/(\2)", s)
+        s = re.sub(r"\\binom\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"C(\1,\2)", s)
+        s = re.sub(r"\\sqrt\s*\[([^\[\]]*)\]\s*\{([^{}]*)\}", r"\1次根号(\2)", s)
+        s = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"√(\1)", s)
+        s = re.sub(r"\\(?:overset|stackrel|underset)\s*\{[^{}]*\}\s*\{([^{}]*)\}", r"\1", s)
+        s = re.sub(r"\\x(?:long)?(?:right|left)arrow\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}", r"→[\1]", s)
+        s = re.sub(r"\\(?:bar|overline|hat|widehat|tilde|widetilde|vec|dot|ddot|underline|boxed)\s*\{([^{}]*)\}", r"\1", s)
+        s = re.sub(r"\\pmod\s*\{([^{}]*)\}", r" (mod \1)", s)
+        s = re.sub(r"\^\{([^{}]*)\}", lambda m: m[1].translate(_SUP) if re.fullmatch(r"[0-9+\-=()ni]+", m[1]) else f"^({m[1]})", s)
+        s = re.sub(r"_\{([^{}]*)\}", lambda m: m[1].translate(_SUB) if re.fullmatch(r"[0-9+\-=()]+", m[1]) else f"_({m[1]})", s)
+        if s == old:
+            break
+    s = s.replace("\\not\\in", "∉").replace("\\notin", "∉")
+    s = re.sub(r"\\[,;:! ]", " ", s)
+    s = re.sub(r"\\([{}%_&#|])", lambda m: "‖" if m[1] == "|" else m[1], s)
+    s = re.sub(r"\\[A-Za-z]+", lambda m: _HTML_LATEX_SIMPLE.get(m[0], m[0][1:] if len(m[0]) > 2 else ""), s)
+    s = s.replace("\\", "").replace("{", "").replace("}", "")
+    s = re.sub(r"\^([0-9])", lambda m: m[1].translate(_SUP), s)
+    s = re.sub(r"_([0-9])", lambda m: m[1].translate(_SUB), s)
+    return re.sub(r"[ \t]{2,}", " ", s).strip()
+
+
 def tokenize_rich_text(
     text: str, *, display_tall: bool = False
 ) -> list[tuple[Literal["t", "m", "d"], str]]:
@@ -842,8 +896,10 @@ def tokenize_rich_text(
         )
         if tmath is not None and not _currency_span(m):
             out.append(("d" if is_block else "m", tmath))
-        else:
+        elif _currency_span(m):
             out.append(("t", m.group(0)))
+        else:
+            out.append(("t", latex_to_readable_text(inner)))
         pos = end
     if pos < len(text):
         out.append(("t", text[pos:]))
@@ -1036,7 +1092,7 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
             .replace(r"\ ", " ")
             .replace(r"\!", "")
         )
-        for _ in range(12):
+        for _ in range(256):
             old = s
             s = re.sub(r"\\mathbb\s*\{([A-Za-z])\}", lambda m: _HTML_BB_MAP.get(m[1], m[1]), s)
             s = re.sub(r"\\(?:mathrm|text|operatorname|mathbf|mathcal)\s*\{([^{}]+)\}", r"\1", s)
@@ -1126,7 +1182,7 @@ def _math_latex_to_html(expr: str) -> str:
     )
 
     # Iteratively lower structured macros (fractions, roots, fonts, scripts) from innermost outward
-    for _ in range(12):
+    for _ in range(256):
         old = s
         s = re.sub(r"\\mathbb\s*\{([A-Za-z])\}", lambda m: _HTML_BB_MAP.get(m[1], m[1]), s)
         s = re.sub(r"\\mathbf\s*\{([^{}]+)\}", r"<b>\1</b>", s)
