@@ -102,7 +102,8 @@ Actual host token accounting was not instrumented and is not claimed.
 - `MathFormulaBlock.asset_id` is now an optional original-image fallback. If conversion fails
   and the asset is valid, the PDF renders the original image instead of dropping the formula.
 - `tf check` now reports a preflight warning for every formula block that cannot be converted
-  (or that will use the image fallback). Export still performs the full inherited PDF QA.
+  (or that will use the image fallback); `publish` raises a precise error before Typst if an
+  unconvertible formula has neither an image fallback nor a valid asset. Export still performs the full inherited PDF QA.
 - The actual course still produces 17/3/2/4 pages; all four PDFs pass the existing 11 checks.
 - PDF text has no residual `\`, `$`, `(cid:` or replacement glyphs.
 - Formula text fallback still occurs only for the two Chinese-text formulas in this fixture

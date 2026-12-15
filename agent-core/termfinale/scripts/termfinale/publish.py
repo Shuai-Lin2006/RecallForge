@@ -464,6 +464,11 @@ def publish(
         for chapter in publication.chapters:
             for section in chapter.sections:
                 for block in section.blocks:
+                    if block.kind == "formula" and not block.expr_id and not block.file:
+                        raise ValueError(
+                            f"{block.label} 公式块无法转换且没有原图资产；"
+                            f"请改写 LaTeX、补充 asset_id 或使用 tf check 预检：{block.display_text[:100]}"
+                        )
                     if block.kind == "formula" and block.file:
                         report["warnings"].append(
                             f"{block.label} 公式使用原图回退，请在 PDF 中核对图片与公式编号"
