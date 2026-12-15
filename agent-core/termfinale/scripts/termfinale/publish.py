@@ -28,6 +28,18 @@ OPEN_CJK_FONT_PAIRS = (
     ("Noto Sans SC", "Noto Serif SC"),
 )
 
+# Local OS CJK font fallbacks for immediate out-of-the-box personal study PDF export on macOS/Windows/Linux.
+SYSTEM_CJK_FONT_PAIRS = (
+    ("PingFang SC", "Songti SC"),
+    ("Hiragino Sans GB", "Songti SC"),
+    ("STHeiti", "STSong"),
+    ("Microsoft YaHei", "SimSun"),
+    ("DengXian", "SimSun"),
+    ("SimHei", "SimSun"),
+    ("WenQuanYi Micro Hei", "WenQuanYi Micro Hei"),
+    ("AR PL UKai CN", "AR PL UMing CN"),
+)
+
 
 def font_path_args() -> list[str]:
     """Return --font-path flags for plugin-local fonts/ and TERMFINALE_FONT_PATH."""
@@ -77,7 +89,8 @@ def crop_source(paths, unit, box, dest):
         image.save(dest)
 
 
-def fonts() -> tuple[str, str]:
+def font_selection() -> tuple[str, str, bool]:
+    """Select CJK (sans, serif, is_open_license), preferring SIL OFL 1.1 pairs before OS fallbacks."""
     available = set(
         subprocess.check_output(
             ["typst", "fonts", *font_path_args()],
@@ -87,12 +100,33 @@ def fonts() -> tuple[str, str]:
             timeout=10,
         ).splitlines()
     )
+    # Tier 1: Complete SIL OFL 1.1 open-license sans/serif pair
     for sans, serif in OPEN_CJK_FONT_PAIRS:
         if {sans, serif} <= available:
-            return sans, serif
+            return sans, serif, True
+    # Tier 1b: Single SIL OFL 1.1 open-license CJK font installed
+    for sans, serif in OPEN_CJK_FONT_PAIRS:
+        if sans in available:
+            return sans, sans, True
+        if serif in available:
+            return serif, serif, True
+    # Tier 2: Built-in OS CJK font pairs (personal local PDF export without manual font install)
+    for sans, serif in SYSTEM_CJK_FONT_PAIRS:
+        if {sans, serif} <= available:
+            return sans, serif, False
+    for sans, serif in SYSTEM_CJK_FONT_PAIRS:
+        if sans in available:
+            return sans, sans, False
+        if serif in available:
+            return serif, serif, False
     raise ValueError(
-        "需要安装许可证清晰的跨平台开源中文字体：思源黑体/思源宋体（Source Han Sans/Serif SC）或 Noto Sans/Serif CJK SC（SIL OFL 1.1）；也可使用 setup_skill.py --with-fonts 下载至插件私有目录，或先用 tf web 导出免字体的离线交互 HTML"
+        "未检测到可用中文字体。可运行 setup_skill.py --upgrade --with-fonts 自动下载 SIL OFL 开源字体（Noto SC），或先用 tf web 导出免字体离线交互 HTML"
     )
+
+
+def fonts() -> tuple[str, str]:
+    sans, serif, _ = font_selection()
+    return sans, serif
 
 
 def _collect_referenced_asset_ids(pack) -> set[str]:
@@ -168,7 +202,11 @@ def publish(
         work = Path(folder)
         for src in TEMPLATES.glob("*.typ"):
             shutil.copy(src, work)
-        sans, serif = fonts()
+        sans, serif, open_license_fonts = font_selection()
+        if not open_license_fonts:
+            report["warnings"].append(
+                f"当前使用本机系统字体（{sans} / {serif}），适合个人本地学习；如需公开发布可运行 setup_skill.py --upgrade --with-fonts 下载 SIL OFL 开源字体"
+            )
         tokens = work / "design-tokens.typ"
         if tokens.is_file():
             tokens.write_text(
@@ -370,7 +408,7 @@ def publish(
                         for block in section.blocks:
                             if block.kind == "formula" and block.expr_id in failed:
                                 raw = block.display_text
-                                rich_map["D:" + raw] = [["t", clean_math_for_plain_display(raw)]]
+                                rich_map["D:" + raw] = [["t", clean_math_for_plain_display(raw, formula=True)]]
                 for i in rows:
                     maths[i] = ""
                 if "lecture" not in solver_docs and not any(
@@ -386,7 +424,7 @@ def publish(
             stats[name] = inspect_pdf(
                 dest / (name + ".pdf"),
                 expect_math=doc_has_math,
-                strict_open_fonts=True,
+                strict_open_fonts=open_license_fonts,
             )
 
             sparse = stats[name].get("sparse_review")
@@ -424,6 +462,7 @@ def publish(
                     fonts=dict(
                         sans=sans,
                         serif=serif,
+                        open_license=open_license_fonts,
                         latin_serif="Libertinus Serif",
                         math="New Computer Modern Math",
                     ),

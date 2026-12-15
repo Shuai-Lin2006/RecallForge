@@ -1,6 +1,6 @@
-# RecallForge · 1.0.2
+# RecallForge · 1.0.3
 
-[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.2/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.2/docs/guide.md)
+[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.3/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.0.3/docs/guide.md)
 
 ## Start here · 从这里开始
 
@@ -18,7 +18,7 @@ sh install.sh "$HOME/Calculus"
 
 Open the course folder in your local agent. The stable skill name is `termfinale`. Copy your lecture files into the course folder and ask for one exercise. For desktop bridges, see [host setup](docs/compatibility.md).
 
-将讲义放进课程文件夹，用 Agent 打开该文件夹。输入「$termfinale 请根据我的讲义先出一道诊断题，等我答完再讲」。DSH、豆包与 WorkBuddy 等见[安装说明](docs/compatibility.md)。
+将讲义放进课程文件夹，用 Agent 打开该文件夹。输入「$termfinale 开始复习」即可让它先提问了解你的课程、基础和想要的效果提示词，再一步步出讲义和试卷。DSH、豆包与 WorkBuddy 等见[安装说明](docs/compatibility.md)。
 
 ## Try a sample · 试用样本
 

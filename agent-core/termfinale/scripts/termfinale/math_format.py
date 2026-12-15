@@ -272,7 +272,15 @@ _LATEX_SIMPLE_CMDS: dict[str, str] = {
     "bigr": "",
     "Bigl": "",
     "Bigr": "",
+    "big": "",
+    "Big": "",
     "middle": "",
+    "vert": "|",
+    "lvert": "|",
+    "rvert": "|",
+    "Vert": "||",
+    "lVert": "||",
+    "rVert": "||",
     "displaystyle": "",
     "textstyle": "",
     "limits": "",
@@ -515,8 +523,10 @@ def _normalize_latex(s: str) -> str | None:
     """Safely lower whitelisted LaTeX math commands into clean Typst math syntax."""
     out = s
     # Strip harmless sizing & spacing escapes first
-    out = re.sub(r"\\(?:left|right)\s*(?=[\(\)\[\]\|]|\\\{|\\\})", "", out)
+    out = re.sub(r"\\(?:left|right)\s*(?=[\(\)\[\]\|\.]|\\\{|\\\})", "", out)
+    out = re.sub(r"\\(?:left|right)\.", "", out)
     out = out.replace(r"\{", " brace.l ").replace(r"\}", " brace.r ")
+    out = out.replace(r"\|", " || ")
     out = (
         out.replace(r"\,", " ")
         .replace(r"\;", " ")
@@ -581,9 +591,9 @@ def _normalize_latex(s: str) -> str | None:
                 return None
             a1, p1 = arg1
             clean_a1 = a1.strip()
-            if not re.fullmatch(r"[A-Za-z0-9+\-*]+", clean_a1) or len(clean_a1) > 10:
+            if not re.fullmatch(r"[A-Za-z0-9+\-* ]+", clean_a1) or len(clean_a1) > 16:
                 return None
-            rep = "dif" if clean_a1 == "d" else clean_a1
+            rep = "dif" if clean_a1 == "d" else clean_a1.replace(" ", "")
             out = out[: m_cmd.start()] + f" {rep} " + out[p1:]
             changed = True
         elif cmd in _LATEX_SIMPLE_CMDS:
@@ -636,16 +646,21 @@ def to_typst_math(
     text = raw.strip()
     if not text or len(text) > 360 or any(mark in text for mark in ("//", "/*", "*/")):
         return None
-    # Strip outer $...$ if caller passed delimited string directly
-    if len(text) >= 4 and text.startswith("$$") and text.endswith("$$"):
+    # Strip outer math delimiters ($$...$$, $...$, \[...\], \(...\)) if caller passed delimited string directly
+    if len(text) >= 4 and (
+        (text.startswith("$$") and text.endswith("$$"))
+        or (text.startswith(r"\[") and text.endswith(r"\]"))
+        or (text.startswith(r"\(") and text.endswith(r"\)"))
+    ):
         text = text[2:-2].strip()
     elif len(text) >= 2 and text.startswith("$") and text.endswith("$"):
         text = text[1:-1].strip()
     if not text:
         return None
 
-    # Reject CJK, `#`, `"`, backticks, semicolons, or control chars immediately
-    if re.search(r"[\u3400-\u9fff#\"`;\x00-\x1f]", text):
+    # Reject CJK, `#`, `"`, backticks, or control chars immediately; allow `\;` to lower in _normalize_latex
+    # (bare unescaped `;` is still rejected right after normalization by _FORBIDDEN_POST_RE).
+    if re.search(r"[\u3400-\u9fff#\"`\x00-\x1f]", text):
         return None
 
     # Permit primes on a function or variable, never unmatched prose quotes.
@@ -912,9 +927,51 @@ _HTML_LATEX_SIMPLE = {
     r"\psi": "ψ",
     r"\omega": "ω",
     r"\Delta": "Δ",
+    r"\Gamma": "Γ",
+    r"\Theta": "Θ",
+    r"\Lambda": "Λ",
+    r"\Xi": "Ξ",
     r"\Sigma": "Σ",
     r"\Pi": "Π",
+    r"\Phi": "Φ",
+    r"\Psi": "Ψ",
     r"\Omega": "Ω",
+    r"\bigcap": "⋂",
+    r"\bigcup": "⋃",
+    r"\supset": "⊃",
+    r"\supseteq": "⊇",
+    r"\propto": "∝",
+    r"\perp": "⊥",
+    r"\parallel": "∥",
+    r"\angle": "∠",
+    r"\therefore": "∴",
+    r"\because": "∵",
+    r"\degree": "°",
+    r"\ell": "ℓ",
+    r"\circ": "∘",
+    r"\neg": "¬",
+    r"\land": "∧",
+    r"\lor": "∨",
+    r"\oplus": "⊕",
+    r"\sim": "∼",
+    r"\simeq": "≃",
+    r"\cong": "≅",
+    r"\ll": "≪",
+    r"\gg": "≫",
+    r"\prime": "′",
+    r"\mid": "|",
+    r"\vert": "|",
+    r"\lvert": "|",
+    r"\rvert": "|",
+    r"\Vert": "‖",
+    r"\lVert": "‖",
+    r"\rVert": "‖",
+    r"\longrightarrow": "→",
+    r"\longleftarrow": "←",
+    r"\Longrightarrow": "⇒",
+    r"\Longleftarrow": "⇐",
+    r"\Longleftrightarrow": "⇔",
+    r"\longmapsto": "↦",
     r"\mathbb{R}": "ℝ",
     r"\mathbb{N}": "ℕ",
     r"\mathbb{Z}": "ℤ",
@@ -925,12 +982,29 @@ _HTML_LATEX_SIMPLE = {
     r"\mathbf{R}": "R",
     r"\left": "",
     r"\right": "",
+    r"\bigl": "",
+    r"\bigr": "",
+    r"\Bigl": "",
+    r"\Bigr": "",
+    r"\big": "",
+    r"\Big": "",
+    r"\middle": "",
+    r"\displaystyle": "",
+    r"\textstyle": "",
+    r"\limits": "",
     r"\{": "{",
     r"\}": "}",
+    r"\|": "‖",
     r"\,": " ",
     r"\;": " ",
+    r"\:": " ",
+    r"\ ": " ",
+    r"\!": "",
     r"\quad": "  ",
+    r"\qquad": "    ",
 }
+
+_HTML_BB_MAP = {"R": "ℝ", "N": "ℕ", "Z": "ℤ", "Q": "ℚ", "C": "ℂ"}
 
 
 def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
@@ -940,8 +1014,32 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
         if to_typst_math(span, allow_atom=True) is None:
             return original
         s = span.strip()
+        # Strip outer delimiters when formula=True receives delimited expression
+        if len(s) >= 4 and (
+            (s.startswith("$$") and s.endswith("$$"))
+            or (s.startswith(r"\[") and s.endswith(r"\]"))
+            or (s.startswith(r"\(") and s.endswith(r"\)"))
+        ):
+            s = s[2:-2].strip()
+        elif len(s) >= 2 and s.startswith("$") and s.endswith("$"):
+            s = s[1:-1].strip()
+        # Lower non-letter LaTeX spacing & brace escapes first (re.sub \\[A-Za-z]+ misses these!)
+        s = re.sub(r"\\(?:left|right)\.", "", s)
+        s = (
+            s.replace(r"\{", "{")
+            .replace(r"\}", "}")
+            .replace(r"\|", "‖")
+            .replace(r"\,", " ")
+            .replace(r"\;", " ")
+            .replace(r"\:", " ")
+            .replace(r"\ ", " ")
+            .replace(r"\!", "")
+        )
         for _ in range(12):
             old = s
+            s = re.sub(r"\\mathbb\s*\{([A-Za-z])\}", lambda m: _HTML_BB_MAP.get(m[1], m[1]), s)
+            s = re.sub(r"\\(?:mathrm|text|operatorname|mathbf|mathcal)\s*\{([^{}]+)\}", r"\1", s)
+            s = re.sub(r"\\binom\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"C(\1, \2)", s)
             s = re.sub(r"([_^])\{([^{}]+)\}", r"\1(\2)", s)
             s = re.sub(
                 r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"((\1)/(\2))", s
@@ -951,8 +1049,13 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
                 break
         s = re.sub(r"\\sqrt\s*\[([0-9]+)\]\s*\{([^{}]+)\}", r"root(\1, \2)", s)
         s = re.sub(r"\\(?:bar|overline)\s*\{([^{}]+)\}", r"overline(\1)", s)
-        s = re.sub(r"\\(lim|sin|cos|tan|ln|log|exp|sup|inf)\b", r"\1", s)
+        s = re.sub(r"\\(?:hat|widehat)\s*\{([^{}]+)\}", r"hat(\1)", s)
+        s = re.sub(r"\\(?:tilde|widetilde)\s*\{([^{}]+)\}", r"tilde(\1)", s)
+        s = re.sub(r"\\vec\s*\{([^{}]+)\}", r"vec(\1)", s)
+        s = re.sub(r"\\underline\s*\{([^{}]+)\}", r"(\1)", s)
+        s = re.sub(r"\\(lim|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|lg|exp|sup|inf|max|min|det|rank|tr|gcd|lcm|arg|deg|dim)\b", r"\1", s)
         s = re.sub(r"\\[A-Za-z]+", lambda m: _HTML_LATEX_SIMPLE.get(m[0], m[0]), s)
+        s = re.sub(r" {3,}", "  ", s).strip()
         return original if "\\" in s else s
 
     def render(match: re.Match[str]) -> str:
@@ -960,6 +1063,14 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
             return match[0]
         return convert(next(s for s in match.groups() if s), match[0])
 
-    if formula and not _EXPLICIT_MATH_RE.search(text):
-        return convert(text, text)
+    if formula:
+        stripped = text.strip()
+        if (
+            (stripped.startswith("$$") and stripped.endswith("$$"))
+            or (stripped.startswith(r"\[") and stripped.endswith(r"\]"))
+            or (stripped.startswith(r"\(") and stripped.endswith(r"\)"))
+            or (stripped.startswith("$") and stripped.endswith("$"))
+            or not _EXPLICIT_MATH_RE.search(text)
+        ):
+            return convert(text, text)
     return _EXPLICIT_MATH_RE.sub(render, text)

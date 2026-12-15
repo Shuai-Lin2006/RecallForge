@@ -178,3 +178,48 @@ class ReleaseFixes(unittest.TestCase):
             for ending in endings:
                 self.assertIn(ending, web)
                 self.assertIn(ending, text)
+
+    def test_v103_onboarding_formulas_and_font_fallback(self):
+        from unittest.mock import patch
+        from termfinale.math_format import clean_math_for_plain_display, to_typst_math
+        from termfinale.publish import font_selection
+
+        root = Path(__file__).resolve().parents[1]
+        # 1. Codex openai.yaml proactively guides rather than jumping straight to one question
+        oy = (root / "termfinale/agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("先从最容易出错的一题开始", oy)
+        self.assertIn("先提问了解", oy)
+
+        # 2. Formula rendering: \[...\], \(...\), and \; work in BOTH PDF (Typst) and Web/Anki
+        t_bracket = to_typst_math(r"\[\int_0^1 x^2 \, dx = \frac{1}{3}\]", allow_atom=True, display_style=True)
+        self.assertIsNotNone(t_bracket)
+        self.assertIn("integral", t_bracket)
+        t_semi = to_typst_math(r"\int_0^1 f(x) \; \mathrm{d}x", allow_atom=True)
+        self.assertIsNotNone(t_semi)
+        t_eval = to_typst_math(r"\left. F(x) \right|_a^b", allow_atom=True)
+        self.assertIsNotNone(t_eval)
+
+        w_bracket = clean_math_for_plain_display(r"\[\int_0^1 x^2 \, \mathrm{d}x = \frac{1}{3}\]", formula=True)
+        self.assertNotIn("\\", w_bracket)
+        self.assertIn("∫", w_bracket)
+        w_inline = clean_math_for_plain_display(
+            r"已知 $x \in \mathbb{R},\; f(x) \quad \text{and} \quad \|v\| \ge 0$"
+        )
+        self.assertNotIn("\\", w_inline)
+        self.assertIn("ℝ", w_inline)
+        self.assertIn("‖v‖", w_inline)
+
+        # 3. Cross-platform CJK font fallback: open pair -> single open -> macOS/Windows system fallback
+        with patch("termfinale.publish.subprocess.check_output", return_value="PingFang SC\nSongti SC\n"):
+            self.assertEqual(font_selection(), ("PingFang SC", "Songti SC", False))
+        with patch("termfinale.publish.subprocess.check_output", return_value="Microsoft YaHei\nSimSun\n"):
+            self.assertEqual(font_selection(), ("Microsoft YaHei", "SimSun", False))
+        with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
+            self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
+
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.3
+        doc = execute(["doctor"])
+        self.assertTrue(doc["core_ready"])
+        self.assertEqual(doc["revision"], "v1.0.3")
+        self.assertIn("active_fonts", doc)
+        self.assertIn("font_source", doc)

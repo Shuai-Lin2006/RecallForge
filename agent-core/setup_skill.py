@@ -38,14 +38,20 @@ def _provision_open_fonts(font_dir: Path) -> None:
 
     font_dir.mkdir(parents=True, exist_ok=True)
     sources = {
-        "NotoSansSC-VF.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
-        "NotoSerifSC-VF.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+        "NotoSansSC-VF.ttf": (
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+            "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+        ),
+        "NotoSerifSC-VF.ttf": (
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+            "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+        ),
     }
     digests = {
         "NotoSansSC-VF.ttf": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
         "NotoSerifSC-VF.ttf": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
     }
-    for fname, url in sources.items():
+    for fname, urls in sources.items():
         dest = font_dir / fname
         if dest.is_file():
             if hashlib.sha256(dest.read_bytes()).hexdigest() != digests[fname]:
@@ -53,20 +59,26 @@ def _provision_open_fonts(font_dir: Path) -> None:
             continue
         print(f"正在下载开源字体 (SIL OFL 1.1): {fname} ...", file=sys.stderr)
         tmp = dest.with_suffix(".ttf.tmp")
-        try:
-            with urllib.request.urlopen(url, timeout=120) as resp:
-                data = resp.read(32 * 1024**2)
-            if hashlib.sha256(data).hexdigest() != digests[fname]:
-                raise ValueError(f"下载字体校验失败 {fname}")
-            tmp.write_bytes(data)
-            tmp.replace(dest)
-        except Exception:
-            if tmp.exists():
-                tmp.unlink()
-            raise
+        last_exc: Exception | None = None
+        for url in urls:
+            try:
+                with urllib.request.urlopen(url, timeout=90) as resp:
+                    data = resp.read(32 * 1024**2)
+                if hashlib.sha256(data).hexdigest() != digests[fname]:
+                    raise ValueError(f"下载字体校验失败 {fname}")
+                tmp.write_bytes(data)
+                tmp.replace(dest)
+                last_exc = None
+                break
+            except Exception as exc:
+                last_exc = exc
+                if tmp.exists():
+                    tmp.unlink()
+        if last_exc is not None:
+            raise last_exc
 
 
-def install(root, host, upgrade, quiet, with_layout=False, with_science=False, with_extras=False, with_fonts=False):
+def install(root, host, upgrade, quiet, with_layout=False, with_science=False, with_extras=False, with_fonts=False, with_all_soft_fonts=False):
     if sys.version_info < (3, 11):
         raise ValueError("需要 Python 3.11 或更高版本")
     if sys.version_info < (3, 12) and (with_science or with_extras):
@@ -136,14 +148,19 @@ def install(root, host, upgrade, quiet, with_layout=False, with_science=False, w
             run(uv, "pip", "install", "--python", py, *requirements)
         else:
             run(sys.executable, "-m", "venv", env)
-            run(py, "-m", "pip", "install", *requirements)
+            run(py, "-m", "pip", "install", "--prefer-binary", *requirements)
         if dest.exists() and (dest / "fonts").is_dir():
             fonts = dest / "fonts"
             if fonts.resolve() != fonts or any(f.resolve() != f or f.is_symlink() for f in fonts.rglob("*")):
                 raise ValueError("拒绝复制重定向字体目录或链接")
             shutil.copytree(dest / "fonts", stage / "fonts", dirs_exist_ok=True)
         if with_fonts:
-            _provision_open_fonts(stage / "fonts")
+            try:
+                _provision_open_fonts(stage / "fonts")
+            except OSError as exc:
+                if not with_all_soft_fonts:
+                    raise
+                print(f"提示：开源字体下载受限（{exc}），将先使用本机字体或 tf web，可稍后用 --upgrade --with-fonts 重试。", file=sys.stderr)
         (stage / "scripts/tf").chmod(0o755)
 
         def doctor(folder):
@@ -200,7 +217,10 @@ def install(root, host, upgrade, quiet, with_layout=False, with_science=False, w
     if not quiet:
         print(json.dumps(report, ensure_ascii=False))
     if not report["pdf_ready"]:
-        print("可先复习。导出 PDF 前请安装 Typst 与思源黑体、宋体。", file=sys.stderr)
+        if not report.get("typst"):
+            print("核心功能与离线网页(tf web)已就绪。如需导出 PDF，请再安装 Typst（macOS: brew install typst；Windows: winget install Typst.Typst）。", file=sys.stderr)
+        else:
+            print("核心功能与离线网页(tf web)已就绪。导出 PDF 需要可用中文字体，可追加 --upgrade --with-fonts 自动下载开源字体。", file=sys.stderr)
     print(
         f"已安装。请在宿主打开 {root} 并选择 termfinale 技能。", file=sys.stderr
     )
@@ -235,7 +255,8 @@ if __name__ == "__main__":
             with_layout=args.with_layout or args.with_all,
             with_science=args.with_science or args.with_all,
             with_extras=args.with_extras or args.with_all,
-            with_fonts=args.with_fonts,
+            with_fonts=args.with_fonts or args.with_all,
+            with_all_soft_fonts=args.with_all and not args.with_fonts,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"安装未完成：{exc}")

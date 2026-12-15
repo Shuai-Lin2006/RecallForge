@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/recallforge.svg" alt="RecallForge 课程复习工具" width="100%"></p>
 <h3 align="center">用自己的 AI Agent 读课件、查出处、练错题，明天接着复习。</h3>
 <p align="center">
-<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-1.0.2.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
+<a href="README.md">English</a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-1.0.3.zip"><b>下载安装包</b></a> · <a href="https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-examples.zip"><b>免安装体验</b></a> · <a href="#install">安装教程</a> · <a href="docs/validation.md">真实验证记录</a>
 </p>
 <p align="center">Codex · Antigravity · DSH NEXT · WorkBuddy · 豆包工作　｜　AGPL v3</p>
 
@@ -25,7 +25,7 @@
 
 ## 一分钟体验
 
-1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-examples.zip)，完整解压。
+1. 下载[中英文示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-examples.zip)，完整解压。
 2. 打开 `daoshu/study_app.html`。试用时无需安装 Python、登录或联网。
 3. 点「专项练习」，第一题输入 `-6`，再点「核对答案」。如果你填的是 9，回到「课程讲义」，找出你混淆的两个量。
 4. 点「限时模考」开始短测。交卷后才能查看模考解析。到「错题与导出」下载学习记录。
@@ -85,22 +85,60 @@
 <a id="install"></a>
 ## 安装到自己的课程目录
 
-**v1.0.2** · [临考、续学与异常处理示例](docs/guide.md#guided-review) · 加载技能后只说“开始”，没有已确认任务时应先询问复习需求。老用户用新版安装包对原课程目录沿用原参数并追加 `--upgrade`（PowerShell 用 `-Upgrade`），再开新会话。
+**v1.0.3** · [临考、续学与异常处理示例](docs/guide.md#guided-review) · 加载技能后只说“开始”，没有已确认任务时应先询问复习需求。老用户用新版安装包对原课程目录沿用原参数并追加 `--upgrade`（PowerShell 用 `-Upgrade`），再开新会话。
+
+**先选一条路**
+
+| 你的情况 | 从这里开始 | 需要什么 |
+|---|---|---|
+| 只想先看看 | 下载[示例包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-examples.zip)，解压后打开 `daoshu/study_app.html` | 不需要安装 |
+| 想让 Agent 帮我装 | 下载并解压[安装包](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-1.0.3.zip)，把**解压后的安装包目录**交给能执行本机命令的 Agent，使用第二步的「方式 A」提示词 | 桌面 Agent，能访问本机文件并执行本机命令 |
+| 想自己装 | 下载并解压安装包，在**解压后的安装包目录**执行第二步的「方式 B」命令 | uv 或 Python 3.12 |
+
+不需要另开 RecallForge 账号或 API key；Agent 的权限、费用和额度仍然适用。
+
+**三个目录，别搞反**
+
+| 目录 | 它是什么 | 要在 Agent 里打开吗？ |
+|---|---|---|
+| `RecallForge/`（解压后的安装包；ZIP 名是 `RecallForge-1.0.3.zip`） | 安装器和示例所在处；只在这里运行安装命令 | 不需要 |
+| `~/高数复习/`（课程文件夹） | 技能、你的课件、画像和导出的讲义/试卷都放在这里 | **打开这个** |
+| Agent 的工作区 | 宿主用来读写的本地文件夹；通常直接选择课程文件夹 | 选择/添加 `~/高数复习/`，不是安装包目录 |
+
+```text
+RecallForge/              ← 在这里运行安装命令
+        │  安装
+        ▼
+~/高数复习/               ← 在 Agent 里打开这个
+├─ .agents/skills/termfinale/   ← 安装好的技能
+├─ 我的讲义.pdf / 复习范围.txt
+└─ lecture.pdf / study_app.html ← 之后生成的文件
+```
+
+**Agent 工作区 = 在宿主里打开/添加 `~/高数复习/`，不是 `RecallForge/`。**
+
+`~/高数复习/` 是示例路径，可以换成任何你方便找到的空文件夹。macOS 双击 `Start.command` 时，它会在安装包旁边创建「我的复习」。Git 源码用户先进入 `agent-core/` 再安装；第一次使用不必走这条路。
 
 ### 第一步　准备电脑和文件
 
 - 使用能在本机读取文件、执行命令的桌面 Agent。只有普通聊天窗口时，可先体验已生成的资料。
 - 准备 [uv](https://docs.astral.sh/uv/getting-started/installation/) 或 Python 3.12，首次安装通常需要联网下载依赖。只做网页和 Anki 可暂时跳过 Typst。
-- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.2)下载 **RecallForge-1.0.2.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
-- 在解压后的 **RecallForge** 目录打开终端。课程文件夹另外建，以下用「高数复习」举例。不要把整个用户主目录作为安装目标。DSH 和 Claude 用户先看第三步的宿主选项。
+- 在[正式发布页](https://github.com/Shuai-Lin2006/RecallForge/releases/tag/v1.0.3)下载 **RecallForge-1.0.3.zip** 并完整解压。GitHub 自动生成的 Source code 是开发源码，进入其中的 `agent-core` 也能安装。
+- 如果使用方式 B，在解压后的 **RecallForge** 目录打开终端；方式 A 不需要终端。课程文件夹另外建，以下用「高数复习」举例。不要把整个用户主目录作为安装目标，用独立子文件夹即可。DSH 和 Claude 用户先看第三步的宿主选项。
 
-### 第二步　任选适合你的安装方法
+### 第二步　任选一种安装方式
 
-**不会用终端**，可以把解压后的安装目录交给支持本地执行的 Agent，发送下面这段话。访问文件或安装依赖时按需确认权限。
+**方式 A：让 Agent 帮你安装（不熟悉终端时推荐）**
 
-> 请读取这个安装包里的 README，帮我把 RecallForge 安装到用户主目录下的新文件夹“高数复习”。保留所有已有文件，不修改全局 Agent 配置。安装后执行 doctor，告诉我下一步该打开哪个目录。如果 PDF 环境不完整，先用网页。
+把**解压后的安装包目录**交给支持本机执行的 Agent；如果它需要路径，就给它完整路径。把下面的方括号替换成你希望创建课程文件夹的位置，然后发送：
 
-**macOS** 可打开 `Start.command`，它会在安装包旁创建「我的复习」。系统限制下载的启动器时，核对脚本后可使用下面的终端命令，保留系统安全设置。
+> 请读取这个安装包里的 README 和安装脚本，把 RecallForge 安装到新的课程文件夹 `[课程文件夹完整路径，例如 ~/高数复习]`。不要覆盖已有文件，不修改全局 Agent 配置。安装后运行 doctor，告诉我版本、pdf_ready，以及下一步该在 Agent 里打开哪个文件夹；如果 PDF 环境不完整，先用网页。如果我使用 DSH 或 Claude Code，请在安装命令里加上对应的宿主选项。
+
+Agent 读取安装包或安装依赖时可能请求权限，按需确认即可；不要给整个主目录或全局配置权限。方式 A 执行时，Agent 访问的是安装包目录；**安装完成后，打开的是课程文件夹**，不要继续在安装包目录里学习。DSH 用 `--host dsh`，Claude Code 用 `--host claude`；把这一句写进上面的要求即可。Windows 上把“安装脚本”理解为 `install.ps1`。
+
+**方式 B：自己运行终端**
+
+**macOS** 可双击 `Start.command`，它会在安装包旁创建「我的复习」。系统限制下载的启动器时，核对脚本后可使用下面的终端命令，保留系统安全设置。
 
 **macOS / Linux 终端**（Linux 实机覆盖有限）
 
@@ -116,28 +154,44 @@ sh install.sh "$HOME/高数复习"
 & "$HOME\高数复习\.agents\skills\termfinale\scripts\tf.cmd" doctor
 ```
 
-如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.0.2`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
+如果 PowerShell 限制脚本运行，已有 Python 3.12 时可用 `python setup_skill.py "$HOME\高数复习"`。自检应显示版本 `1.0.3`。看到 `pdf_ready: false` 仍可以导出网页。需要 PDF 时再准备 [Typst](https://github.com/typst/typst/releases) 和中文字体，详见[安装、升级与排错](docs/guide.md)。
 
 ### 第三步　在 Agent 里打开课程文件夹
 
-把一份讲义、课件或老师的复习范围放进刚创建的「高数复习」。接下来要打开的是**这个课程文件夹**。已有会话看不到技能时新建会话。
+把 1–3 份有权使用的讲义、课件或老师的复习范围（PDF、PPTX、DOCX 或 Markdown）放进刚创建的「高数复习」。接下来要打开的是**这个课程文件夹**，不是安装包目录。已有会话看不到技能时新建本地会话。
 
-| 平台 | 怎么用 | 最近的原生验证 |
+| 平台 | 在哪打开、怎么装、怎么叫它 | 最近的原生验证 |
 |---|---|---|
-| Codex | 默认安装。在课程目录输入 `$termfinale` 加需求。 | CLI 0.177.4 · 已导入资料并生成计划 |
-| Antigravity | 默认安装。在本地工作区选择 `/termfinale`。 | 早期有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
-| DSH NEXT | 安装命令末尾加 `--host dsh`，Windows 加 `-HostMode dsh`。在桌面端添加课程工作区，明确说“加载 termfinale”。 | 2.0.21-next · 已导入资料并生成计划 |
-| 腾讯 WorkBuddy | 在有权限的工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.2/RecallForge-local-skill.zip)。新任务里写明课程完整路径。 | 5.12.3 · 已导入资料并生成计划 |
-| 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出课程完整路径。 | 2.37.12 · 已导入资料并生成计划 |
-| Claude Code | 安装时加 `--host claude`，Windows 加 `-HostMode claude`。在课程目录检查 `/termfinale`。 | 已验项目别名安装，宿主内调用未验证 |
+| Codex | 把**课程文件夹**作为项目打开。默认安装；项目技能生效后，新会话输入 `$termfinale` 加需求。 | CLI 0.177.4 · 已导入资料并生成计划 |
+| Antigravity | 把**课程文件夹**作为本地工作区打开。默认安装；选择 `/termfinale`，找不到就新建会话。 | 早期有课程生成记录。最近一次 CLI 1.5.30 读到工作流后额度耗尽 |
+| DSH NEXT | 安装时加 `--host dsh`（Windows `-HostMode dsh`）；把**课程文件夹**添加为桌面工作区，新会话明确说“加载 termfinale”。 | 2.0.21-next · 已导入资料并生成计划 |
+| 腾讯 WorkBuddy | 在有权限的课程工作区安装核心，再到「专家·技能·连接器」导入[轻量入口 ZIP](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.0.3/RecallForge-local-skill.zip)。新任务里写明**课程文件夹**的完整路径，并说“加载 termfinale”。 | 5.12.3 · 已导入资料并生成计划 |
+| 豆包工作 | 安装核心后，按[本地技能步骤](docs/guide.md#desktop)添加入口。新建工作任务，选择「本地电脑」，给出**课程文件夹**的完整路径，并说“加载 termfinale”。 | 2.37.12 · 已导入资料并生成计划 |
+| Claude Code | 安装时加 `--host claude`（Windows `-HostMode claude`）；把**课程文件夹**作为项目打开，检查 `/termfinale`，新会话说“加载 termfinale”。 | 已验项目别名安装，宿主内调用未验证 |
+
+**所有平台都用同一段话确认安装。** 打开课程文件夹、新建本地会话后粘贴：
+
+> 请加载 termfinale 技能。先运行 doctor，告诉我版本和 pdf_ready；再查看当前课程文件夹里的资料，问清缺失的考试范围，然后给出第一版复习计划。如果找不到技能，请停在原地说清楚卡在哪一步，不要假装已经加载。
+
+能报出版本、读到资料并开始询问范围，才算第一次安装验证通过。`doctor` 成功和“技能已加载”只能确认本地命令与入口可用，不能证明每个宿主的原生调用都已验证通过；完整证据和限制见[验证记录](docs/validation.md)。
 
 生成计划前已完成加载技能、自检和导入一份资料。表内证据来自正式打包前的版本。未将豆包普通聊天、云电脑或仅安装成功计为实测通过。轻量入口需要已安装的本地核心，不要上传课程资料、虚拟环境或完整源码包。
 
+**装到这里就够了。** 接下来直接开始第一次复习。Typst 与中文字体、OCR、可选扩展、CLI/MCP 和排错是给需要的人的参考，放在[操作手册](docs/guide.md)。
+
 ## 可以直接复制的提示词
+
+开始前，把 1–3 份有权使用的资料放进**课程文件夹**（PDF、PPTX、DOCX、Markdown；也支持文本和常见图片）。打开课程文件夹，新建本地会话，再复制下面的提示词。
 
 **第一次使用**
 
 > $termfinale 三天后闭卷考高数，每晚 45 分钟。只根据我放进来的两份讲义确定范围。先问一道能暴露误解的题，等我答完再讲。解释时指出依据在哪一页。
+
+第一次会话的目标不是马上生成四册 PDF，而是让 Agent 先确认范围和水平、出一道诊断题，再根据你的回答解释。它应该指出所依据的页码或资料位置；如果只给泛泛建议，补一句“请先加载 termfinale，只使用这个课程文件夹里的资料”。你暂时说不清范围就直接说不知道，让它先问，不要为了开始而编一个范围。
+
+**答完第一题后**
+
+> 我选了 `[你的答案]`。请指出我错在哪一个概念，引用讲义对应页码；再给一道只改变一个条件的练习，先不要给答案。
 
 **同一门课，随时调整讲法**
 
@@ -159,6 +213,8 @@ sh install.sh "$HOME/高数复习"
 技能优先采用你最新指定的讲解风格、深度、语言、题量和输出形式。只问一个问题时可以直接对话。准确性、安全、来源核验和文件结构校验始终保留。最终执行也受宿主模型、上下文和权限影响。
 
 ## 从资料到完整复习包
+
+**第一次不必生成全套文件。** 先拿到一页有出处的讲解或一道已判分的练习，确认它读懂了你的课，再要模拟卷、PDF 和 Anki。
 
 > 按讲义引用页码，出一份 30 分钟模拟卷，至少一道题改变例题条件。答案单独成册。请核对课程包，指出哪些题需要人工评阅，导出离线网页。如果环境支持，再导出全套 PDF 和 Anki。
 
@@ -183,6 +239,8 @@ sh install.sh "$HOME/高数复习"
 离线网页包含参考答案，不适合监考。要独立测试时只发试卷 PDF。网页作答保存在浏览器中，换浏览器、移动文件或升级前请导出。本人明确给出的闪卡评级由 `tf sync` 导入，和正式判分分开。详见[如何回写学习记录](docs/guide.md#feedback)。
 
 ## 自己复现一次
+
+**可选：给想自己动手的人。** 普通复习可以跳过这一节，交给 Agent 即可。
 
 按上面的终端命令安装后，在解压目录执行。用新的输出文件名，避免覆盖原结果。
 

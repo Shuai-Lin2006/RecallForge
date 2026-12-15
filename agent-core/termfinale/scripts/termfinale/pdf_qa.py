@@ -37,7 +37,9 @@ OPEN_LICENSE_FONT_PREFIXES = (
     "STIXTwoMath",
 )
 
-_BAD_TEXT_RE = re.compile(r"\ufffd|\(cid:|\\(?:frac|begin|sqrt|alpha|beta|int)\b")
+_BAD_TEXT_RE = re.compile(
+    r"\ufffd|\(cid:|\\(?:frac|begin|sqrt|alpha|beta|int|quad|qquad|left|right|mathbb|mathrm)\b"
+)
 _AI_SLOP_PDF_RE = re.compile(
     r"作为(?:一名|一个)?(?:人工智能|AI|语言模型|学习助手|复习助手)"
     r"|让我们一起来(?:学习|探索|看看)"

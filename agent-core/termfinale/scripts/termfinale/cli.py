@@ -184,17 +184,26 @@ def execute(argv):
 
     a = p.parse_args(argv)
     if a.action == "doctor":
-        font_pair = None
+        active_fonts = None
+        open_fonts = None
+        font_source = None
         if shutil.which("typst"):
             try:
-                from .publish import fonts
+                from .publish import font_selection
 
-                font_pair = list(fonts())
+                sans, serif, is_open = font_selection()
+                active_fonts = [sans, serif]
+                if is_open:
+                    open_fonts = [sans, serif]
+                    font_source = "open_license"
+                else:
+                    font_source = "system_local"
             except (ValueError, OSError, subprocess.SubprocessError):
-                font_pair = None
+                active_fonts = None
         return dict(
             version=__version__,
-            revision="v1.0.2",
+            revision="v1.0.3",
+            core_ready=True,
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
                 "prerequisites",
@@ -246,14 +255,19 @@ def execute(argv):
             anki_genanki=find_spec("genanki") is not None,
             python=sys.version.split()[0],
             typst=bool(shutil.which("typst")),
-            open_fonts=font_pair,
-            pdf_ready=bool(font_pair),
+            open_fonts=open_fonts,
+            active_fonts=active_fonts,
+            font_source=font_source,
+            pdf_ready=bool(active_fonts),
             install_hints={
                 "typst": "brew install typst (macOS) / winget install Typst.Typst (Windows)"
                 if not shutil.which("typst")
                 else None,
-                "open_fonts": "python3 setup_skill.py --upgrade --with-fonts (自动下载 SIL OFL 1.1 Noto SC 到插件私有目录)"
-                if not font_pair
+                "open_fonts": "sh install.sh <课程目录> --upgrade --with-fonts (自动下载 SIL OFL 1.1 Noto SC 到插件私有目录)"
+                if not open_fonts
+                else None,
+                "science": "sh install.sh <课程目录> --upgrade --with-science (可选安装 SciPy / Z3 / BM25S)"
+                if not (find_spec("scipy") and find_spec("z3") and find_spec("bm25s"))
                 else None,
                 "fallback_without_pdf": "未装 Typst/字体时仍可直接运行 tf web 导出免字体单文件离线交互 HTML 工作台",
             },

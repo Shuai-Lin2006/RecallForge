@@ -50,7 +50,21 @@ class _Resources(PDFResourceManager):
             and font not in self.subsets
             and any(
                 family in str(spec.get("BaseFont"))
-                for family in ("SourceHan", "NotoSans", "NotoSerif")
+                for family in (
+                    "SourceHan",
+                    "NotoSans",
+                    "NotoSerif",
+                    "PingFang",
+                    "Songti",
+                    "Hiragino",
+                    "STHeiti",
+                    "STSong",
+                    "YaHei",
+                    "SimSun",
+                    "SimHei",
+                    "DengXian",
+                    "WenQuanYi",
+                )
             )
         ):
             self.subsets[font] = _subset(spec)

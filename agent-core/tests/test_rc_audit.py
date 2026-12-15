@@ -537,12 +537,12 @@ class RC1AuditTests(unittest.TestCase):
             encoding="utf-8", errors="replace",
         )
         doc = json.loads(up_res.stdout)
-        self.assertEqual(doc["version"], "1.0.2")
+        self.assertEqual(doc["version"], "1.0.3")
         self.assertEqual(len(doc["verifiers"]), 14)
         self.assertEqual(user_note.read_text(encoding="utf-8"), "keep me")
         self.assertTrue((ws / ".dsh/skills/termfinale/scripts/tf.cmd").is_file())
         # Also verify cli execute doctor matches
-        self.assertEqual(execute(["doctor"])["version"], "1.0.2")
+        self.assertEqual(execute(["doctor"])["version"], "1.0.3")
 
 
 if __name__ == "__main__":

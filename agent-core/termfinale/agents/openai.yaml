@@ -1,4 +1,4 @@
 interface:
   display_name: "RecallForge 期末复习"
-  short_description: "用课程原件梳理考点，讲清易错步骤，出题并核对答案"
-  default_prompt: "用 $termfinale 看一下我给的课程资料，先从最容易出错的一题开始。"
+  short_description: "先了解你的课程与目标，再一步步生成有来源的讲义、练习与模拟试卷"
+  default_prompt: "用 $termfinale 开始复习：请先提问了解我的课程、考试时间、当前基础和想要的效果，再一步步帮我做讲义和试卷。"
