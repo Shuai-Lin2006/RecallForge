@@ -2,6 +2,7 @@
 # One-line SHA-256 verified global installer for RecallForge (macOS / Linux)
 # Usage: curl -fsSL https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh | sh
 set -eu
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 REPO="Shuai-Lin2006/RecallForge"
 BASE_URL="https://github.com/${REPO}/releases/latest/download"
@@ -10,7 +11,7 @@ cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT INT TERM
 
 echo "正在获取 RecallForge 最新正式版校验清单..." >&2
-curl -fsSL "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
+curl -fsSL --connect-timeout 12 --max-time 60 --retry 2 --retry-delay 1 "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
 
 ZIP_LINE=$(grep -E 'RecallForge-[0-9]+\.[0-9]+\.[0-9]+\.zip$' "${TMP_DIR}/SHA256SUMS.txt" | head -n 1 || true)
 if [ -z "$ZIP_LINE" ]; then
@@ -21,7 +22,7 @@ EXPECTED_SHA=$(printf '%s\n' "$ZIP_LINE" | awk '{print $1}')
 ZIP_NAME=$(printf '%s\n' "$ZIP_LINE" | awk '{print $2}')
 
 echo "正在下载 ${ZIP_NAME}..." >&2
-curl -fsSL "${BASE_URL}/${ZIP_NAME}" -o "${TMP_DIR}/${ZIP_NAME}"
+curl -fsSL --connect-timeout 12 --max-time 120 --retry 2 --retry-delay 1 "${BASE_URL}/${ZIP_NAME}" -o "${TMP_DIR}/${ZIP_NAME}"
 
 if command -v shasum >/dev/null 2>&1; then
   ACTUAL_SHA=$(shasum -a 256 "${TMP_DIR}/${ZIP_NAME}" | awk '{print $1}')

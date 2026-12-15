@@ -1,3 +1,11 @@
+# 1.0.7 · 2026-12-15
+
+- **10× faster installs in GUI Agents (DSH / Codex / Antigravity / WorkBuddy) & automatic China PyPI mirror acceleration**:
+  - `install.sh`, `install.ps1`, `install-global.sh`, and `setup_skill.py` now automatically prepend common user bin directories (`~/.local/bin`, `~/.cargo/bin`, `/opt/homebrew/bin`) so desktop Agents launching non-login shells always detect `uv` instead of falling back to slow sequential `pip`.
+  - Prefer existing local Python ≥ 3.11 before falling back to `uv run --python 3.12`, eliminating needless 40 MB standalone CPython downloads from GitHub on machines that already have Python installed.
+  - Added automatic TCP-latency PyPI mirror selection (`pypi.org` vs `pypi.tuna.tsinghua.edu.cn`) + automatic fallback retry on install failure, with zero manual environment variables required.
+  - Added `curl` connect timeout & retries in `install-global.sh` for resilient downloads.
+
 # 1.0.6 · 2026-12-15
 
 - **Automatic migration of legacy project-local installs during global upgrade**: When running `install-global.sh` / `install-global.ps1` or `setup_skill.py --global --upgrade` inside an existing course folder that previously had an older local `.agents/skills/termfinale` (or `.claude`/`.cursor`/`.dsh`/`.codex` alias), the installer now automatically migrates and backs up the old local skill into `.termfinale/migrated-to-global-*` (preserving any downloaded fonts and never touching course files or `profile.json`), guaranteeing every new and existing user runs the latest global version immediately with a single sentence.

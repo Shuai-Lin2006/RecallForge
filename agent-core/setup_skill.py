@@ -5,12 +5,60 @@ import argparse
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
 from pathlib import Path
+
+
+def _find_uv() -> str | None:
+    """Locate uv even in GUI/non-login shells where ~/.local/bin or Homebrew is omitted from PATH."""
+    found = shutil.which("uv")
+    if found:
+        return found
+    home = Path.home()
+    candidates = [
+        home / ".local/bin/uv",
+        home / ".cargo/bin/uv",
+        Path("/opt/homebrew/bin/uv"),
+        Path("/usr/local/bin/uv"),
+    ]
+    if os.name == "nt":
+        candidates = [
+            home / ".local/bin/uv.exe",
+            home / ".cargo/bin/uv.exe",
+            Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/uv/uv.exe",
+        ] + candidates
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return None
+
+
+def _tcp_latency(host: str, port: int = 443, timeout: float = 0.45) -> float | None:
+    t0 = time.monotonic()
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return time.monotonic() - t0
+    except OSError:
+        return None
+
+
+def _choose_pypi_index() -> str | None:
+    """Automatically pick fast domestic mirror when pypi.org is slow/unreachable and no custom index is set."""
+    for var in ("UV_DEFAULT_INDEX", "UV_INDEX_URL", "PIP_INDEX_URL"):
+        if os.environ.get(var):
+            return None
+    pypi_ms = _tcp_latency("pypi.org")
+    if pypi_ms is not None and pypi_ms < 0.18:
+        return None
+    tuna_ms = _tcp_latency("pypi.tuna.tsinghua.edu.cn")
+    if tuna_ms is not None and (pypi_ms is None or tuna_ms < pypi_ms):
+        return "https://pypi.tuna.tsinghua.edu.cn/simple"
+    return None
 
 
 def _safe_rename(src: Path, dst: Path) -> None:
@@ -228,10 +276,18 @@ def install(
         )
         env = stage / ".venv"
         py = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-        uv = shutil.which("uv")
+        uv = _find_uv()
+        auto_index = _choose_pypi_index()
 
         def run(*cmd):
             subprocess.run(cmd, check=True, stdout=sys.stderr)
+
+        def install_pkgs(index_url: str | None) -> None:
+            idx_args = ["--index-url", index_url] if index_url else []
+            if uv:
+                run(uv, "pip", "install", "--python", py, *idx_args, *requirements)
+            else:
+                run(py, "-m", "pip", "install", "--prefer-binary", *idx_args, *requirements)
 
         requirements = ["-r", stage / "requirements.txt"]
         if with_science:
@@ -242,10 +298,19 @@ def install(
             requirements.extend(["-r", stage / "requirements-layout.txt"])
         if uv:
             run(uv, "venv", "--python", sys.executable, env)
-            run(uv, "pip", "install", "--python", py, *requirements)
         else:
             run(sys.executable, "-m", "venv", env)
-            run(py, "-m", "pip", "install", "--prefer-binary", *requirements)
+        if auto_index:
+            print(f"已自动选择国内高速镜像加速依赖安装：{auto_index}", file=sys.stderr)
+        try:
+            install_pkgs(auto_index)
+        except subprocess.CalledProcessError:
+            fallback = None if auto_index else "https://pypi.tuna.tsinghua.edu.cn/simple"
+            print(
+                f"首次安装源受限，自动切换备用源重试（{fallback or '官方 PyPI'}）...",
+                file=sys.stderr,
+            )
+            install_pkgs(fallback)
         if dest.exists() and (dest / "fonts").is_dir():
             fonts = dest / "fonts"
             if fonts.resolve() != fonts or any(f.resolve() != f or f.is_symlink() for f in fonts.rglob("*")):
