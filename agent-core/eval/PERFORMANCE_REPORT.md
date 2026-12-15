@@ -140,8 +140,8 @@ Additional integration validation on the real course:
 2. Typst caching is per-document but only for stable documents. The lecture document with a
    formula-fallback warning is intentionally recompiled so warnings are never suppressed.
 3. Nested matrix environments and some complex formula macros remain unsupported; they use the
-   existing safe fallback. Anki/plain-display matrix formatting still needs a dedicated plain
-   renderer.
+   existing safe fallback. Matrix/aligned formulas are rendered in PDF and HTML and represented as
+   plain bracketed rows for Anki/plain-display; nested environments still need a safe renderer.
 4. The formula image fallback requires an explicit `asset_id` or `source_unit`; automatic
    MathType-object/image association from geometry is not implemented. Preflight is a warning,
    while publish blocks export when an unconvertible formula has no valid fallback.
