@@ -78,7 +78,18 @@ def _provision_open_fonts(font_dir: Path) -> None:
             raise last_exc
 
 
-def install(root, host, upgrade, quiet, with_layout=False, with_science=False, with_extras=False, with_fonts=False, with_all_soft_fonts=False):
+def install(
+    root,
+    host,
+    upgrade,
+    quiet,
+    with_layout=False,
+    with_science=False,
+    with_extras=False,
+    with_fonts=False,
+    with_all_soft_fonts=False,
+    global_install=False,
+):
     if sys.version_info < (3, 11):
         raise ValueError("需要 Python 3.11 或更高版本")
     if sys.version_info < (3, 12) and (with_science or with_extras):
@@ -107,17 +118,49 @@ def install(root, host, upgrade, quiet, with_layout=False, with_science=False, w
             not in (dest / "SKILL.md").read_text(encoding="utf-8")[:400].splitlines()
         ):
             raise ValueError("目标并非已知 RecallForge / TermFinale 安装")
+    host_targets: list[tuple[str, tuple[str, ...]]] = [
+        ("claude", (".claude", "skills")),
+        ("cursor", (".cursor", "skills")),
+        ("dsh", (".dsh", "skills")),
+    ]
+    if global_install:
+        host_targets.extend(
+            [
+                ("codex", (".codex", "skills")),
+                ("antigravity", (".gemini", "config", "skills")),
+                ("antigravity", (".gemini", "antigravity", "skills")),
+            ]
+        )
+    else:
+        host_targets.extend(
+            [
+                ("codex", (".codex", "skills")),
+                ("antigravity", (".gemini", "config", "skills")),
+            ]
+        )
     links = []
-    for kind in ("claude", "cursor", "dsh"):
-        if host not in (kind, "all"):
+    skipped_aliases: list[str] = []
+    for kind, rel_parts in host_targets:
+        if host != "all" and host != kind:
             continue
-        alias = inside("." + kind, "skills") / "termfinale"
+        if not global_install and host == "all" and kind in ("codex", "antigravity"):
+            continue
+        try:
+            alias = inside(*rel_parts) / "termfinale"
+        except ValueError as exc:
+            if global_install and host == "all":
+                skipped_aliases.append(f"{'/'.join(rel_parts)} ({exc})")
+                continue
+            raise
         if (
             alias.is_symlink()
             or (os.name == "nt" and alias.exists() and getattr(alias, "is_junction", lambda: False)())
         ) and alias.resolve() == dest:
             continue
         if alias.exists() or alias.is_symlink():
+            if global_install and host == "all":
+                skipped_aliases.append(str(alias))
+                continue
             raise ValueError(f"另有同名条目，保留原样 {alias}")
         links.append(alias)
     state = inside(".termfinale")
@@ -221,9 +264,18 @@ def install(root, host, upgrade, quiet, with_layout=False, with_science=False, w
             print("核心功能与离线网页(tf web)已就绪。如需导出 PDF，请再安装 Typst（macOS: brew install typst；Windows: winget install Typst.Typst）。", file=sys.stderr)
         else:
             print("核心功能与离线网页(tf web)已就绪。导出 PDF 需要可用中文字体，可追加 --upgrade --with-fonts 自动下载开源字体。", file=sys.stderr)
-    print(
-        f"已安装。请在宿主打开 {root} 并选择 termfinale 技能。", file=sys.stderr
-    )
+    if skipped_aliases:
+        print("已跳过非 RecallForge 已有目录：" + ", ".join(skipped_aliases), file=sys.stderr)
+    if global_install:
+        print(
+            f"已全局安装到 {root}（已自动链接 Codex / Claude Code / Cursor / DSH / Antigravity）。"
+            "现在可在任意课程目录打开 Agent，直接说「用 termfinale 帮我复习」或输入 $termfinale / /termfinale，无需切换目录或重复安装。",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            f"已安装。请在宿主打开 {root} 并选择 termfinale 技能。", file=sys.stderr
+        )
 
 
 if __name__ == "__main__":
@@ -234,9 +286,17 @@ if __name__ == "__main__":
             except Exception:
                 pass
     p = argparse.ArgumentParser()
-    p.add_argument("target", nargs="?", type=Path, default=Path("."))
+    p.add_argument("target", nargs="?", type=Path, default=None)
     p.add_argument(
-        "--host", choices=["agents", "claude", "cursor", "dsh", "all"], default="agents"
+        "--global",
+        dest="global_install",
+        action="store_true",
+        help="安装到用户主目录全局技能（一次安装，所有课程目录与主流 Agent 通用）",
+    )
+    p.add_argument(
+        "--host",
+        choices=["agents", "codex", "claude", "cursor", "dsh", "antigravity", "all"],
+        default=None,
     )
     p.add_argument("--with-layout", action="store_true")
     p.add_argument("--with-science", action="store_true")
@@ -246,10 +306,12 @@ if __name__ == "__main__":
     p.add_argument("--upgrade", action="store_true")
     p.add_argument("--no-doctor", action="store_true")
     args = p.parse_args()
+    target = args.target if args.target is not None else (Path.home() if args.global_install else Path("."))
+    host = args.host if args.host is not None else ("all" if args.global_install else "agents")
     try:
         install(
-            args.target,
-            args.host,
+            target,
+            host,
             args.upgrade,
             args.no_doctor,
             with_layout=args.with_layout or args.with_all,
@@ -257,6 +319,7 @@ if __name__ == "__main__":
             with_extras=args.with_extras or args.with_all,
             with_fonts=args.with_fonts or args.with_all,
             with_all_soft_fonts=args.with_all and not args.with_fonts,
+            global_install=args.global_install,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"安装未完成：{exc}")

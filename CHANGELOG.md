@@ -1,3 +1,11 @@
+# 1.0.5 · 2026-12-15
+
+- **One-line zero-friction global install (`--global` + `install-global.sh` / `install-global.ps1`)**:
+  - Added `--global` (`-Global` on Windows) to `setup_skill.py` / `install.sh` / `install.ps1`, installing once to `~/.agents/skills/termfinale` and automatically linking Codex (`~/.codex/skills`), Claude Code (`~/.claude/skills`), Cursor (`~/.cursor/skills`), DSH NEXT (`~/.dsh/skills`), and Antigravity (`~/.gemini/config/skills` & `~/.gemini/antigravity/skills`). No more per-course re-installs, folder switching, or manual `--host` flags.
+  - Added SHA-256 verified repo-root online installers (`install-global.sh` for macOS/Linux, `install-global.ps1` for Windows PowerShell) so learners can install in a single line or a single sentence to their Agent.
+  - Updated desktop bridge (`adapters/termfinale/SKILL.md`) to automatically fall back to global `~/.agents/skills/termfinale` when not installed in the current course folder.
+- **Always-customize guided intake before generating study materials**: Strengthened `SKILL.md` / `workflow.md` / desktop bridge instructions so whenever a learner starts revising or drops course files without specifying exam time, level/weaknesses, or preferred style/format, the agent asks one crisp 4-point intake round first before generating files.
+
 # 1.0.4 · 2026-12-15
 
 - **Overhauled offline web workbench (`study_app.html`) — zero garbled formulas & complete layout**:

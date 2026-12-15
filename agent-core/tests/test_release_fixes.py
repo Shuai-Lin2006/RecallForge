@@ -217,10 +217,10 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.4
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.0.5
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.0.4")
+        self.assertEqual(doc["revision"], "v1.0.5")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
 
@@ -265,3 +265,43 @@ class ReleaseFixes(unittest.TestCase):
         self.assertIn("m-frac", q0["prompt_html"])
         self.assertNotIn("\\,", q0["prompt_html"])
         self.assertIn("<sub>", q0["trap_html"])
+
+    def test_v105_global_install_all_hosts_and_intake_guard(self):
+        import importlib.util
+        from unittest.mock import patch
+
+        agent_core = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location("installer_v105", agent_core / "setup_skill.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        fake_home = self.root / "fake_home"
+        fake_home.mkdir()
+        with (
+            patch.object(module.subprocess, "run"),
+            patch.object(
+                module.subprocess,
+                "check_output",
+                return_value=b'{"version":"1.0.5","pdf_ready":true,"typst":true}',
+            ),
+        ):
+            module.install(fake_home, "all", True, True, global_install=True)
+
+        canon = (fake_home / ".agents/skills/termfinale").resolve()
+        self.assertTrue((canon / "SKILL.md").is_file())
+        for rel in (
+            ".codex/skills/termfinale",
+            ".claude/skills/termfinale",
+            ".cursor/skills/termfinale",
+            ".dsh/skills/termfinale",
+            ".gemini/config/skills/termfinale",
+            ".gemini/antigravity/skills/termfinale",
+        ):
+            alias = fake_home / rel
+            self.assertEqual(alias.resolve(), canon, f"missing global link: {rel}")
+
+        # Verify strengthened intake rule & global bridge fallback
+        skill_text = (agent_core / "termfinale/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("如果关键定制信息仍有缺失", skill_text)
+        bridge_text = (agent_core / "adapters/termfinale/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("~/.agents/skills/termfinale/SKILL.md", bridge_text)
