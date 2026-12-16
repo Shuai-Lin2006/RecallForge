@@ -93,7 +93,7 @@ class ReleaseFixes(unittest.TestCase):
             text = (root / path).read_text(encoding="utf-8")
             start = text.index("**先确认复习目标")
             guide = text[start:text.index("\n\n", text.index("按需引导，", start))]
-            for rule in ("已知不重复问", "直接继续", "格式不明先问", "等作答",
+            for rule in ("每轮只问一个问题", "首屏不列知识点表格", "第 1 步", "选成果", "已知不重复问", "直接继续", "格式不明先问", "等作答",
                          "赶考或多门课", "无记录", "不套用旧画像", "不能冒充原文",
                          "不覆盖原件", "生成中断", "人工复核", "导出个人记录"):
                 self.assertIn(rule, guide, path)
@@ -217,10 +217,10 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.1.1
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.1.2
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.1.1")
+        self.assertEqual(doc["revision"], "v1.1.2")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
 
