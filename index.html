@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RecallForge · 把课件变成能练的复习包</title>
+<meta name="description" content="从一份课堂笔记出发，翻讲义、练习、对答案，再来一场十分钟模考。直接打开真实样例，试过再安装。">
+<meta property="og:image" content="https://shuai-lin2006.github.io/RecallForge/share.jpg"><meta property="og:title" content="RecallForge · 把课件变成能练的复习包">
+<meta property="og:description" content="打开就能试的高数复习包，附四门课的图解和可下载的 PDF。">
+<meta name="theme-color" content="#1636cb">
+<style>
+*{box-sizing:border-box}body{font:17px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#101932}a,button{color:inherit;text-decoration:none;cursor:pointer}button{font:inherit;border:0;padding:0;background:none}a:hover{text-decoration:underline;text-underline-offset:5px}img{width:100%;display:block}p{margin:.8em 0 1.4em}.wrap{width:min(1200px,89%);margin:auto}nav,footer .wrap,.bar,.actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap}nav{min-height:78px;font-size:15px;font-weight:600}.brand{display:inline-flex;gap:9px;align-items:center;letter-spacing:-1px;font:bold 24px Arial;margin-right:auto}.brand:before{content:"";width:30px;height:30px;background:currentColor;clip-path:polygon(0 0,100% 0,79% 31%,32% 31%,32% 44%,72% 44%,53% 73%,32% 73%,32% 100%,0 100%)}nav .brand{color:#1636cb}
+.hero{color:white;background:#1636cb;overflow:hidden;position:relative}.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff36 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(95deg,transparent 24%,black)}
+.lead{display:grid;grid-template-columns:45% 55%;align-items:center;position:relative;padding:90px 0 102px}
+.tag{font:bold 14px/1.5 ui-monospace,monospace;letter-spacing:.1em;color:#1636cb;display:block;margin-bottom:18px}.hero .tag,.dark .tag{color:#caff65}
+h1,h2,h3{margin:0;line-height:1.16;letter-spacing:-.045em}h1{font-size:clamp(46px,5.15vw,74px);font-weight:850}em{color:#ccff64;font-style:normal}h2{font-size:clamp(33px,3.45vw,52px);margin-bottom:22px}h3{font-size:23px}.lead p{font-size:18px;max-width:24em;color:#ebefff;margin:26px 0 34px}.btn{display:inline-block;border-radius:8px;padding:13px 23px;background:#1536ce;color:white;font-weight:700;font-size:16px}.bright{background:#ccff64;color:#101932}.btn:hover{filter:brightness(.92);text-decoration:none}.actions{gap:20px;font-weight:600}
+.stack{position:relative;margin:0 0 0 8%;transform:rotate(-4deg)}.sheet{border-radius:10px;box-shadow:0 20px 45px #04145263;outline:1px solid #0b164a19}.phone{position:absolute;width:30%;right:-3%;bottom:-14%;border:6px solid #101932;border-radius:22px;transform:rotate(10deg);box-shadow:0 14px 30px #02124555}.stack:before{content:"";position:absolute;background:#adc2ff;inset:-13px 14px 10px -15px;z-index:-1;transform:rotate(-3deg);border-radius:10px}
+section{padding:88px 0}.split{display:grid;grid-template-columns:37% 57%;justify-content:space-between;align-items:center}.sub{color:#52617b;max-width:42em}.choices{display:flex;gap:8px;flex-wrap:wrap}.choices button{padding:7px 14px;border-radius:7px;border:1px solid #cdd5e5;font-size:15px;font-weight:600}.choices button[aria-pressed=true],.choices button:hover{color:white;background:#1536ce;border-color:#1536ce}
+#caption{min-height:5.2em;margin-bottom:8px}.link{color:#1636cb;font-weight:bold}.preview{background:#e6edff;padding:6%;border-radius:14px;position:relative;display:block;width:100%}.preview img{aspect-ratio:16/9;box-shadow:0 5px 15px #07153822}.preview span{position:absolute;right:10px;bottom:8px;padding:3px 10px;border-radius:6px;background:#0d1734;color:white;font-size:13px}
+.dark{background:#0e1834;color:white}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:36px}.paper img{aspect-ratio:1/1.414;object-fit:contain;background:white;margin-bottom:18px}.paper:hover img,.gallery a:hover img{transform:translateY(-5px)}.grid img{transition:transform .2s}.dark p{color:#c5d1ef}.paper b{font-size:19px}.bar{font-size:15px;margin-top:34px;color:#ccff64}.gallery{grid-template-columns:repeat(2,1fr);gap:42px 26px}.gallery a{display:block}.gallery img{aspect-ratio:2.6;object-fit:contain;border:1px solid #dfe4ed;margin-bottom:18px;border-radius:10px}.gallery p{margin:6px 0 0;color:#52617b;font-size:16px}.start{background:#edf2ff}.start .split{align-items:start}ol{margin:0;padding-left:1.6em}li{margin-bottom:24px;padding-left:6px}li::marker{font-weight:bold;color:#1636cb}code{display:block;font:16px/1.7 system-ui;background:white;padding:16px 19px;border-radius:8px;overflow-wrap:anywhere;margin:14px 0}footer{padding:38px 0;font-size:15px}dialog{width:96vw;padding:0;background:transparent;border:0;max-width:1600px}dialog::backdrop{background:#02091ce6}dialog img{max-height:86vh;object-fit:contain}dialog button{background:white;border-radius:6px;padding:6px 18px;margin:0 0 8px auto;display:block}
+@media(max-width:960px){.lead,.split{grid-template-columns:1fr;gap:40px}.lead{padding:54px 0 85px}.stack{width:85%;max-width:580px;margin:24px auto 0}.grid{grid-template-columns:repeat(2,1fr)}.lead p{max-width:32em}.phone{border-width:4px;border-radius:13px}.lead h1{font-size:clamp(41px,9vw,64px)}section{padding:58px 0}#caption{min-height:auto}nav{gap:15px}nav .opt{display:none}.preview{padding:3%}}
+@media(max-width:600px){body{font-size:16px}nav{min-height:64px;font-size:14px}.brand{font-size:20px}.brand:before{width:24px;height:24px}.wrap{width:89%}.gallery{grid-template-columns:1fr}.grid{gap:25px 14px}.lead p{font-size:16px}.btn{padding:12px 16px}.paper b{font-size:16px}.actions,.bar,footer .wrap{gap:14px}.preview img{aspect-ratio:9/16;max-width:350px;margin:auto}.preview{width:92%;margin:auto}.choices button{padding:6px 11px}footer .brand{width:100%}.tag{font-size:12px}nav a:last-child{display:none}}
+</style></head>
+<body><nav class="wrap"><a class="brand" href="./">RecallForge</a><a class="opt" href="#try">练习演示</a><a class="opt" href="#pdf">试卷与讲义</a><a href="guide.pdf">手册</a><a href="#start" class="link">安装</a><a href="https://github.com/Shuai-Lin2006/RecallForge">GitHub ↗</a></nav>
+<header class="hero"><div class="lead wrap"><div><span class="tag">RECALLFORGE　/　开源复习插件</span>
+<h1>把课件变成<br><em>能练的</em>复习包</h1>
+<p>把老师的课件和你的薄弱点告诉 AI。用讲义补上没听懂的地方，再合上答案，做一套能逐步对分的题。</p>
+<div class="actions"><a href="demo/study_app.html" class="btn bright">打开高数样例 ↗</a><a href="#start">用自己的课件 →</a></div></div>
+<a class="stack" href="#try" aria-label="看讲义和练习实拍"><img class="sheet" src="img/d02.webp" alt="导数与切线的离线讲义"><img class="phone" src="img/m06.webp" alt="手机上核对导数题的答案"></a></div></header>
+<main><section id="try" class="wrap split"><div><span class="tag">01　/　真实操作截图</span><h2>算出了 9，<br>为什么还丢分？</h2>
+<p class="sub">给定 f(x) = x²，求它在 x = −3 处的导数。先试着写下答案，再看每一步能得几分。</p>
+<div class="choices" id="steps"></div><p id="caption" aria-live="polite"></p>
+<a class="link" href="demo/study_app.html">自己试试，打开后选「专项练习」 ↗</a></div>
+<button class="preview" aria-label="放大当前截图"><picture><source media="(max-width:600px)" srcset="img/m06.webp"><img src="img/d06.webp" alt="核对练习答案"></picture><span>放大 ↗</span></button></section>
+<section class="dark" id="pdf"><div class="wrap"><span class="tag">02　/　拿去打印</span><h2>同一节课，分开装订。</h2><p>把试卷单独带去自习室，定时十分钟。做完再打开答案册，看看漏的是哪一步。</p>
+<div class="grid">
+<a class="paper" href="demo/lecture.pdf"><img loading="lazy" src="img/lecture.webp" alt="讲义第一页"><b>图解讲义 ↗</b></a>
+<a class="paper" href="demo/exam.pdf"><img loading="lazy" src="img/exam.webp" alt="试卷第一页"><b>模拟试卷 ↗</b></a>
+<a class="paper" href="demo/answers.pdf"><img loading="lazy" src="img/answers.webp" alt="答案第一页"><b>答案与评分点 ↗</b></a>
+<a class="paper" href="demo/cram.pdf"><img loading="lazy" src="img/cram.webp" alt="考前速记第一页"><b>考前速记 ↗</b></a></div>
+<div class="bar"><a href="demo/source.md">原始课堂笔记 ↗</a><a href="demo/pack.json">课例数据 ↗</a><a href="demo/study_app.html" download>下载离线网页 ↓</a><a href="demo/deck.apkg" download>下载 Anki 卡组 ↓</a></div></div></section>
+<section class="wrap"><span class="tag">03　/　四门课的图解</span><h2>有些题，画出来就好懂了。</h2><p class="sub">下面四份短讲义用自编例题和指定的绘图参数生成。点开任意一份，可以在讲义里放大原图。</p>
+<div class="grid gallery">
+<a href="demo/force.html"><img loading="lazy" src="img/force.webp" alt="三十度斜面上的力"><h3>工程力学　↗</h3><p>物块静止时，摩擦力为什么指向斜面上方？</p></a>
+<a href="demo/econ.html"><img loading="lazy" src="img/econ.webp" alt="供需曲线交点"><h3>微观经济学　↗</h3><p>从供需交点分别读出均衡价格和数量。</p></a>
+<a href="demo/prob.html"><img loading="lazy" src="img/prob.webp" alt="正态曲线阴影"><h3>概率统计　↗</h3><p>一个标准差以内的概率，对应哪一块面积？</p></a>
+<a href="demo/tree.html"><img loading="lazy" src="img/tree.webp" alt="二叉搜索树"><h3>数据结构　↗</h3><p>先左、再根、后右，试着写下遍历顺序。</p></a></div></section>
+<section class="start" id="start"><div class="wrap split"><div><span class="tag">04　/　安装与更新</span><h2>换成你自己的课。</h2><p class="sub">需要能读写本地文件、运行命令并加载技能的 AI 助手。只想先体验的话，网页样例免安装。</p><a href="guide.pdf" class="link">读使用手册，找更多提示词 ↗</a></div>
+<ol><li><strong>把这句话发给 AI 助手</strong><code id="install">帮我安装或更新 https://github.com/Shuai-Lin2006/RecallForge 这个复习插件</code><button class="btn" data-copy="install">复制安装指令</button></li>
+<li><strong>安装完成后，新开对话，上传课件</strong><p>可以直接说「用 RecallForge 带我复习」，也可以写得更具体。</p><code id="prompt">周五考高数，我会背公式，但遇到切线题就卡住。请用 RecallForge 根据这份课件，先带我做两道诊断题，等我答完再做图解讲义、十分钟小卷、单独的答案和离线网页。</code><button class="btn" data-copy="prompt">复制复习示例</button></li>
+<li><strong>拿老师的原题对照一下</strong><p>尤其留意扫描件里的上下标、图例和老师指定的解法。上传前请去掉姓名、学号和无权分享的内容。</p></li></ol></div></section></main>
+<footer><div class="wrap"><a class="brand" href="#">RecallForge</a><span>Shuai-Lin2006</span><a href="mailto:lanpublic021@gmail.com">lanpublic021@gmail.com</a><a class="link" href="https://github.com/Shuai-Lin2006/RecallForge">GitHub 仓库 ↗</a></div></footer>
+<dialog><button>关闭 ×</button><img alt="操作截图原图"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const steps=[['05','看题','从定义写差商，再化简、取极限。题目把 4 分拆成了四步。'],['06','填 9','9 是切点的高度。点「核对答案」后，对照解析看出题目问的是斜率。'],['07','改成 −6','这次结果对了。只写结果还不够，按评分点检查差商和极限有没有写全。'],['09','模拟考','换一组题，先独立作答。计时结束后，对照评分点自评。'],['12','翻卡片','遮住答案回想一遍，再翻面，根据记得有多牢选择复习间隔。'],['13','看错题','在错题页导出复习记录，下次把记录交给助手，专练没弄懂的步骤。']];
+function show(i){let [id,name,desc]=steps[i];$('.preview source').srcset='img/m'+id+'.webp';$('.preview img').src='img/d'+id+'.webp';$('.preview img').alt=name;$('#caption').textContent=desc;Array.from($('#steps').children).forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)))}
+steps.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s[1];b.onclick=()=>show(i);$('#steps').append(b)});show(1);
+$('.preview').onclick=()=>{$('dialog img').src=$('.preview img').currentSrc;$('dialog').showModal()};$('dialog').onclick=()=>$('dialog').close();
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let el=document.getElementById(b.dataset.copy),label=b.textContent;try{await navigator.clipboard.writeText(el.textContent);b.textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='已选中，请手动复制'}setTimeout(()=>b.textContent=label,2400)})
+</script></body></html>

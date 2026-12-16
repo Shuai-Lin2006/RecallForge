@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>高数 · 导数与切线 | RecallForge 离线复习工作台</title>
+<style>
+:root {
+  --navy: #183654; --crimson: #9A2323; --ink: #1F242A; --muted: #5A626A;
+  --ivory: #FAF9F6; --paper: #FFFFFF; --line: #D8DDE3; --tint: #EFF4F9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; max-width: 100%; overflow-wrap: anywhere;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  background: var(--ivory); color: var(--ink); line-height: 1.65;
+}
+header {
+  background: var(--navy); color: #fff; padding: 18px 24px;
+  border-bottom: 3px solid var(--crimson);
+}
+header .eyebrow { font-size: 12px; opacity: 0.8; letter-spacing: 0.06em; }
+header h1 { margin: 4px 0 2px; font-size: 22px; font-weight: 700; }
+header .meta { font-size: 13px; opacity: 0.9; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.tabs {
+  display: flex; gap: 6px; padding: 10px 18px; background: var(--paper);
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10;
+  flex-wrap: wrap; align-items: center;
+}
+.tab-btn {
+  border: 1px solid var(--line); background: var(--ivory); color: var(--ink);
+  padding: 7px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13.5px;
+  display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s;
+}
+.tab-btn:hover:not(:disabled) { border-color: var(--navy); background: var(--tint); }
+.tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.tab-btn .cnt {
+  font-size: 11px; padding: 1px 6px; border-radius: 99px;
+  background: rgba(24,54,84,0.1); color: var(--navy); font-weight: 700;
+}
+.tab-btn.active .cnt { background: rgba(255,255,255,0.22); color: #fff; }
+main { max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.guide-box {
+  background: #F4F8FC; border: 1px solid #C8D8EA; border-radius: 10px;
+  padding: 14px 18px; margin-bottom: 18px;
+}
+.guide-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.guide-head strong { font-size: 15px; color: var(--navy); }
+.guide-steps {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px;
+}
+.g-step {
+  background: #fff; border: 1px solid #D8E3EE; border-radius: 8px; padding: 10px 12px;
+  font-size: 13px; line-height: 1.5; cursor: pointer; text-align: left; color: var(--ink);
+}
+.g-step:hover { border-color: var(--navy); box-shadow: 0 1px 4px rgba(24,54,84,0.08); }
+.g-step b { display: block; color: var(--navy); margin-bottom: 3px; font-size: 13.5px; }
+.toc-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 16px;
+}
+.toc-title { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.toc-chip {
+  font-size: 13px; color: var(--navy); background: var(--tint); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; font-weight: 600;
+}
+.toc-chip:hover { background: var(--navy); color: #fff; }
+#tab-lecture { overflow-wrap: anywhere; line-height: 1.85; }
+#tab-lecture p { margin: 8px 0; white-space: pre-wrap; }
+.chap-eyebrow { display: inline-block; font-size: 12px; font-weight: 700; color: var(--crimson); letter-spacing: 0.04em; margin-bottom: 2px; }
+.lecture-topic h2 { margin: 2px 0 10px; font-size: 20px; color: var(--navy); border-bottom: 2px solid var(--tint); padding-bottom: 6px; }
+.lecture-topic h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--navy); }
+.topic-lead { font-size: 15px; color: #2D3748; }
+.anchor-chip { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.tag-lbl {
+  display: inline-block; font-size: 12px; font-weight: 700; color: var(--navy);
+  background: var(--tint); padding: 1px 7px; border-radius: 4px; margin-right: 7px;
+}
+.blk { border-radius: 8px; padding: 12px 16px; margin: 12px 0; border-left: 4px solid var(--navy); background: #FAFBFD; }
+.blk-concept { border-left-color: var(--navy); background: #F4F7FB; }
+.blk-formula { border-left-color: #2B4C7E; background: #F7F9FC; }
+.blk-pattern { border-left-color: #166534; background: #F3FAF5; }
+.blk-clinic { border-left-color: #B45309; background: #FFFBF2; }
+.blk-case { border-left-color: #475569; background: #F8FAFC; }
+.blk-example { border-left-color: var(--crimson); background: #FFFCFA; border: 1px solid #F0DFDB; border-left-width: 4px; }
+.blk-summary { border-left-color: #4A5568; background: #F7F7F5; }
+.step-list { margin: 6px 0 8px 20px; padding: 0; }
+.step-list li { margin: 5px 0; }
+.ans-highlight { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 6px; padding: 8px 12px; font-weight: 600; }
+.formula-scroll { overflow-x: auto; padding: 8px 4px; text-align: center; }
+.math-inline {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+  font-size: 1.04em; padding: 0 2px;
+}
+.math-display {
+  display: inline-block; padding: 6px 12px; margin: 4px 0;
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+  font-size: 1.15em; line-height: 1.6;
+}
+.m-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.15; }
+.m-num { padding: 0 4px 2px; border-bottom: 1.2px solid currentColor; text-align: center; }
+.m-den { padding: 2px 4px 0; text-align: center; }
+.m-nobar .m-num { border-bottom: none; }
+.m-rad { border-top: 1.2px solid currentColor; padding: 0 3px; }
+.m-bar { border-top: 1.2px solid currentColor; padding-top: 1px; }
+.m-ul { border-bottom: 1.2px solid currentColor; }
+.m-op, .m-rm { font-style: normal; font-family: inherit; }
+.m-cases { display: inline-flex; align-items: center; vertical-align: middle; }
+.m-brace { font-size: 2.1em; line-height: 1; margin-right: 4px; font-weight: 300; }
+.m-case-rows { display: inline-flex; flex-direction: column; text-align: left; gap: 3px; }
+.m-matrix { display: inline-flex; align-items: center; vertical-align: middle; gap: 3px; }
+.m-matrix-delim { font-size: 2.1em; line-height: 1; font-weight: 300; }
+.m-matrix-row { display: flex; gap: 10px; justify-content: center; }
+.m-matrix-cell { text-align: center; }
+.inline-code { background: #EEF2F6; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+#tab-lecture summary { cursor: pointer; color: var(--navy); font-weight: 700; }
+.solution-details, .callout-details, .source-details {
+  padding: 10px 14px; background: var(--tint); border-radius: 6px; margin: 10px 0;
+}
+.source-details { background: #F6F7F9; font-size: 13px; color: var(--muted); }
+.source-list { margin: 8px 0 0 18px; padding: 0; }
+.detail-body { margin-top: 8px; }
+#tab-lecture .scroll, #tab-lecture pre { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#tab-lecture pre { background: #F4F6F8; padding: 12px; border-radius: 6px; border: 1px solid var(--line); }
+#tab-lecture table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+#tab-lecture caption { font-weight: 700; text-align: left; margin-bottom: 6px; color: var(--navy); }
+#tab-lecture th { background: var(--tint); color: var(--navy); font-weight: 700; text-align: left; }
+#tab-lecture th, #tab-lecture td { border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+.step-next-bar {
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 14px;
+  border-top: 1px dashed var(--line); flex-wrap: wrap;
+}
+.exam-cover {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+  padding: 24px; text-align: center; margin-top: 12px;
+}
+.exam-cover h3 { margin: 0 0 8px; color: var(--navy); font-size: 18px; }
+.exam-cover p { color: var(--muted); margin: 6px auto 16px; max-width: 560px; font-size: 14px; }
+.card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.q-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; flex-wrap: wrap; }
+.badge {
+  display: inline-block; font-size: 11.5px; padding: 2px 9px; border-radius: 99px;
+  background: var(--tint); color: var(--navy); font-weight: 600;
+}
+.badge.crimson { background: #FBEAEA; color: var(--crimson); }
+.prompt { font-size: 15px; margin: 6px 0 12px; white-space: pre-wrap; line-height: 1.75; }
+.fig-box {
+  margin: 10px 0 14px; padding: 12px; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px; text-align: center; overflow-x: auto;
+}
+#figure-view { width:min(96vw,1200px); max-height:94vh; border:0; border-radius:12px; padding:12px; color:var(--ink); }
+#figure-view::backdrop { background:rgba(12,27,44,.72); }
+#figure-view .tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+#figure-view .scroll { max-height:72vh; overflow:auto; }
+#figure-view .fig-box { margin:0; padding:0; border:0; }
+#figure-view svg, #figure-view img { display:block; width:100% !important; max-width:none !important; height:auto !important; max-height:none !important; }
+.fig-box img,.fig-box svg { cursor:zoom-in; }
+.fig-box figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.svg-wrap svg { max-width: 100%; height: auto; max-height: 540px; }
+.opt-list { display: grid; gap: 6px; margin-bottom: 10px; }
+.opt-list label {
+  display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--line);
+  border-radius: 6px; cursor: pointer; background: var(--ivory); line-height: 1.6;
+}
+.opt-list label:hover { border-color: var(--navy); background: var(--tint); }
+input[type="text"], textarea {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px;
+  font-size: 14px; font-family: inherit;
+}
+.btn {
+  background: var(--navy); color: #fff; border: none; padding: 8px 15px;
+  border-radius: 6px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+}
+.btn:hover { opacity: 0.92; }
+.btn.secondary { background: var(--ivory); color: var(--navy); border: 1px solid var(--navy); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.rubric {
+  margin-top: 12px; padding: 14px 16px; background: var(--tint);
+  border-left: 4px solid var(--navy); border-radius: 6px; font-size: 14px; display: none; line-height: 1.75;
+}
+.rubric.show { display: block; }
+.rubric .rub-line { margin: 5px 0; }
+.rubric .rub-ans { font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.rubric .rub-src { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.result-ok { color: #166534; font-weight: 700; }
+.result-err { color: var(--crimson); font-weight: 700; }
+.flashcard {
+  min-height: 220px; display: flex; flex-direction: column; justify-content: center;
+  text-align: center; cursor: pointer; padding: 28px; border: 2px solid var(--navy);
+  background: var(--paper); border-radius: 10px; width: 100%;
+}
+.flashcard .front { font-size: 17px; font-weight: 700; color: var(--navy); white-space: pre-wrap; line-height: 1.7; }
+.flashcard .back {
+  margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line);
+  font-size: 15px; color: var(--ink); white-space: pre-wrap; display: none; text-align: left; line-height: 1.75;
+}
+.flashcard.flipped .back { display: block; }
+.fsrs-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.fsrs-bar button { padding: 10px 6px; border-radius: 6px; border: 1px solid var(--line); font-weight: 700; cursor: pointer; }
+.r-again { background: #FDE8E8; color: var(--crimson); }
+.r-hard { background: #FEF3C7; color: #92400E; }
+.r-good { background: #DCFCE7; color: #166534; }
+.r-easy { background: #DBEAFE; color: #1E40AF; }
+.timer { font-variant-numeric: tabular-nums; font-weight: 700; background: rgba(255,255,255,0.18); padding: 3px 10px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.card, .flashcard { overflow-wrap: anywhere; }
+math { overflow-x: auto; padding: 8px 0; font-size: 1.18em; }
+#exam-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;
+  background: var(--navy); color: white; padding: 12px 16px; border-radius: 8px; margin-bottom: 14px;
+}
+#storage { font-size: 12.5px; opacity: 0.92; }
+@media(max-width:720px) {
+  .guide-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { position: static; }
+  .fsrs-bar { grid-template-columns: repeat(2, 1fr); }
+}
+@media(max-width:480px) {
+  .guide-steps { grid-template-columns: 1fr; }
+  main { padding: 0 10px 40px; margin-top: 10px; }
+  header, .card, .guide-box, .flashcard, .blk, .rubric { padding: 12px; }
+  .tabs { padding: 8px; gap: 4px; }
+  .tab-btn { padding: 8px; flex: 1 1 auto; justify-content: center; }
+  .fig-box { padding: 4px; }
+  textarea, select { font-size: 16px; }
+  .math-display { padding-inline: 3px; }
+  header .meta { gap: 7px; }
+}
+.lecture-topic { scroll-margin-top: 90px; }
+.opt-list, .opt-list label, .opt-list span, .flashcard > *, .btn-row > *, header .meta > * {
+  min-width: 0; max-width: 100%;
+}
+.math-inline, .math-display { display: inline-block; vertical-align: middle; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.math-display, math, .formula-scroll, .scroll, pre { max-width: 100%; overflow-x: auto; }
+.math-inline, .math-display { padding-block: .25em; }
+.m-num, .m-den, .m-matrix-row { min-width: max-content; }
+#tab-lecture table :is(td, th) { min-width: 6em; }
+#tab-lecture p, .rub-line, .rub-ans { white-space: pre-wrap; }
+#tab-lecture img, .fig-box svg { max-width: 100%; height: auto; }
+/* The lecture must remain readable in file previews and if JS cannot start. */
+#workbench[hidden] { display: block !important; }
+#workbench[hidden] header, #workbench[hidden] nav.tabs, #workbench[hidden] #guide-banner,
+#workbench[hidden] .step-next-bar, #workbench[hidden] .panel { display: none; }
+#workbench[hidden] #tab-lecture { display: block; }
+#busy:not([hidden]) + #workbench[hidden] { display: none !important; }
+#workbench:not([hidden]) .static-heading { display: none; }
+</style>
+</head>
+<body>
+<dialog id="figure-view" aria-label="放大查看图片">
+  <div class="tools"><button class="btn secondary" id="figure-close" type="button">关闭</button>
+    <button class="btn secondary" id="figure-minus" type="button">缩小</button>
+    <output id="figure-scale">100%</output>
+    <button class="btn secondary" id="figure-plus" type="button">放大</button></div>
+  <div class="scroll" id="figure-scroll"></div>
+</dialog>
+<noscript><p style="padding:20px;background:#FFF4E5;color:#7C2D12">请开启浏览器的 JavaScript 以使用互动刷题、模考计时与闪卡功能；下方讲义仍可静态阅读。</p></noscript>
+<p id="busy" role="status" hidden style="padding:18px 24px;background:#FEF3C7;color:#78350F;margin:0">另一页正在使用这份复习材料。关闭那一页后，这里会自动载入最新进度。</p>
+<div id="workbench" hidden>
+<header>
+  <div class="eyebrow" id="hdr-course"></div>
+  <h1 id="hdr-title"></h1>
+  <div class="meta"><span id="hdr-sub"></span><span id="storage" role="status"></span>
+  <button class="btn secondary" id="reset">清除本机进度</button></div>
+</header>
+<nav class="tabs" aria-label="复习模块切换">
+  <button class="tab-btn" data-tab="lecture">① 课程讲义 <span class="cnt" id="cnt-lecture"></span></button>
+  <button class="tab-btn" data-tab="drill">② 专项练习 <span class="cnt" id="cnt-drill"></span></button>
+  <button class="tab-btn" data-tab="exam">③ 限时模考 <span class="cnt" id="cnt-exam"></span></button>
+  <button class="tab-btn" data-tab="cards">④ 回忆卡片 <span class="cnt" id="cnt-cards"></span></button>
+  <button class="tab-btn" data-tab="errors">⑤ 错题与导出 <span class="cnt" id="cnt-errors"></span></button>
+</nav>
+<main>
+  <section class="guide-box" id="guide-banner">
+    <div class="guide-head">
+      <strong>复习指引</strong>
+      <button class="btn secondary" id="toggle-guide" type="button" style="padding:4px 10px;font-size:12px">收起指引</button>
+    </div>
+    <div class="guide-steps" id="guide-steps">
+      <button type="button" class="g-step" data-jump="lecture"><b>① 先读课程讲义</b>按目录看概念、公式、例题和易错诊所，点例题可自测解法。</button>
+      <button type="button" class="g-step" data-jump="drill"><b>② 做专项练习</b>逐题输入或勾选答案，点击「核对答案」即时看解析并标错因。</button>
+      <button type="button" class="g-step" data-jump="exam"><b>③ 限时全真模考</b>点「开始模考」按考场计时作答，交卷后解锁全套评分细则。</button>
+      <button type="button" class="g-step" data-jump="errors"><b>④ 导出学习记录</b>完成练习或卡片自评后，导出记录安排下一轮复习。</button>
+    </div>
+  </section>
+  <section id="tab-lecture" class="panel"><h1 class="static-heading">高数 · 导数与切线 | RecallForge 离线复习工作台</h1><article class="card lecture-topic" id="topic-0"><h2>1. 导数</h2><p class="topic-lead">点的高度由函数值给出。要知道曲线经过该点时怎样倾斜，还须研究附近的点。</p><div class="blk blk-concept"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>自拟诊断｜点在横轴上方，切线就向上倾斜吗？</h3><p>沿 y = x² 从 x = −1 走向 −0.9，纵坐标从 1 降到 0.81。起点高度为正，向右走却在下降。先写两栏，左栏填「点有多高」，右栏填「往右走时怎样变」。</p></div><div class="anchor-chip">自拟 · 来源 1</div><figure class="fig-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-4.00 -4.00 112.00 57.00" style="width:100%;max-width:403px;height:auto;display:block;margin:8px auto;font-family:-apple-system,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif"><line x1="14.0" y1="6.5" x2="14.0" y2="39.5" stroke="#D0D6DC" stroke-width="0.25" /><line x1="34.5" y1="6.5" x2="34.5" y2="39.5" stroke="#D0D6DC" stroke-width="0.25" /><line x1="55.0" y1="6.5" x2="55.0" y2="39.5" stroke="#D0D6DC" stroke-width="0.25" /><line x1="75.5" y1="6.5" x2="75.5" y2="39.5" stroke="#D0D6DC" stroke-width="0.25" /><line x1="96.0" y1="6.5" x2="96.0" y2="39.5" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="36.31" x2="96.0" y2="36.31" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="29.65" x2="96.0" y2="29.65" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="23.0" x2="96.0" y2="23.0" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="16.35" x2="96.0" y2="16.35" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="9.69" x2="96.0" y2="9.69" stroke="#D0D6DC" stroke-width="0.25" /><line x1="14.0" y1="36.31" x2="98.5" y2="36.31" stroke="#1F242A" stroke-width="0.26" /><polygon points="99.0,36.31 96.8,37.23 96.8,35.39" fill="#1F242A" /><line x1="55.0" y1="39.5" x2="55.0" y2="4.0" stroke="#1F242A" stroke-width="0.26" /><polygon points="55.0,3.5 55.92,5.7 54.08,5.7" fill="#1F242A" /><line x1="14.0" y1="35.31" x2="14.0" y2="37.31" stroke="#1F242A" stroke-width="0.25" /><text x="14.0" y="43.1" font-size="2.74" fill="#5A626A" text-anchor="middle" dominant-baseline="central">-2</text><line x1="34.5" y1="35.31" x2="34.5" y2="37.31" stroke="#1F242A" stroke-width="0.25" /><text x="34.5" y="43.1" font-size="2.74" fill="#5A626A" text-anchor="middle" dominant-baseline="central">-1</text><line x1="55.0" y1="35.31" x2="55.0" y2="37.31" stroke="#1F242A" stroke-width="0.25" /><line x1="75.5" y1="35.31" x2="75.5" y2="37.31" stroke="#1F242A" stroke-width="0.25" /><text x="75.5" y="43.1" font-size="2.74" fill="#5A626A" text-anchor="middle" dominant-baseline="central">1</text><line x1="96.0" y1="35.31" x2="96.0" y2="37.31" stroke="#1F242A" stroke-width="0.25" /><text x="96.0" y="43.1" font-size="2.74" fill="#5A626A" text-anchor="middle" dominant-baseline="central">2</text><line x1="54.0" y1="36.31" x2="56.0" y2="36.31" stroke="#1F242A" stroke-width="0.25" /><line x1="54.0" y1="29.65" x2="56.0" y2="29.65" stroke="#1F242A" stroke-width="0.25" /><text x="12.0" y="29.65" font-size="2.74" fill="#5A626A" text-anchor="end" dominant-baseline="central">1</text><line x1="54.0" y1="23.0" x2="56.0" y2="23.0" stroke="#1F242A" stroke-width="0.25" /><text x="12.0" y="23.0" font-size="2.74" fill="#5A626A" text-anchor="end" dominant-baseline="central">2</text><line x1="54.0" y1="16.35" x2="56.0" y2="16.35" stroke="#1F242A" stroke-width="0.25" /><text x="12.0" y="16.35" font-size="2.74" fill="#5A626A" text-anchor="end" dominant-baseline="central">3</text><line x1="54.0" y1="9.69" x2="56.0" y2="9.69" stroke="#1F242A" stroke-width="0.25" /><text x="12.0" y="9.69" font-size="2.74" fill="#5A626A" text-anchor="end" dominant-baseline="central">4</text><text x="100.0" y="36.31" font-size="3.12" fill="#1F242A" text-anchor="start" dominant-baseline="central">x</text><text x="55.0" y="1.7000000000000002" font-size="3.12" fill="#1F242A" text-anchor="middle" dominant-baseline="central">y</text><polyline points="14.0,9.69 14.51,10.35 15.03,11.01 15.54,11.65 16.05,12.29 16.56,12.92 17.07,13.54 17.59,14.15 18.1,14.75 18.61,15.34 19.12,15.93 19.64,16.51 20.15,17.08 20.66,17.64 21.18,18.19 21.69,18.74 22.2,19.27 22.71,19.8 23.23,20.32 23.74,20.83 24.25,21.34 24.76,21.83 25.27,22.32 25.79,22.8 26.3,23.27 26.81,23.73 27.32,24.18 27.84,24.63 28.35,25.06 28.86,25.49 29.38,25.91 29.89,26.32 30.4,26.73 30.91,27.12 31.43,27.51 31.94,27.89 32.45,28.26 32.96,28.62 33.47,28.97 33.99,29.32 34.5,29.65 35.01,29.98 35.53,30.3 36.04,30.61 36.55,30.92 37.06,31.21 37.58,31.5 38.09,31.78 38.6,32.05 39.11,32.31 39.62,32.56 40.14,32.81 40.65,33.05 41.16,33.28 41.67,33.5 42.19,33.71 42.7,33.91 43.21,34.11 43.72,34.29 44.24,34.47 44.75,34.64 45.26,34.81 45.78,34.96 46.29,35.1 46.8,35.24 47.31,35.37 47.82,35.49 48.34,35.6 48.85,35.71 49.36,35.8 49.88,35.89 50.39,35.97 50.9,36.04 51.41,36.1 51.93,36.16 52.44,36.2 52.95,36.24 53.46,36.27 53.98,36.29 54.49,36.3 55.0,36.31 55.51,36.3 56.02,36.29 56.54,36.27 57.05,36.24 57.56,36.2 58.07,36.16 58.59,36.1 59.1,36.04 59.61,35.97 60.12,35.89 60.64,35.8 61.15,35.71 61.66,35.6 62.18,35.49 62.69,35.37 63.2,35.24 63.71,35.1 64.22,34.96 64.74,34.81 65.25,34.64 65.76,34.47 66.28,34.29 66.79,34.11 67.3,33.91 67.81,33.71 68.32,33.5 68.84,33.28 69.35,33.05 69.86,32.81 70.38,32.56 70.89,32.31 71.4,32.05 71.91,31.78 72.43,31.5 72.94,31.21 73.45,30.92 73.96,30.61 74.47,30.3 74.99,29.98 75.5,29.65 76.01,29.32 76.53,28.97 77.04,28.62 77.55,28.26 78.06,27.89 78.58,27.51 79.09,27.12 79.6,26.73 80.11,26.32 80.62,25.91 81.14,25.49 81.65,25.06 82.16,24.63 82.67,24.18 83.19,23.73 83.7,23.27 84.21,22.8 84.73,22.32 85.24,21.83 85.75,21.34 86.26,20.83 86.77,20.32 87.29,19.8 87.8,19.27 88.31,18.74 88.83,18.19 89.34,17.64 89.85,17.08 90.36,16.51 90.88,15.93 91.39,15.34 91.9,14.75 92.41,14.15 92.92,13.54 93.44,12.92 93.95,12.29 94.46,11.65 94.98,11.01 95.49,10.35 96.0,9.69" fill="none" stroke="#183654" stroke-width="0.44" /><line x1="14.82" y1="16.88" x2="49.67" y2="39.5" stroke="#9A2323" stroke-width="0.33" stroke-dasharray="2.0,1.4" /><circle cx="34.5" cy="29.65" r="1.4" fill="#9A2323" stroke="#9A2323" stroke-width="0.17" /><text x="37.1" y="26.45" font-size="2.89" fill="#9A2323" text-anchor="start" dominant-baseline="central">(-1, 1)</text></svg><figcaption>高度与斜率｜在 (−1, 1) 处读切线</figcaption></figure><p>沿红色虚线向右看，横坐标增加 0.5，纵坐标减少 1，因此斜率为 −2。蓝色曲线上的点高于横轴，仍然可以向右下降。</p><div class="anchor-chip">推导 · 来源 1, 2</div><div class="scroll"><table><caption>推导｜对同一个横坐标 a，分别读出位置与变化</caption><thead><tr><th>所求</th><th>读法</th><th>在切线方程中的位置</th></tr></thead><tbody><tr><td>f(a)</td><td>把 a 代入原函数，得到纵坐标</td><td>切点为 (a, f(a))</td></tr><tr><td>f′(a)</td><td>固定 a，让割线斜率取极限</td><td>乘在横向位移 x − a 前</td></tr></tbody></table></div><div class="blk blk-concept"><div class="anchor-chip">原文改述 · 来源 1, 2</div><h3>课堂原文｜source.md 第 2–3 行</h3><p>「函数在 a 点的导数是从固定点出发的割线斜率在步长 h 趋于零时的极限，左右极限须相等且有限。」　「平方函数的导数为 2x。切线经过切点，斜率是该点导数。连续未必可导。」</p></div><div class="blk blk-concept"><div class="anchor-chip">推导 · 来源 1</div><h3>推导｜先固定一个点，再移动另一个点</h3><p>在 a 附近两侧都有定义时，固定 A = (a, f(a))，取 B = (a+h, f(a+h))。横向位移是带符号的 h，纵向位移是 f(a+h)−f(a)。两者相除得到割线斜率。</p></div><div class="blk blk-formula"><div class="anchor-chip">推导 · 来源 1</div><h3>差商与导数的定义式</h3><div class="formula-scroll"><span class='math-display'>f′(a) = lim<sub>h → 0</sub> (f(a+h)-f(a))/h</span></div><p>取极限时 h ≠ 0。负步长从左侧靠近，正步长从右侧靠近。两边趋向同一个有限数，才有这里讨论的双侧导数。</p></div><div class="blk blk-clinic"><div class="anchor-chip">推导 · 来源 1</div><h3>推导辨错｜先代零，丢掉了什么？</h3><p><span class="tag-lbl">常见错解</span>令 h = 0，由于纵向位移为零，所以斜率为零。</p><p><span class="tag-lbl">失分原因</span>这时 B 与 A 重合，横向位移也为零。0/0 没有定义，因为任何数乘 0 都得 0，无法确定唯一的商。一个点也无法确定直线的方向。</p><p><span class="tag-lbl">正确做法</span>始终用两个不同的点算斜率，再观察它趋向哪里。例如 h/h 与 h²/h 在零处都无定义，但在 h ≠ 0 时分别等于 1 和 h，极限分别为 1 和 0。</p></div><div class="blk blk-concept"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>推导｜为什么平方函数求导会出现 2？</h3><p>令 f(x) = x²，固定任意实数 a。展开 (a+h)(a+h) 时有两项 ah。减去起点高度 a²，剩下 2ah+h²。</p></div><div class="blk blk-formula"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>只在 h ≠ 0 时约去公因子</h3><div class="formula-scroll"><span class='math-display'>((a+h)<sup>2</sup>-a<sup>2</sup>)/h = (2 a h+h<sup>2</sup>)/h = 2 a+h</span></div><p>约分前后在零附近所有非零步长上取值相同，因而极限相同。化简式 2a+h 在零处连续，代零能算出它的极限。原差商在零处仍无定义。</p></div><div class="blk blk-formula"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>从一点推广到任意点</h3><div class="formula-scroll"><span class='math-display'>f′(a) = lim<sub>h → 0</sub> (2 a+h) = 2 a</span></div><p>误差正好是 h，其绝对值随 |h| 缩小到零。由于 a 任意，把自变量记作 x 即得 f′(x) = 2x。</p></div><div class="anchor-chip">自拟 · 来源 1, 2</div><div class="scroll"><table><caption>自拟观察｜固定 a = −1，高度不变，割线斜率从两侧靠近</caption><thead><tr><th>步长大小</th><th>向左取点时的斜率</th><th>向右取点时的斜率</th></tr></thead><tbody><tr><td>0.1</td><td>−2.1</td><td>−1.9</td></tr><tr><td>0.01</td><td>−2.01</td><td>−1.99</td></tr><tr><td>0.001</td><td>−2.001</td><td>−1.999</td></tr></tbody></table></div><div class="blk blk-example"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>例 1 · 自拟例题 · 同一条切线的两种求法</h3><p>求 y = x² 在 x = −1 处的切线方程，并检验把高度和斜率互换会怎样。</p><details class="solution-details"><summary>查看解法与答案</summary><div class="detail-body"><ol class='step-list'><li>先定位。f(−1) = (−1)² = 1，故切点为 (−1, 1)。</li><li>方法一 · 定义法。对 h ≠ 0，差商为 [(−1+h)²−1]/h = (−2h+h²)/h = −2+h。令 h 趋于零，斜率为 −2。</li><li>用斜率乘横向位移得到纵向位移，故 y−1 = −2(x+1)，整理得 y = −2x−1。</li><li>方法二 · 待定斜率。过切点的非竖直直线写作 y = 1+m(x+1)。当 x = −1+h 时，曲线与直线的高度差为 (−2−m)h+h²。</li><li>高度差除以 h 得 −2−m+h，恰为割线斜率减 m。按照导数定义，切线要求这个差趋于零，所以 −2−m = 0，解得 m = −2，代回得 y = −2x−1。</li><li>验算。正确直线在 x = −1 时给出 1，且向右下降。若互换两个数，写成 y+2 = 1(x+1)，代回只得 −2，连切点都没有经过。</li></ol><p class="ans-highlight"><span class="tag-lbl">参考答案</span>y = −2x−1，切点高度为 1，斜率为 −2。</p></div></details></div><div class="blk blk-concept"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>推导｜如何选方法</h3><p>已知函数、求某点斜率时，直接取差商最短。要检验一条候选直线时，先查是否过切点，再查高度差除以 h 是否趋于零。只查高度差趋零会误判，因为任何过该点的直线与连续曲线都满足这一条。</p></div><div class="blk blk-example"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>例 2 · 自拟例题 · 整体上移后，什么会变？</h3><p>把 y = x² 上移 5 个单位得到 g(x) = x²+5。先标出 x = 0 处的点，再用定义求该点的切线斜率。</p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mtext>f(x)</mtext><mo>=</mo><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><mo>+</mo><mn>5</mn></mrow><mspace width='1em'/><mi>x</mi><mo>=</mo><mn>0</mn></math><details class="solution-details"><summary>查看解法与答案</summary><div class="detail-body"><ol class='step-list'><li>代入原式，g(0) = 5，点为 (0, 5)。</li><li>当 h ≠ 0 时，[g(h)−g(0)]/h = (h²+5−5)/h = h。两点同时升高，纵向位移不变。</li><li>令 h 趋于零，得 g′(0) = 0。因此切线水平，方程为 y = 5。</li></ol><p class="ans-highlight"><span class="tag-lbl">参考答案</span>0</p></div></details></div><div class="blk blk-concept"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>推导｜连续检查高度，可导检查斜率</h3><p>连续要求 f(a) 有定义，且 h 趋于零时 f(a+h) 趋于 f(a)，即高度差趋于零。可导还要看高度差除以 h 后，能否从左右两边趋于同一个有限数。</p></div><div class="blk blk-concept"><div class="anchor-chip">推导 · 来源 1, 2</div><h3>推导证明｜可导必连续</h3><p>设 f 在 a 处可导，记非零步长的差商为 Q(h)。由定义 Q(h) 趋于有限数 f′(a)。还原高度差得 f(a+h)−f(a) = h Q(h)。由乘积极限法则，右边趋于 0·f′(a) = 0，所以 f(a+h) 趋于 f(a)。反过来，高度差趋零并不能保证除以 h 后还有共同极限。</p></div><div class="blk blk-example"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>例 3 · 自拟例题 · 连续却有尖角</h3><p>设 p(x) = |x−1|+2。判断它在 x = 1 处是否连续、是否可导。</p><details class="solution-details"><summary>查看解法与答案</summary><div class="detail-body"><ol class='step-list'><li>p(1) = 2。取 x = 1+h，得 p(1+h) = |h|+2，左右都趋于 2，故连续。</li><li>高度差为 |h|。若 h &lt; 0，则 |h| = −h，差商为 −1，左导数为 −1。</li><li>若 h &gt; 0，则 |h| = h，差商为 1，右导数为 1。两个单侧导数不同，取平均数也不能得到双侧极限。</li></ol><p class="ans-highlight"><span class="tag-lbl">参考答案</span>在 1 处连续但不可导。尖角两侧的高度接上了，斜率却不同。</p></div></details></div><div class="anchor-chip">自拟 · 来源 1, 2</div><div class="scroll"><table><caption>自拟对照｜固定 x = 0，把高度和斜率分开比较</caption><thead><tr><th>函数</th><th>高度</th><th>左导数</th><th>右导数</th><th>切线</th></tr></thead><tbody><tr><td>x²</td><td>0</td><td>0</td><td>0</td><td>y = 0</td></tr><tr><td>x²+5</td><td>5</td><td>0</td><td>0</td><td>y = 5</td></tr><tr><td>x+5</td><td>5</td><td>1</td><td>1</td><td>y = x+5</td></tr><tr><td>|x|+5</td><td>5</td><td>−1</td><td>1</td><td>无双侧切线</td></tr></tbody></table></div><div class="blk blk-concept"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>自拟追问｜只给一个点，能确定导数吗？</h3><p>遮住表格后三列，只看经过 (0, 5) 的三条曲线。对非零步长，它们的差商依次为 h、1、|h|/h。第一条在该点水平，第二条以斜率 1 上升，第三条有尖角。可见，单凭点值连导数是否存在都无法判断。</p></div><div class="blk blk-concept"><div class="anchor-chip">自拟 · 来源 1, 2</div><h3>自拟辨错｜两个数相等就说明算法正确吗？</h3><p>若 f(x) = x²，在 a = 2 处，f(2) 和 f′(2) 都是 4。要检验写法，换到 a = −2。高度仍为 4，斜率变成 −4。若两栏都填 4，回到差商，检查展开时是否保留了 2ah 中 a 的负号。</p></div><div class="blk blk-summary"><p><span class="tag-lbl">核心要点</span>先记切点 (a, f(a))，再求斜率 f′(a)。切线为 y−f(a) = f′(a)(x−a)。</p><p><span class="tag-lbl">核心要点</span>平方函数的非零步长差商为 2a+h，取极限得 2a。整体上下平移不改变斜率。</p><p><span class="tag-lbl">核心要点</span>分段点先核对点值和左右极限，再用同一个点值计算左右差商。</p><p><span class="tag-lbl">高频易错</span>0/0 无定义。先在 h ≠ 0 时化简，再取极限。</p><p><span class="tag-lbl">高频易错</span>可导必连续。连续未必可导，例如 |x| 在 0 处的左右导数分别为 −1 和 1。</p></div><details class="source-details"><summary>查看本节原文出处（2 条）</summary><ul class="source-list"><li><strong>来源 1</strong>：source.md · L1-L3（<code>9e5cfcac6251ffdc-1</code>）</li><li><strong>来源 2</strong>：source.md · L1-L3（<code>9e5cfcac6251ffdc-1</code>）</li></ul></details></article><footer class="lecture-footer"><p>source.md 第 2 行给出导数定义，第 3 行给出平方函数的导数、切线性质和连续性的反例结论。</p><p>RecallForge 导数练习。示例课堂记录、推导与试题均为教学演示编写。</p></footer><div class="step-next-bar"><button class="btn" type="button" data-jump="drill">讲义看完了？下一步：去专项练习 →</button></div></section>
+  <section id="tab-drill" class="panel"></section>
+  <section id="tab-exam" class="panel">
+    <ol id="instructions" hidden></ol>
+    <div id="exam-bar"><div><span id="summary"></span>　<span class="timer" id="timer-box"></span></div>
+    <div><button class="btn secondary" id="start">开始模考</button>
+    <button class="btn secondary" id="finish">交卷并核对</button></div></div>
+    <div id="paper"></div>
+  </section>
+  <section id="tab-cards" class="panel"></section>
+  <section id="tab-errors" class="panel"></section>
+</main>
+</div>
+<script>
+const DATA = {"course": "高数", "title": "导数与切线", "subtitle": "从点的高度到切线的斜率", "duration": 10, "attribution": "RecallForge 导数练习。示例课堂记录、推导与试题均为教学演示编写。", "points": 10, "questions": [{"id": "D1", "number": 1, "slot": "drill", "topic": "导数", "section": "自拟递进练习", "points": 4, "level": 1, "prompt": "【自拟 · 分清两个量】设 f(x) = x²。写出 x = −3 处的切点，并用定义求斜率。答案栏只填斜率。　【4 分】切点、列差商、化简、取极限各 1 分。", "options": [], "answer": "-6", "expected": "-6", "objective_kind": null, "steps": ["f(−3) = 9，切点为 (−3, 9)。（1 分）", "当 h ≠ 0，差商为 [(−3+h)²−9]/h。（1 分）", "展开并约去 h，得 (−6h+h²)/h = −6+h。（1 分）", "两侧极限同为 −6，故 f′(−3) = −6。（1 分）"], "rubric_note": "用平方差分解同样给分。只用求导公式求出斜率，可得结果分，定义过程另计。", "rel_tol": 0, "status": "verified", "verifier": "sympy_calculus", "required_points": [], "media_html": "\u003cmath display=\"block\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003cmtext>f(x)\u003c/mtext>\u003cmo>=\u003c/mo>\u003cmrow>\u003cmsup>\u003cmi>x\u003c/mi>\u003cmn>2\u003c/mn>\u003c/msup>\u003c/mrow>\u003cmspace width='1em'/>\u003cmi>x\u003c/mi>\u003cmo>=\u003c/mo>\u003cmn>-3\u003c/mn>\u003c/math>", "prompt_html": "【自拟 · 分清两个量】设 f(x) = x²。写出 x = −3 处的切点，并用定义求斜率。答案栏只填斜率。　【4 分】切点、列差商、化简、取极限各 1 分。", "options_html": [], "steps_html": ["f(−3) = 9，切点为 (−3, 9)。（1 分）", "当 h ≠ 0，差商为 [(−3+h)²−9]/h。（1 分）", "展开并约去 h，得 (−6h+h²)/h = −6+h。（1 分）", "两侧极限同为 −6，故 f′(−3) = −6。（1 分）"], "rubric_note_html": "用平方差分解同样给分。只用求导公式求出斜率，可得结果分，定义过程另计。", "display_answer": "-6", "display_answer_html": "-6", "multi": false, "trap": "若答 9，检查自己代入的是原函数还是差商。", "trap_html": "若答 9，检查自己代入的是原函数还是差商。", "sources": ["source.md · L1-L3 · 9e5cfcac6251ffdc-1", "source.md · L1-L3 · 9e5cfcac6251ffdc-1"]}, {"id": "D2", "number": 2, "slot": "drill", "topic": "导数", "section": "自拟递进练习", "points": 6, "level": 2, "prompt": "【自拟 · 反求切点】曲线 y = x²+3 上某点的切线与直线 y = 4x−7 平行。求切点和切线方程。　【6 分】读出斜率 1 分，求导 2 分，横坐标、纵坐标、切线方程各 1 分。", "options": [], "answer": "切点 (2, 7)，切线 y = 4x−1。", "expected": "切点 (2, 7)，切线 y = 4x−1。", "objective_kind": null, "steps": ["设切点横坐标为 a。平行给出斜率 4。（1 分）", "对 h ≠ 0，差商为 [(a+h)²+3−(a²+3)]/h = 2a+h，极限为 2a。（2 分）", "解 2a = 4，得 a = 2。（1 分）", "纵坐标为 2²+3 = 7，切点是 (2, 7)。（1 分）", "y−7 = 4(x−2)，即 y = 4x−1。代入 2 得 7。（1 分）"], "rubric_note": "说明常数平移不改变导数并用平方函数公式，也得求导的 2 分。点斜式可保留。", "rel_tol": 0, "status": "manual", "verifier": "manual_rubric", "required_points": [], "media_html": "", "prompt_html": "【自拟 · 反求切点】曲线 y = x²+3 上某点的切线与直线 y = 4x−7 平行。求切点和切线方程。　【6 分】读出斜率 1 分，求导 2 分，横坐标、纵坐标、切线方程各 1 分。", "options_html": [], "steps_html": ["设切点横坐标为 a。平行给出斜率 4。（1 分）", "对 h ≠ 0，差商为 [(a+h)²+3−(a²+3)]/h = 2a+h，极限为 2a。（2 分）", "解 2a = 4，得 a = 2。（1 分）", "纵坐标为 2²+3 = 7，切点是 (2, 7)。（1 分）", "y−7 = 4(x−2)，即 y = 4x−1。代入 2 得 7。（1 分）"], "rubric_note_html": "说明常数平移不改变导数并用平方函数公式，也得求导的 2 分。点斜式可保留。", "display_answer": "切点 (2, 7)，切线 y = 4x−1。", "display_answer_html": "切点 (2, 7)，切线 y = 4x−1。", "multi": false, "trap": "平行只给出斜率，不能照抄已知直线的截距。", "trap_html": "平行只给出斜率，不能照抄已知直线的截距。", "sources": ["source.md · L1-L3 · 9e5cfcac6251ffdc-1", "source.md · L1-L3 · 9e5cfcac6251ffdc-1"]}, {"id": "D3", "number": 3, "slot": "drill", "topic": "导数", "section": "自拟递进练习", "points": 8, "level": 3, "prompt": "【自拟 · 改变右侧曲线】设 F(x) 在 x ≤ 1 时等于 x²，在 x > 1 时等于 1+k(x−1)，k 为实数。哪些 k 使 F 在 1 处连续？哪些使它可导？可导时求切线。　【8 分】连续性 2 分，左右差商及其极限各侧 2 分，可导条件和切线各 1 分。", "options": [], "answer": "任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。", "expected": "任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。", "objective_kind": null, "steps": ["F(1) = 1，左侧 x² 趋于 1。（1 分）", "右侧 1+k(x−1) 也趋于 1，故所有实数 k 都使它连续。（1 分）", "h \u003c 0 时，[(1+h)²−1]/h = 2+h，左导数为 2。（2 分）", "h > 0 时，(1+kh−1)/h = k，右导数为 k。（2 分）", "两侧斜率相同当且仅当 k = 2。（1 分）", "切线为 y−1 = 2(x−1)，即 y = 2x−1。（1 分）"], "rubric_note": "每侧差商与极限各 1 分。用两段延拓到接点后的斜率并说明接点值一致，同样给分。", "rel_tol": 0, "status": "manual", "verifier": "manual_rubric", "required_points": [], "media_html": "", "prompt_html": "【自拟 · 改变右侧曲线】设 F(x) 在 x ≤ 1 时等于 x²，在 x &gt; 1 时等于 1+k(x−1)，k 为实数。哪些 k 使 F 在 1 处连续？哪些使它可导？可导时求切线。　【8 分】连续性 2 分，左右差商及其极限各侧 2 分，可导条件和切线各 1 分。", "options_html": [], "steps_html": ["F(1) = 1，左侧 x² 趋于 1。（1 分）", "右侧 1+k(x−1) 也趋于 1，故所有实数 k 都使它连续。（1 分）", "h &lt; 0 时，[(1+h)²−1]/h = 2+h，左导数为 2。（2 分）", "h &gt; 0 时，(1+kh−1)/h = k，右导数为 k。（2 分）", "两侧斜率相同当且仅当 k = 2。（1 分）", "切线为 y−1 = 2(x−1)，即 y = 2x−1。（1 分）"], "rubric_note_html": "每侧差商与极限各 1 分。用两段延拓到接点后的斜率并说明接点值一致，同样给分。", "display_answer": "任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。", "display_answer_html": "任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。", "multi": false, "trap": "若只看左右函数值，会漏掉斜率对 k 的限制。", "trap_html": "若只看左右函数值，会漏掉斜率对 k 的限制。", "sources": ["source.md · L1-L3 · 9e5cfcac6251ffdc-1", "source.md · L1-L3 · 9e5cfcac6251ffdc-1"]}, {"id": "T1", "number": 1, "slot": "exam", "topic": "导数", "section": "自拟综合题", "points": 10, "level": 3, "prompt": "【自拟自测】实数 b、m 待定。函数 G(x) 在 x ≤ −1 时为 x²+2，在 x > −1 时为 b+m(x+1)。　（1）求 G(−1)，并求使 G 在 −1 处连续的条件。　（2）从差商出发求使 G 在此处可导的全部条件，说明为何不能先取 h = 0。　（3）可导时写出切线，并指出切点高度和斜率。", "options": [], "answer": "连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。", "expected": "连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。", "objective_kind": null, "steps": ["由左段得 G(−1) = 1+2 = 3。（1 分）", "左极限为 3，右极限为 b。两者都等于点值要求 b = 3，此时 m 可任取实数。（2 分）", "可导必连续，故下文取 b = 3。若先取 h = 0，两点重合，差商成为无定义的 0/0。（1 分）", "当 h \u003c 0，差商为 [(−1+h)²+2−3]/h = −2+h，左极限为 −2。（2 分）", "当 h > 0，差商为 (3+mh−3)/h = m，右极限为 m。（2 分）", "两侧极限相等且有限，故可导当且仅当 b = 3 且 m = −2。（1 分）", "切点高度 3，斜率 −2，切线为 y−3 = −2(x+1)，即 y = −2x+1。（1 分）"], "rubric_note": "第（1）问 3 分，点值、两侧极限、连续条件各 1 分。第（2）问 6 分，两侧各按差商 1 分、极限 1 分计，禁代零理由与可导条件各 1 分。由右差商 (b−3)/h+m 的有限性推出 b = 3 也可。第（3）问 1 分，点斜式与展开式等价。", "rel_tol": 0, "status": "manual", "verifier": "manual_rubric", "required_points": [], "media_html": "", "prompt_html": "【自拟自测】实数 b、m 待定。函数 G(x) 在 x ≤ −1 时为 x²+2，在 x &gt; −1 时为 b+m(x+1)。　（1）求 G(−1)，并求使 G 在 −1 处连续的条件。　（2）从差商出发求使 G 在此处可导的全部条件，说明为何不能先取 h = 0。　（3）可导时写出切线，并指出切点高度和斜率。", "options_html": [], "steps_html": ["由左段得 G(−1) = 1+2 = 3。（1 分）", "左极限为 3，右极限为 b。两者都等于点值要求 b = 3，此时 m 可任取实数。（2 分）", "可导必连续，故下文取 b = 3。若先取 h = 0，两点重合，差商成为无定义的 0/0。（1 分）", "当 h &lt; 0，差商为 [(−1+h)²+2−3]/h = −2+h，左极限为 −2。（2 分）", "当 h &gt; 0，差商为 (3+mh−3)/h = m，右极限为 m。（2 分）", "两侧极限相等且有限，故可导当且仅当 b = 3 且 m = −2。（1 分）", "切点高度 3，斜率 −2，切线为 y−3 = −2(x+1)，即 y = −2x+1。（1 分）"], "rubric_note_html": "第（1）问 3 分，点值、两侧极限、连续条件各 1 分。第（2）问 6 分，两侧各按差商 1 分、极限 1 分计，禁代零理由与可导条件各 1 分。由右差商 (b−3)/h+m 的有限性推出 b = 3 也可。第（3）问 1 分，点斜式与展开式等价。", "display_answer": "连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。", "display_answer_html": "连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。", "multi": false, "trap": "若求出 m = 3，重新给 3 标注含义。若遗漏 b，保留右差商中的 (b−3)/h 再看。", "trap_html": "若求出 m = 3，重新给 3 标注含义。若遗漏 b，保留右差商中的 (b−3)/h 再看。", "sources": ["source.md · L1-L3 · 9e5cfcac6251ffdc-1", "source.md · L1-L3 · 9e5cfcac6251ffdc-1"]}], "cards": [{"id": "card-6d0a4e1fc49037ac0c837aab", "topic": "导数", "tag": "核心概念", "front": "自拟诊断｜点在横轴上方，切线就向上倾斜吗？（导数）", "back": "沿 y = x² 从 x = −1 走向 −0.9，纵坐标从 1 降到 0.81。起点高度为正，向右走却在下降。先写两栏，左栏填「点有多高」，右栏填「往右走时怎样变」。", "media_html": "", "front_html": "自拟诊断｜点在横轴上方，切线就向上倾斜吗？（导数）", "back_html": "沿 y = x² 从 x = −1 走向 −0.9，纵坐标从 1 降到 0.81。起点高度为正，向右走却在下降。先写两栏，左栏填「点有多高」，右栏填「往右走时怎样变」。"}, {"id": "card-0823a0d02c6010a668b09009", "topic": "导数", "tag": "图解速记", "front": "【读图回忆】高度与斜率｜在 (−1, 1) 处读切线（导数）", "back": "沿红色虚线向右看，横坐标增加 0.5，纵坐标减少 1，因此斜率为 −2。蓝色曲线上的点高于横轴，仍然可以向右下降。", "media_html": "\u003cfigure class=\"fig-box\">\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-4.00 -4.00 112.00 57.00\" style=\"width:100%;max-width:403px;height:auto;display:block;margin:8px auto;font-family:-apple-system,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif\">\u003cline x1=\"14.0\" y1=\"6.5\" x2=\"14.0\" y2=\"39.5\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"34.5\" y1=\"6.5\" x2=\"34.5\" y2=\"39.5\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"55.0\" y1=\"6.5\" x2=\"55.0\" y2=\"39.5\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"75.5\" y1=\"6.5\" x2=\"75.5\" y2=\"39.5\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"96.0\" y1=\"6.5\" x2=\"96.0\" y2=\"39.5\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"36.31\" x2=\"96.0\" y2=\"36.31\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"29.65\" x2=\"96.0\" y2=\"29.65\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"23.0\" x2=\"96.0\" y2=\"23.0\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"16.35\" x2=\"96.0\" y2=\"16.35\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"9.69\" x2=\"96.0\" y2=\"9.69\" stroke=\"#D0D6DC\" stroke-width=\"0.25\" />\u003cline x1=\"14.0\" y1=\"36.31\" x2=\"98.5\" y2=\"36.31\" stroke=\"#1F242A\" stroke-width=\"0.26\" />\u003cpolygon points=\"99.0,36.31 96.8,37.23 96.8,35.39\" fill=\"#1F242A\" />\u003cline x1=\"55.0\" y1=\"39.5\" x2=\"55.0\" y2=\"4.0\" stroke=\"#1F242A\" stroke-width=\"0.26\" />\u003cpolygon points=\"55.0,3.5 55.92,5.7 54.08,5.7\" fill=\"#1F242A\" />\u003cline x1=\"14.0\" y1=\"35.31\" x2=\"14.0\" y2=\"37.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"14.0\" y=\"43.1\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"middle\" dominant-baseline=\"central\">-2\u003c/text>\u003cline x1=\"34.5\" y1=\"35.31\" x2=\"34.5\" y2=\"37.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"34.5\" y=\"43.1\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"middle\" dominant-baseline=\"central\">-1\u003c/text>\u003cline x1=\"55.0\" y1=\"35.31\" x2=\"55.0\" y2=\"37.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003cline x1=\"75.5\" y1=\"35.31\" x2=\"75.5\" y2=\"37.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"75.5\" y=\"43.1\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"middle\" dominant-baseline=\"central\">1\u003c/text>\u003cline x1=\"96.0\" y1=\"35.31\" x2=\"96.0\" y2=\"37.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"96.0\" y=\"43.1\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"middle\" dominant-baseline=\"central\">2\u003c/text>\u003cline x1=\"54.0\" y1=\"36.31\" x2=\"56.0\" y2=\"36.31\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003cline x1=\"54.0\" y1=\"29.65\" x2=\"56.0\" y2=\"29.65\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"12.0\" y=\"29.65\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"end\" dominant-baseline=\"central\">1\u003c/text>\u003cline x1=\"54.0\" y1=\"23.0\" x2=\"56.0\" y2=\"23.0\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"12.0\" y=\"23.0\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"end\" dominant-baseline=\"central\">2\u003c/text>\u003cline x1=\"54.0\" y1=\"16.35\" x2=\"56.0\" y2=\"16.35\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"12.0\" y=\"16.35\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"end\" dominant-baseline=\"central\">3\u003c/text>\u003cline x1=\"54.0\" y1=\"9.69\" x2=\"56.0\" y2=\"9.69\" stroke=\"#1F242A\" stroke-width=\"0.25\" />\u003ctext x=\"12.0\" y=\"9.69\" font-size=\"2.74\" fill=\"#5A626A\" text-anchor=\"end\" dominant-baseline=\"central\">4\u003c/text>\u003ctext x=\"100.0\" y=\"36.31\" font-size=\"3.12\" fill=\"#1F242A\" text-anchor=\"start\" dominant-baseline=\"central\">x\u003c/text>\u003ctext x=\"55.0\" y=\"1.7000000000000002\" font-size=\"3.12\" fill=\"#1F242A\" text-anchor=\"middle\" dominant-baseline=\"central\">y\u003c/text>\u003cpolyline points=\"14.0,9.69 14.51,10.35 15.03,11.01 15.54,11.65 16.05,12.29 16.56,12.92 17.07,13.54 17.59,14.15 18.1,14.75 18.61,15.34 19.12,15.93 19.64,16.51 20.15,17.08 20.66,17.64 21.18,18.19 21.69,18.74 22.2,19.27 22.71,19.8 23.23,20.32 23.74,20.83 24.25,21.34 24.76,21.83 25.27,22.32 25.79,22.8 26.3,23.27 26.81,23.73 27.32,24.18 27.84,24.63 28.35,25.06 28.86,25.49 29.38,25.91 29.89,26.32 30.4,26.73 30.91,27.12 31.43,27.51 31.94,27.89 32.45,28.26 32.96,28.62 33.47,28.97 33.99,29.32 34.5,29.65 35.01,29.98 35.53,30.3 36.04,30.61 36.55,30.92 37.06,31.21 37.58,31.5 38.09,31.78 38.6,32.05 39.11,32.31 39.62,32.56 40.14,32.81 40.65,33.05 41.16,33.28 41.67,33.5 42.19,33.71 42.7,33.91 43.21,34.11 43.72,34.29 44.24,34.47 44.75,34.64 45.26,34.81 45.78,34.96 46.29,35.1 46.8,35.24 47.31,35.37 47.82,35.49 48.34,35.6 48.85,35.71 49.36,35.8 49.88,35.89 50.39,35.97 50.9,36.04 51.41,36.1 51.93,36.16 52.44,36.2 52.95,36.24 53.46,36.27 53.98,36.29 54.49,36.3 55.0,36.31 55.51,36.3 56.02,36.29 56.54,36.27 57.05,36.24 57.56,36.2 58.07,36.16 58.59,36.1 59.1,36.04 59.61,35.97 60.12,35.89 60.64,35.8 61.15,35.71 61.66,35.6 62.18,35.49 62.69,35.37 63.2,35.24 63.71,35.1 64.22,34.96 64.74,34.81 65.25,34.64 65.76,34.47 66.28,34.29 66.79,34.11 67.3,33.91 67.81,33.71 68.32,33.5 68.84,33.28 69.35,33.05 69.86,32.81 70.38,32.56 70.89,32.31 71.4,32.05 71.91,31.78 72.43,31.5 72.94,31.21 73.45,30.92 73.96,30.61 74.47,30.3 74.99,29.98 75.5,29.65 76.01,29.32 76.53,28.97 77.04,28.62 77.55,28.26 78.06,27.89 78.58,27.51 79.09,27.12 79.6,26.73 80.11,26.32 80.62,25.91 81.14,25.49 81.65,25.06 82.16,24.63 82.67,24.18 83.19,23.73 83.7,23.27 84.21,22.8 84.73,22.32 85.24,21.83 85.75,21.34 86.26,20.83 86.77,20.32 87.29,19.8 87.8,19.27 88.31,18.74 88.83,18.19 89.34,17.64 89.85,17.08 90.36,16.51 90.88,15.93 91.39,15.34 91.9,14.75 92.41,14.15 92.92,13.54 93.44,12.92 93.95,12.29 94.46,11.65 94.98,11.01 95.49,10.35 96.0,9.69\" fill=\"none\" stroke=\"#183654\" stroke-width=\"0.44\" />\u003cline x1=\"14.82\" y1=\"16.88\" x2=\"49.67\" y2=\"39.5\" stroke=\"#9A2323\" stroke-width=\"0.33\" stroke-dasharray=\"2.0,1.4\" />\u003ccircle cx=\"34.5\" cy=\"29.65\" r=\"1.4\" fill=\"#9A2323\" stroke=\"#9A2323\" stroke-width=\"0.17\" />\u003ctext x=\"37.1\" y=\"26.45\" font-size=\"2.89\" fill=\"#9A2323\" text-anchor=\"start\" dominant-baseline=\"central\">(-1, 1)\u003c/text>\u003c/svg>\u003cfigcaption>高度与斜率｜在 (−1, 1) 处读切线\u003c/figcaption>\u003c/figure>", "front_html": "【读图回忆】高度与斜率｜在 (−1, 1) 处读切线（导数）", "back_html": "沿红色虚线向右看，横坐标增加 0.5，纵坐标减少 1，因此斜率为 −2。蓝色曲线上的点高于横轴，仍然可以向右下降。"}, {"id": "card-adb734d65178fb5fb5647576", "topic": "导数", "tag": "核心概念", "front": "课堂原文｜source.md 第 2–3 行（导数）", "back": "「函数在 a 点的导数是从固定点出发的割线斜率在步长 h 趋于零时的极限，左右极限须相等且有限。」　「平方函数的导数为 2x。切线经过切点，斜率是该点导数。连续未必可导。」", "media_html": "", "front_html": "课堂原文｜source.md 第 2–3 行（导数）", "back_html": "「函数在 a 点的导数是从固定点出发的割线斜率在步长 h 趋于零时的极限，左右极限须相等且有限。」　「平方函数的导数为 2x。切线经过切点，斜率是该点导数。连续未必可导。」"}, {"id": "card-97a353b2dc91194c88d91627", "topic": "导数", "tag": "核心概念", "front": "推导｜先固定一个点，再移动另一个点（导数）", "back": "在 a 附近两侧都有定义时，固定 A = (a, f(a))，取 B = (a+h, f(a+h))。横向位移是带符号的 h，纵向位移是 f(a+h)−f(a)。两者相除得到割线斜率。", "media_html": "", "front_html": "推导｜先固定一个点，再移动另一个点（导数）", "back_html": "在 a 附近两侧都有定义时，固定 A = (a, f(a))，取 B = (a+h, f(a+h))。横向位移是带符号的 h，纵向位移是 f(a+h)−f(a)。两者相除得到割线斜率。"}, {"id": "card-9cc3e12e8308fb50e23804a2", "topic": "导数", "tag": "易错诊所", "front": "【纠错】推导辨错｜先代零，丢掉了什么？：常见错解「令 h = 0，由于纵向位移为零，所以斜率为零。」错在哪里？", "back": "失分根因：这时 B 与 A 重合，横向位移也为零。0/0 没有定义，因为任何数乘 0 都得 0，无法确定唯一的商。一个点也无法确定直线的方向。\n规范正解：始终用两个不同的点算斜率，再观察它趋向哪里。例如 h/h 与 h²/h 在零处都无定义，但在 h ≠ 0 时分别等于 1 和 h，极限分别为 1 和 0。", "media_html": "", "front_html": "【纠错】推导辨错｜先代零，丢掉了什么？：常见错解「令 h = 0，由于纵向位移为零，所以斜率为零。」错在哪里？", "back_html": "失分根因：这时 B 与 A 重合，横向位移也为零。0/0 没有定义，因为任何数乘 0 都得 0，无法确定唯一的商。一个点也无法确定直线的方向。\n规范正解：始终用两个不同的点算斜率，再观察它趋向哪里。例如 h/h 与 h²/h 在零处都无定义，但在 h ≠ 0 时分别等于 1 和 h，极限分别为 1 和 0。"}, {"id": "card-580988a58593b680d25a6af7", "topic": "导数", "tag": "核心概念", "front": "推导｜为什么平方函数求导会出现 2？（导数）", "back": "令 f(x) = x²，固定任意实数 a。展开 (a+h)(a+h) 时有两项 ah。减去起点高度 a²，剩下 2ah+h²。", "media_html": "", "front_html": "推导｜为什么平方函数求导会出现 2？（导数）", "back_html": "令 f(x) = x²，固定任意实数 a。展开 (a+h)(a+h) 时有两项 ah。减去起点高度 a²，剩下 2ah+h²。"}, {"id": "card-7b22263dd167f605ac27b3eb", "topic": "导数", "tag": "核心概念", "front": "推导｜如何选方法（导数）", "back": "已知函数、求某点斜率时，直接取差商最短。要检验一条候选直线时，先查是否过切点，再查高度差除以 h 是否趋于零。只查高度差趋零会误判，因为任何过该点的直线与连续曲线都满足这一条。", "media_html": "", "front_html": "推导｜如何选方法（导数）", "back_html": "已知函数、求某点斜率时，直接取差商最短。要检验一条候选直线时，先查是否过切点，再查高度差除以 h 是否趋于零。只查高度差趋零会误判，因为任何过该点的直线与连续曲线都满足这一条。"}, {"id": "card-73c8c561f6647aa705a49b0c", "topic": "导数", "tag": "核心概念", "front": "推导｜连续检查高度，可导检查斜率（导数）", "back": "连续要求 f(a) 有定义，且 h 趋于零时 f(a+h) 趋于 f(a)，即高度差趋于零。可导还要看高度差除以 h 后，能否从左右两边趋于同一个有限数。", "media_html": "", "front_html": "推导｜连续检查高度，可导检查斜率（导数）", "back_html": "连续要求 f(a) 有定义，且 h 趋于零时 f(a+h) 趋于 f(a)，即高度差趋于零。可导还要看高度差除以 h 后，能否从左右两边趋于同一个有限数。"}, {"id": "card-8c553dac1b46493fc889833a", "topic": "导数", "tag": "核心概念", "front": "推导证明｜可导必连续（导数）", "back": "设 f 在 a 处可导，记非零步长的差商为 Q(h)。由定义 Q(h) 趋于有限数 f′(a)。还原高度差得 f(a+h)−f(a) = h Q(h)。由乘积极限法则，右边趋于 0·f′(a) = 0，所以 f(a+h) 趋于 f(a)。反过来，高度差趋零并不能保证除以 h 后还有共同极限。", "media_html": "", "front_html": "推导证明｜可导必连续（导数）", "back_html": "设 f 在 a 处可导，记非零步长的差商为 Q(h)。由定义 Q(h) 趋于有限数 f′(a)。还原高度差得 f(a+h)−f(a) = h Q(h)。由乘积极限法则，右边趋于 0·f′(a) = 0，所以 f(a+h) 趋于 f(a)。反过来，高度差趋零并不能保证除以 h 后还有共同极限。"}, {"id": "card-e46a82fd5cf7dd49bb5eedb4", "topic": "导数", "tag": "核心概念", "front": "自拟追问｜只给一个点，能确定导数吗？（导数）", "back": "遮住表格后三列，只看经过 (0, 5) 的三条曲线。对非零步长，它们的差商依次为 h、1、|h|/h。第一条在该点水平，第二条以斜率 1 上升，第三条有尖角。可见，单凭点值连导数是否存在都无法判断。", "media_html": "", "front_html": "自拟追问｜只给一个点，能确定导数吗？（导数）", "back_html": "遮住表格后三列，只看经过 (0, 5) 的三条曲线。对非零步长，它们的差商依次为 h、1、|h|/h。第一条在该点水平，第二条以斜率 1 上升，第三条有尖角。可见，单凭点值连导数是否存在都无法判断。"}, {"id": "card-ed4641837045bfd10409d2d9", "topic": "导数", "tag": "核心概念", "front": "自拟辨错｜两个数相等就说明算法正确吗？（导数）", "back": "若 f(x) = x²，在 a = 2 处，f(2) 和 f′(2) 都是 4。要检验写法，换到 a = −2。高度仍为 4，斜率变成 −4。若两栏都填 4，回到差商，检查展开时是否保留了 2ah 中 a 的负号。", "media_html": "", "front_html": "自拟辨错｜两个数相等就说明算法正确吗？（导数）", "back_html": "若 f(x) = x²，在 a = 2 处，f(2) 和 f′(2) 都是 4。要检验写法，换到 a = −2。高度仍为 4，斜率变成 −4。若两栏都填 4，回到差商，检查展开时是否保留了 2ah 中 a 的负号。"}, {"id": "card-44b12e9e47e9984f709fd7fa", "topic": "导数", "slot": "drill", "tag": "变式训练", "front": "【自拟 · 分清两个量】设 f(x) = x²。写出 x = −3 处的切点，并用定义求斜率。答案栏只填斜率。　【4 分】切点、列差商、化简、取极限各 1 分。", "back": "参考答案：-6\n解析：f(−3) = 9，切点为 (−3, 9)。（1 分）\n当 h ≠ 0，差商为 [(−3+h)²−9]/h。（1 分）\n展开并约去 h，得 (−6h+h²)/h = −6+h。（1 分）\n两侧极限同为 −6，故 f′(−3) = −6。（1 分）", "media_html": "\u003cmath display=\"block\" xmlns=\"http://www.w3.org/1998/Math/MathML\">\u003cmtext>f(x)\u003c/mtext>\u003cmo>=\u003c/mo>\u003cmrow>\u003cmsup>\u003cmi>x\u003c/mi>\u003cmn>2\u003c/mn>\u003c/msup>\u003c/mrow>\u003cmspace width='1em'/>\u003cmi>x\u003c/mi>\u003cmo>=\u003c/mo>\u003cmn>-3\u003c/mn>\u003c/math>", "front_html": "【自拟 · 分清两个量】设 f(x) = x²。写出 x = −3 处的切点，并用定义求斜率。答案栏只填斜率。　【4 分】切点、列差商、化简、取极限各 1 分。", "back_html": "参考答案：-6\n解析：f(−3) = 9，切点为 (−3, 9)。（1 分）\n当 h ≠ 0，差商为 [(−3+h)²−9]/h。（1 分）\n展开并约去 h，得 (−6h+h²)/h = −6+h。（1 分）\n两侧极限同为 −6，故 f′(−3) = −6。（1 分）"}, {"id": "card-cff37023db9c1744f676db6f", "topic": "导数", "slot": "drill", "tag": "变式训练", "front": "【自拟 · 反求切点】曲线 y = x²+3 上某点的切线与直线 y = 4x−7 平行。求切点和切线方程。　【6 分】读出斜率 1 分，求导 2 分，横坐标、纵坐标、切线方程各 1 分。", "back": "参考答案：切点 (2, 7)，切线 y = 4x−1。\n解析：设切点横坐标为 a。平行给出斜率 4。（1 分）\n对 h ≠ 0，差商为 [(a+h)²+3−(a²+3)]/h = 2a+h，极限为 2a。（2 分）\n解 2a = 4，得 a = 2。（1 分）\n纵坐标为 2²+3 = 7，切点是 (2, 7)。（1 分）\ny−7 = 4(x−2)，即 y = 4x−1。代入 2 得 7。（1 分）", "media_html": "", "front_html": "【自拟 · 反求切点】曲线 y = x²+3 上某点的切线与直线 y = 4x−7 平行。求切点和切线方程。　【6 分】读出斜率 1 分，求导 2 分，横坐标、纵坐标、切线方程各 1 分。", "back_html": "参考答案：切点 (2, 7)，切线 y = 4x−1。\n解析：设切点横坐标为 a。平行给出斜率 4。（1 分）\n对 h ≠ 0，差商为 [(a+h)²+3−(a²+3)]/h = 2a+h，极限为 2a。（2 分）\n解 2a = 4，得 a = 2。（1 分）\n纵坐标为 2²+3 = 7，切点是 (2, 7)。（1 分）\ny−7 = 4(x−2)，即 y = 4x−1。代入 2 得 7。（1 分）"}, {"id": "card-ec15768b25add3f2124a35a1", "topic": "导数", "slot": "drill", "tag": "变式训练", "front": "【自拟 · 改变右侧曲线】设 F(x) 在 x ≤ 1 时等于 x²，在 x > 1 时等于 1+k(x−1)，k 为实数。哪些 k 使 F 在 1 处连续？哪些使它可导？可导时求切线。　【8 分】连续性 2 分，左右差商及其极限各侧 2 分，可导条件和切线各 1 分。", "back": "参考答案：任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。\n解析：F(1) = 1，左侧 x² 趋于 1。（1 分）\n右侧 1+k(x−1) 也趋于 1，故所有实数 k 都使它连续。（1 分）\nh \u003c 0 时，[(1+h)²−1]/h = 2+h，左导数为 2。（2 分）\nh > 0 时，(1+kh−1)/h = k，右导数为 k。（2 分）\n两侧斜率相同当且仅当 k = 2。（1 分）\n切线为 y−1 = 2(x−1)，即 y = 2x−1。（1 分）", "media_html": "", "front_html": "【自拟 · 改变右侧曲线】设 F(x) 在 x ≤ 1 时等于 x²，在 x &gt; 1 时等于 1+k(x−1)，k 为实数。哪些 k 使 F 在 1 处连续？哪些使它可导？可导时求切线。　【8 分】连续性 2 分，左右差商及其极限各侧 2 分，可导条件和切线各 1 分。", "back_html": "参考答案：任意实数 k 都保证连续。仅 k = 2 时可导，此时切线为 y = 2x−1。\n解析：F(1) = 1，左侧 x² 趋于 1。（1 分）\n右侧 1+k(x−1) 也趋于 1，故所有实数 k 都使它连续。（1 分）\nh &lt; 0 时，[(1+h)²−1]/h = 2+h，左导数为 2。（2 分）\nh &gt; 0 时，(1+kh−1)/h = k，右导数为 k。（2 分）\n两侧斜率相同当且仅当 k = 2。（1 分）\n切线为 y−1 = 2(x−1)，即 y = 2x−1。（1 分）"}, {"id": "card-7b16abc19c5995c2f1b53056", "topic": "导数", "slot": "exam", "tag": "模拟题", "front": "【自拟自测】实数 b、m 待定。函数 G(x) 在 x ≤ −1 时为 x²+2，在 x > −1 时为 b+m(x+1)。　（1）求 G(−1)，并求使 G 在 −1 处连续的条件。　（2）从差商出发求使 G 在此处可导的全部条件，说明为何不能先取 h = 0。　（3）可导时写出切线，并指出切点高度和斜率。", "back": "参考答案：连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。\n解析：由左段得 G(−1) = 1+2 = 3。（1 分）\n左极限为 3，右极限为 b。两者都等于点值要求 b = 3，此时 m 可任取实数。（2 分）\n可导必连续，故下文取 b = 3。若先取 h = 0，两点重合，差商成为无定义的 0/0。（1 分）\n当 h \u003c 0，差商为 [(−1+h)²+2−3]/h = −2+h，左极限为 −2。（2 分）\n当 h > 0，差商为 (3+mh−3)/h = m，右极限为 m。（2 分）\n两侧极限相等且有限，故可导当且仅当 b = 3 且 m = −2。（1 分）\n切点高度 3，斜率 −2，切线为 y−3 = −2(x+1)，即 y = −2x+1。（1 分）", "media_html": "", "front_html": "【自拟自测】实数 b、m 待定。函数 G(x) 在 x ≤ −1 时为 x²+2，在 x &gt; −1 时为 b+m(x+1)。　（1）求 G(−1)，并求使 G 在 −1 处连续的条件。　（2）从差商出发求使 G 在此处可导的全部条件，说明为何不能先取 h = 0。　（3）可导时写出切线，并指出切点高度和斜率。", "back_html": "参考答案：连续要求 b = 3。可导要求 b = 3、m = −2。切点 (−1, 3)，斜率 −2，切线 y = −2x+1。\n解析：由左段得 G(−1) = 1+2 = 3。（1 分）\n左极限为 3，右极限为 b。两者都等于点值要求 b = 3，此时 m 可任取实数。（2 分）\n可导必连续，故下文取 b = 3。若先取 h = 0，两点重合，差商成为无定义的 0/0。（1 分）\n当 h &lt; 0，差商为 [(−1+h)²+2−3]/h = −2+h，左极限为 −2。（2 分）\n当 h &gt; 0，差商为 (3+mh−3)/h = m，右极限为 m。（2 分）\n两侧极限相等且有限，故可导当且仅当 b = 3 且 m = −2。（1 分）\n切点高度 3，斜率 −2，切线为 y−3 = −2(x+1)，即 y = −2x+1。（1 分）"}], "pack_sha256": "3e878ff6c1e56a6f7e38af12afe9b1956a637d6f92c16a98cb1778e350fe101c", "topic_count": 1, "instructions": ["建议用时 10 分钟。闭卷写出差商、极限与判断依据。", "完成后按答案册逐步计分。"]};
+const storageKey = "termfinale-v1-cf9b7a23fff56abee652b16424a50be2ae4aa14091354c06eaa42b2421237967";
+"use strict";
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
+  ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"})[c]);
+const exam = DATA.questions.filter(q => q.slot === "exam");
+const drills = DATA.questions.filter(q => q.slot === "drill");
+const available = {
+  lecture: true, drill: !!drills.length, exam: !!exam.length,
+  cards: !!DATA.cards.length, errors: !!(DATA.questions.length || DATA.cards.length)
+};
+for (const btn of document.querySelectorAll("[data-tab], [data-jump]")) {
+  btn.hidden = !available[btn.dataset.tab || btn.dataset.jump];
+}
+// The visible steps depend on which materials were requested.
+for (const selector of [".tab-btn", ".g-step"]) {
+  let n = 0;
+  for (const btn of document.querySelectorAll(selector)) {
+    if (btn.hidden) continue;
+    const label = (btn.querySelector("b") || btn).firstChild;
+    label.textContent = label.textContent.replace(/^[①②③④⑤]/, "①②③④⑤"[n++]);
+  }
+}
+const advance = document.querySelector("#tab-lecture [data-jump]");
+if (advance && !drills.length) {
+  const next = exam.length ? "exam" : "cards";
+  advance.dataset.jump = next;
+  advance.hidden = !available[next];
+  advance.textContent = next === "exam" ? "进入限时模考 →" : "去回忆卡片自测 →";
+}
+const defaultTab = () => (DATA.topic_count ? "lecture" : (DATA.questions[0] ? DATA.questions[0].slot : "lecture"));
+const fresh = () => ({
+  tab: defaultTab(), deadline: null, done: false,
+  answers: DATA.questions.map(() => ""), causes: {}, ratings: []
+});
+let state = fresh();
+let persistent = true;
+let snapshot = null;
+let closed = false;
+let release, timer;
+function warn() {
+  persistent = false;
+  el("storage").textContent = "无法保存进度，仅本页有效。请及时导出。";
+}
+function save() {
+  if (!persistent || closed) return;
+  try {
+    // Also protect against older pages and browsers without Web Locks.
+    if (localStorage.getItem(storageKey) !== snapshot) {
+      persistent = false;
+      el("storage").textContent = "其他页面已更改进度。此页已停止保存，请先导出本页记录再刷新。";
+      return;
+    }
+    const next = JSON.stringify(state);
+    if (snapshot !== next) localStorage.setItem(storageKey, next);
+    snapshot = next;
+    el("storage").textContent = "作答保存在此浏览器，请勿在共享设备留存";
+  } catch { warn(); }
+}
+el("reset").onclick = () => {
+  if (!confirm("清除本课程的作答、模考计时、错题和自评记录？")) return;
+  state = fresh();
+  render();
+};
+el("hdr-course").textContent = DATA.course + " · RecallForge";
+el("hdr-title").textContent = DATA.title;
+el("hdr-sub").textContent = DATA.subtitle || "单文件离线复习工作台";
+el("summary").textContent = exam.length + " 题 · " + DATA.points + " 分 · " + DATA.duration + " 分钟";
+if (el("cnt-lecture")) el("cnt-lecture").textContent = (DATA.topic_count || 0) + "节";
+if (el("cnt-drill")) el("cnt-drill").textContent = drills.length + "题";
+if (el("cnt-exam")) el("cnt-exam").textContent = exam.length + "题";
+if (el("cnt-cards")) el("cnt-cards").textContent = DATA.cards.length + "张";
+if (el("toggle-guide")) {
+  el("toggle-guide").onclick = () => {
+    const steps = el("guide-steps");
+    steps.hidden = !steps.hidden;
+    el("toggle-guide").textContent = steps.hidden ? "展开引导" : "收起指引";
+  };
+}
+function jumpTab(tab) {
+  if (running() || !available[tab]) return;
+  state.tab = tab;
+  render();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+for (const btn of document.querySelectorAll("[data-jump]")) {
+  btn.onclick = () => jumpTab(btn.dataset.jump);
+}
+for (const line of DATA.instructions) {
+  const item = document.createElement("li");
+  item.textContent = line;
+  el("instructions").append(item);
+}
+el("instructions").hidden = !DATA.instructions.length;
+const running = () => state.deadline !== null && !state.done;
+function tick() {
+  const seconds = state.done ? 0 : running()
+    ? Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000)) : DATA.duration * 60;
+  el("timer-box").textContent = state.done ? "已交卷" :
+    [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,"0")).join(":");
+  if (running() && !seconds) finish();
+}
+function finish() {
+  state.done = true;
+  render();
+}
+el("start").onclick = () => {
+  if (state.done || running()) return;
+  state.deadline = Date.now() + 60000 * DATA.duration;
+  render();
+};
+el("finish").onclick = () => { if (running() && confirm("交卷后作答锁定，显示参考答案。")) finish(); };
+for (const button of document.querySelectorAll("[data-tab]")) {
+  button.onclick = () => {
+    jumpTab(button.dataset.tab);
+  };
+}
+
+// A conservative self-check. Only tf grade applies verified outcomes to a profile.
+function parseQty(text) {
+  const norm = String(text).trim().replace(/−/g,"-").replace(/Ω/g,"Ω").replace(/µ/g,"μ");
+  const m = norm.match(/^([+-]?(?:\d+\/\d+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?))\s*(%|km\/h|m\/s\^2|m\/s²|m\/s|mol\/L|min|h|([kmuμnMGc])?(V|A|Ω|ohm|W|s|Hz|F|H|J|N|Pa|m|g|mol|L|M|K|C|T|rad|eV))?$/);
+  if (!m || m[1].length > 160) return null;
+  const [n,d="1"] = m[1].split("/");
+  const baseNum = Number(n) / Number(d);
+  if (!Number.isFinite(baseNum)) return null;
+  const rawUnit = m[2] || "";
+  if (rawUnit === "%") return {val: baseNum * 0.01, unit: undefined};
+  if (rawUnit === "km/h") return {val: baseNum / 3.6, unit: "m/s"};
+  if (rawUnit === "m/s") return {val: baseNum, unit: "m/s"};
+  if (rawUnit === "m/s^2" || rawUnit === "m/s²") return {val: baseNum, unit: "m/s^2"};
+  if (rawUnit === "mol/L") return {val: baseNum, unit: "M"};
+  if (rawUnit === "min") return {val: baseNum * 60, unit: "s"};
+  if (rawUnit === "h") return {val: baseNum * 3600, unit: "s"};
+  const scale = ({k:1e3,m:1e-3,u:1e-6,"μ":1e-6,n:1e-9,M:1e6,G:1e9,c:1e-2})[m[3]] ?? 1;
+  const val = baseNum * scale;
+  return Number.isFinite(val) ? {val, unit:m[4] === "ohm" ? "Ω" : m[4]} : null;
+}
+// Match the bounded Fraction comparisons in tf grade without rounding large counts.
+function exactRatio(text, count) {
+  if (text.length > 512) return null;
+  const s = count ? text : text.replace(/−/g,"-").replace(/／/g,"/");
+  const valid = count ? /^[0-9]+(?:[./][0-9]+)?$/ : /^-?[0-9]{1,14}(?:[./][0-9]{1,14})?$/;
+  if (!valid.test(s)) return null;
+  const [n, d="1"] = s.split("/");
+  if (n.includes(".")) {
+    const [whole, digits] = n.split(".");
+    return [BigInt(whole+digits), 10n ** BigInt(digits.length)];
+  }
+  return BigInt(d) ? [BigInt(n), BigInt(d)] : null;
+}
+function isEquivalentAnswer(sub,q) {
+  const s = sub.trim(), expected = String(q.expected).trim();
+  if (!s) return false;
+  if (q.count || q.verifier === "sympy_calculus") {
+    const a = exactRatio(s,q.count), b = exactRatio(q.count ? expected : q.answer.trim(),q.count);
+    return !!(a && b && a[0]*b[1] === b[0]*a[1]);
+  }
+  if (q.objective_kind === "exact_match") {
+    const key = s.replace(/−/g,"-").replace(/\s+/g," ").toLowerCase();
+    return q.accepted.includes(key);
+  }
+  if (q.objective_kind === "choice") return s.toUpperCase() === expected.toUpperCase();
+  if (q.objective_kind === "multi_choice") {
+    const valid = /^[A-F](?:\s*[,，、]?\s*[A-F])*$/i;
+    const keys = v => v.toUpperCase().replace(/[,，、\s]/g,"").split("").sort().join("");
+    return valid.test(s) && keys(s) === keys(expected);
+  }
+  if (q.verifier === "organic_chem" && q.accepted) return q.accepted.includes(s.toLowerCase());
+  if (s === q.answer.trim() || (s === expected && q.verifier !== "code_test")) return true;
+  if (q.objective_kind === "true_false") {
+    const normal = v => /^(正确|对|是|true|t|yes|√)$/i.test(v) ? "T" :
+      /^(错误|错|否|false|f|no|×)$/i.test(v) ? "F" : "";
+    return !!normal(s) && normal(s) === normal(expected);
+  }
+  if (!["numeric_unit","stats_prob","scipy_stats"].includes(q.verifier)) return false;
+  const a = parseQty(s), b = parseQty(expected);
+  return !!a && !!b && a.unit === b.unit && (!q.probability || (a.val >= 0 && a.val <= 1)) &&
+    Math.abs(a.val-b.val) <= Math.max(Math.abs(a.val),Math.abs(b.val))*q.rel_tol;
+}
+const labels = {
+  sign_error:"符号错误", unit_mismatch:"单位换算", concept_confusion:"概念或方法",
+  missing_rubric_point:"采分点遗漏", calculation_slip:"计算失误", review:"待复核"
+};
+function checkQ(i, persist=true) {
+  const q = DATA.questions[i], value = state.answers[i];
+  if (q.slot === "exam" && !state.done) return;
+  el("rub-"+i).classList.add("show");
+  let msg;
+  if (q.status === "manual") {
+    const missing = q.required_points.filter(pt => !value.includes(pt));
+    msg = "请人工核对推理和评分细则。" + (missing.length ? "未检出原词 " + missing.join("、") : "");
+  } else if (!value.trim()) {
+    msg = "尚未作答";
+  } else if (isEquivalentAnswer(value,q)) {
+    msg = q.status === "key_checked" ? "与作者答案键一致，仍需核实题意" : "与参考值一致";
+    if (state.causes[i] === "review") delete state.causes[i];
+  } else {
+    msg = "未匹配，请对照解析或用 tf grade 复核等价答案";
+    state.causes[i] ||= "review";
+  }
+  el("res-"+i).textContent = msg;
+  el("cause-"+i).value = state.causes[i] || "";
+  if (persist) save();
+}
+function questions(slot,root) {
+  root.replaceChildren();
+  if (slot === "exam" && !running() && !state.done) {
+    const cover = document.createElement("div");
+    cover.className = "exam-cover";
+    cover.innerHTML = `<h3>全真限时模拟卷（${exam.length} 题 · ${DATA.points} 分 · ${DATA.duration} 分钟）</h3>
+      <p>点击下方按钮后开始连续计时，交卷或时间结束后自动解锁全套参考答案、分步评分细则与错因标记。刷新页面不会暂停计时。</p>`;
+    const startBtn = document.createElement("button");
+    startBtn.className = "btn";
+    startBtn.textContent = "立即开始限时模考";
+    startBtn.onclick = () => el("start").click();
+    cover.append(startBtn);
+    root.append(cover);
+    return;
+  }
+  DATA.questions.forEach((q,i) => {
+    if (q.slot !== slot) return;
+    const card = document.createElement("article");
+    card.className="card";
+    const choice = q.options.length > 0;
+    const locked = slot === "exam" && state.done;
+    const ptsTag = q.points ? (" · " + q.points + " 分") : "";
+    card.innerHTML = `
+      <div class="q-head"><strong>第 ${q.number} 题${ptsTag}</strong>
+      <span class="badge">${esc(slot === "exam" ? q.section : q.topic)}</span></div>
+      <div class="prompt">${q.prompt_html || esc(q.prompt)}</div>${q.media_html}
+      <div class="opt-list"></div>`;
+    const list = card.querySelector(".opt-list");
+    function update(value) {
+      if (slot === "exam" && Date.now() >= state.deadline) { tick(); return; }
+      state.answers[i] = value;
+      if (state.causes[i] === "review") delete state.causes[i];
+      if (slot === "drill") {
+        el("rub-"+i).classList.remove("show");
+        el("res-"+i).textContent = "";
+        el("cause-"+i).value = state.causes[i] || "";
+      }
+      save();
+    }
+    if (choice) q.options.forEach((o,j) => {
+      const label=document.createElement("label"), input=document.createElement("input");
+      input.type = q.multi || q.objective_kind === "multi_choice" ? "checkbox" : "radio";
+      input.name="opt-"+i; input.value=String.fromCharCode(65+j);
+      input.checked=state.answers[i].split(",").includes(input.value);
+      input.disabled=locked;
+      input.onchange=() => update([...list.querySelectorAll("input:checked")].map(e=>e.value).join(","));
+      const txt = document.createElement("span");
+      txt.innerHTML = "<strong>" + input.value + ".</strong> " + ((q.options_html && q.options_html[j]) || esc(o));
+      label.append(input, txt);
+      list.append(label);
+    });
+    else {
+      const input=document.createElement("textarea");
+      input.id="ans-"+i; input.rows=q.status === "manual" ? 5 : 2;
+      input.placeholder=slot === "exam" ? "写下答案，交卷后核对" : "写下你的答案（填完后点下方「核对答案」）"; input.value=state.answers[i]; input.disabled=locked;
+      input.oninput=()=>update(input.value);
+      list.append(input);
+    }
+    root.append(card);
+    if (slot === "exam" && !locked) return;
+    const actions=document.createElement("div");
+    actions.className="btn-row";
+    const btn=document.createElement("button");
+    btn.textContent="核对答案"; btn.className="btn"; btn.onclick=()=>checkQ(i);
+    const cause=document.createElement("select");
+    cause.id="cause-"+i;
+    cause.add(new Option("标记错因…",""));
+    for (const [k,v] of Object.entries(labels)) cause.add(new Option(v,k));
+    cause.value=state.causes[i]||"";
+    cause.onchange=()=>{ state.causes[i]=cause.value; save(); };
+    const result=document.createElement("span");
+    result.id="res-"+i;
+    actions.append(btn,cause,result);
+    const rub=document.createElement("div");
+    rub.id="rub-"+i; rub.className="rubric";
+    const ansHtml = q.display_answer_html || esc(q.display_answer ?? q.answer);
+    const stepsHtml = (q.steps_html && q.steps_html.length ? q.steps_html : q.steps.map(esc))
+      .map(s => `<div class="rub-line">${s}</div>`).join("");
+    const extraHtml = [
+      q.rubric_note_html ? `<div class="rub-line"><strong>阅卷补充：</strong>${q.rubric_note_html}</div>` : (q.rubric_note ? `<div class="rub-line"><strong>阅卷补充：</strong>${esc(q.rubric_note)}</div>` : ""),
+      q.required_points.length ? `<div class="rub-line"><strong>必备采分词：</strong>${esc(q.required_points.join("、"))}</div>` : "",
+      q.trap_html ? `<div class="rub-line"><strong>易错点：</strong>${q.trap_html}</div>` : (q.trap ? `<div class="rub-line"><strong>易错点：</strong>${esc(q.trap)}</div>` : ""),
+      q.sources.length ? `<div class="rub-src">来源：${esc(q.sources.join(" ｜ "))}</div>` : "",
+    ].filter(Boolean).join("");
+    rub.innerHTML = `<div class="rub-ans">参考答案：${ansHtml}</div>${stepsHtml}${extraHtml}`;
+    card.append(actions,rub);
+    if (locked) checkQ(i, false);
+  });
+  if (!root.childElementCount) {
+    root.innerHTML = '<div class="card">本课程暂无专项练习，可直接进入「限时模考」或「回忆卡片」。</div>';
+  }
+  if (slot === "drill") {
+    const nav = document.createElement("div");
+    nav.className = "step-next-bar";
+    const nxt = document.createElement("button");
+    nxt.className = "btn";
+    nxt.textContent = exam.length ? "进入限时模考 →" : "去回忆卡片自测 →";
+    nxt.onclick = () => jumpTab(exam.length ? "exam" : "cards");
+    nav.append(nxt);
+    root.append(nav);
+  }
+}
+function renderCards() {
+  const cards=DATA.cards.filter(c=>state.done || c.slot !== "exam");
+  const root=el("tab-cards");
+  if (!cards.length) {
+    root.innerHTML='<div class="card">暂无可刷卡片，模拟题卡片将在交卷后自动解锁。</div>';
+    return;
+  }
+  const idx=state.ratings.length % cards.length, c=cards[idx];
+  root.innerHTML='<p style="color:var(--muted);font-size:13.5px">第 '+(idx+1)+' / '+cards.length+' 张 · 标签：<strong>'+esc(c.tag || c.topic)+'</strong> · 已自评 '+state.ratings.length+
+    ' 次</p><button class="flashcard" type="button"><div class="front">'+(c.front_html || esc(c.front))+'</div>'+
+    c.media_html+'<div class="back">'+(c.back_html || esc(c.back))+'</div><small style="margin-top:14px;color:var(--muted)">点击卡片翻面查看答案与解析</small></button><div class="fsrs-bar"></div>';
+  const face=root.querySelector(".flashcard");
+  face.onclick = event => {
+    if (!event.target.closest(".fig-box")) face.classList.toggle("flipped");
+  };
+  ["Again · 忘了","Hard · 吃力","Good · 记得","Easy · 轻松"].forEach((name,i)=>{
+    const btn=document.createElement("button");
+    btn.textContent=name; btn.className="r-"+name.split(" ")[0].toLowerCase();
+    btn.onclick=()=>{
+      const now = new Date(), offset = -now.getTimezoneOffset();
+      const pad = n => String(Math.floor(Math.abs(n))).padStart(2,"0");
+      const at = new Date(now.getTime()+offset*60000).toISOString().slice(0,-1) +
+        (offset >= 0 ? "+" : "-") + pad(offset/60) + ":" + pad(offset%60);
+      state.ratings.push({card:c.id,topic:c.topic,rating:i+1,at});
+      save(); renderCards();
+    };
+    root.querySelector(".fsrs-bar").append(btn);
+  });
+  const nav = document.createElement("div");
+  nav.className = "step-next-bar";
+  const nxt = document.createElement("button");
+  nxt.className = "btn";
+  nxt.textContent = "刷完一轮？下一步：查看错题并导出记录 →";
+  nxt.onclick = () => jumpTab("errors");
+  nav.append(nxt);
+  root.append(nav);
+}
+function downloadText(name, data, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], {type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function renderErrors() {
+  const root=el("tab-errors"), wrong=[];
+  root.replaceChildren();
+  const btn=document.createElement("button");
+  btn.className="btn"; btn.textContent="导出 review_session.json";
+  btn.onclick=()=>{
+    const answers = Object.fromEntries(DATA.questions.flatMap((q,i) =>
+      state.answers[i].trim() && (q.slot !== "exam" || state.done)
+        ? [[q.id, state.answers[i]]] : []));
+    const data={format:"termfinale.review.v1", course:DATA.course, pack_sha256:DATA.pack_sha256,
+      exported_at:new Date().toISOString(), answers, fsrs_reviews:state.ratings, wrong_items:wrong};
+    downloadText("review_session.json", JSON.stringify(data), "application/json");
+  };
+  const notice = document.createElement("p");
+  notice.textContent = "导出包含已填的练习、交卷后的模考作答、错题与自评。请妥善保管文件。用 tf grade 判分，tf sync 仅导入自评。";
+  root.append(btn, notice);
+  DATA.questions.forEach((q,i)=>{
+    if (!state.causes[i] || (q.slot==="exam" && !state.done)) return;
+    const cause=state.causes[i], submitted=state.answers[i];
+    wrong.push({id:q.id,topic:q.topic,prompt:q.prompt,expected:q.answer,submitted,cause});
+    const item=document.createElement("div");
+    item.className="card";
+    item.innerHTML='<div class="q-head"><span class="badge crimson">'+esc(labels[cause])+'</span><span class="badge">'+esc(q.topic)+'</span></div><div class="prompt">'+(q.prompt_html || esc(q.prompt))+'</div>'+q.media_html;
+    const detail = document.createElement("div");
+    detail.className = "rubric show";
+    const optsHtml = (q.options_html && q.options_html.length ? q.options_html : q.options.map(esc))
+      .map((o, n) => `<div class="rub-line"><strong>${String.fromCharCode(65+n)}.</strong> ${o}</div>`).join("");
+    const stepsHtml = (q.steps_html && q.steps_html.length ? q.steps_html : q.steps.map(esc))
+      .map(s => `<div class="rub-line">${s}</div>`).join("");
+    detail.innerHTML = `${optsHtml}<div class="rub-line"><strong>你的作答：</strong>${esc(submitted || "（未填）")}</div>`
+      + `<div class="rub-ans">参考答案：${q.display_answer_html || esc(q.display_answer ?? q.answer)}</div>`
+      + stepsHtml
+      + (q.trap_html ? `<div class="rub-line"><strong>易错点：</strong>${q.trap_html}</div>` : "")
+      + (q.sources.length ? `<div class="rub-src">来源：${esc(q.sources.join(" ｜ "))}</div>` : "");
+    item.append(detail);
+    root.append(item);
+  });
+  if (el("cnt-errors")) el("cnt-errors").textContent = wrong.length + "题";
+  if (!wrong.length) root.append(Object.assign(document.createElement("div"), {className: "card", textContent: "暂无待复核错题。做专项练习或模考后标记错因，这里会自动汇总。"}));
+}
+function render() {
+  if (!available[state.tab]) state.tab=defaultTab();
+  if (running()) state.tab="exam";
+  el("guide-banner").hidden = running() || !available.errors;
+  el("reset").hidden = !available.errors;
+  for (const b of document.querySelectorAll("[data-tab]")) {
+    const active = b.dataset.tab===state.tab;
+    b.disabled=running()&&!active;
+    b.classList.toggle("active",active);
+    el("tab-"+b.dataset.tab).classList.toggle("active",active);
+  }
+  el("start").hidden=running()||state.done;
+  el("finish").hidden=!running();
+  if (drills.length) questions("drill",el("tab-drill"));
+  if (exam.length) questions("exam",el("paper"));
+  if (state.tab === "cards") renderCards();
+  if (state.tab === "errors") renderErrors();
+  else el("cnt-errors").textContent = Object.values(state.causes).filter(Boolean).length + "题";
+  save();
+  tick();
+}
+function startSession() {
+  if (closed) return;
+  try {
+    snapshot = localStorage.getItem(storageKey);
+    if (snapshot !== null) {
+      const old = JSON.parse(snapshot);
+      if (!(old && ["lecture","drill","exam","cards","errors"].includes(old.tab) &&
+        Array.isArray(old.answers) && old.answers.length === DATA.questions.length &&
+        old.answers.every(s => typeof s === "string") && Array.isArray(old.ratings) &&
+        old.causes && typeof old.causes === "object" && !Array.isArray(old.causes) &&
+        typeof old.done === "boolean" && (old.deadline === null || Number.isFinite(old.deadline)))) {
+        throw new Error("Unrecognized local progress");
+      }
+      state = old;
+    }
+  } catch {
+    if (snapshot === null) {
+      warn();
+    } else {
+      // Never replace unreadable progress with fresh answers on the first render.
+      persistent = false;
+      const target = el("storage");
+      target.textContent = "旧进度无法读取，已保留原记录。本页新作答仅临时有效，请及时导出。";
+      const backup = document.createElement("button");
+      backup.textContent = "下载旧记录备份";
+      backup.onclick = () => downloadText("termfinale-recovery.txt", snapshot, "text/plain");
+      target.append(backup);
+    }
+  }
+  if (window.matchMedia("(max-width: 720px)").matches) el("toggle-guide").click();
+  render();
+  el("busy").hidden = true;
+  el("workbench").hidden = false;
+  timer = setInterval(tick, 500);
+}
+window.addEventListener("pagehide", () => {
+  closed = true;
+  clearInterval(timer);
+  if (release) release();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
+
+async function openSession() {
+  let acquired = false;
+  let started = false;
+  let busyTimer = null;
+  const boot = () => {
+    if (busyTimer) { clearTimeout(busyTimer); busyTimer = null; }
+    if (!started) { started = true; startSession(); }
+  };
+  try {
+    if (navigator.locks) {
+      busyTimer = setTimeout(() => { if (!started && !closed) el("busy").hidden = false; }, 180);
+      await navigator.locks.request(storageKey, () => {
+        if (closed) return;
+        acquired = true;
+        boot();
+        return new Promise(resolve => { release = resolve; });
+      });
+      return;
+    }
+  } catch (error) {
+    if (acquired) {
+      el("busy").hidden = true;
+      console.error(error);
+      return;
+    }
+    // Some local file origins cannot acquire locks.
+  }
+  boot();
+}
+openSession();
+
+// Keep figures in the document for offline and no-script reading.
+const viewer = el("figure-view");
+if (viewer && typeof viewer.showModal === "function") {
+  const pane = el("figure-scroll");
+  let zoom = 1;
+  function resizeFigure(delta) {
+    zoom = Math.min(6, Math.max(1, zoom + delta));
+    pane.firstElementChild.style.width = zoom * 100 + "%";
+    el("figure-scale").textContent = zoom * 100 + "%";
+    el("figure-minus").disabled = zoom === 1;
+    el("figure-plus").disabled = zoom === 6;
+  }
+  function prepareFigures(root) {
+    for (const figure of root.querySelectorAll(".fig-box:not([tabindex])")) {
+      if (viewer.contains(figure) || figure.closest("button")) continue;
+      figure.tabIndex = 0;
+      figure.setAttribute("role", "button");
+      figure.title = "点击或按回车放大查看";
+    }
+  }
+  prepareFigures(document);
+  new MutationObserver(changes => {
+    for (const change of changes) for (const node of change.addedNodes) {
+      if (node.nodeType === 1 && !viewer.contains(node)) prepareFigures(node.parentElement || node);
+    }
+  }).observe(document.body, {childList:true, subtree:true});
+  function showFigure(e) {
+    const figure = e.target.closest(".fig-box");
+    if (!figure || viewer.open || (e.type === "keydown" && !["Enter"," "].includes(e.key))) return;
+    e.preventDefault();
+    const copy = figure.cloneNode(true);
+    copy.removeAttribute("tabindex");
+    copy.removeAttribute("role");
+    copy.removeAttribute("title");
+    pane.replaceChildren(copy);
+    viewer.showModal();
+    resizeFigure(-6);
+    pane.scrollTop = pane.scrollLeft = 0;
+  }
+  document.addEventListener("click", showFigure);
+  document.addEventListener("keydown", showFigure);
+  el("figure-minus").onclick = () => resizeFigure(-0.5);
+  el("figure-plus").onclick = () => resizeFigure(0.5);
+  el("figure-close").onclick = () => viewer.close();
+  viewer.onclose = () => pane.replaceChildren();
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "courses": [
+    {
+      "name": "高数",
+      "topics": [
+        {
+          "name": "导数",
+          "kind": "计算"
+        }
+      ],
+      "blueprint": [
+        {
+          "topic": "导数",
+          "level": 3,
+          "points": 10,
+          "objective": "迁移"
+        }
+      ],
+      "exam_points": 10,
+      "mock_minutes": 10
+    }
+  ]
+}
