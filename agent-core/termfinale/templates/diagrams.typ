@@ -127,7 +127,7 @@
               dy: p.y * 1mm,
               box(width: p.w * 1mm, height: p.h * 1mm)[
                 #set par(first-line-indent: 0pt, justify: false, leading: 0.45em, spacing: 0.35em)
-                #align(al, text(font: fnt, size: sz, weight: wt, fill: col, p.text))
+                #align(al, text(font: fnt, size: sz, weight: wt, fill: col, p.text.split("\n").map(line => [#line]).join(linebreak())))
               ],
             )
           } else if op == "label" {

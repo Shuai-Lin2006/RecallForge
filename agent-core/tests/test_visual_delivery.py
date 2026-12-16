@@ -126,3 +126,84 @@ class VisualDelivery(unittest.TestCase):
                                      edges=[dict(src=str(i), dst=str(i+1)) for i in range(7)]))
         boxes = [p for p in scene["primitives"] if p["op"] == "rect"]
         self.assertTrue(all(a["y"]+a["h"] < b["y"] for a,b in zip(boxes,boxes[1:])))
+
+    def test_same_slide_crops_and_exact_evidence(self):
+        from PIL import ImageDraw
+        from pptx import Presentation
+        from pptx.util import Inches
+        picture = self.root / "both.png"
+        image = Image.new("RGB", (320, 120), "red")
+        ImageDraw.Draw(image).rectangle((160, 0, 319, 119), fill="blue")
+        image.save(picture)
+        self.source = self.root / "课件.pptx"
+        deck = Presentation()
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        slide.shapes.add_picture(str(picture), 0, 0).crop_right = .5
+        slide.shapes.add_picture(str(picture), Inches(4), 0).crop_left = .5
+        deck.save(self.source)
+        directory = self.root / "assets"
+        red, blue = ingest([self.source], assets_dir=directory).assets
+        for rec, rgb in [(red,(255,0,0)), (blue,(0,0,255))]:
+            with Image.open(directory / rec.rel_path) as im:
+                self.assertEqual(im.size, (160,120))
+                self.assertEqual(im.getcolors(), [(19200, rgb)])
+        ref = dict(unit=red.unit_id, asset_id=blue.id, visual_note="已确认左半图为红色")
+        self.topic.update(refs=[ref])
+        self.assertIn("图片错配", str(self.run_tf("check","--brief")["errors"]))
+        ref["asset_id"] = red.id
+        block = dict(kind="figure", asset_id=red.id, caption="左图", unit=blue.unit_id)
+        self.topic["blocks"].append(block)
+        self.assertIn("插图对象错配", str(self.run_tf("check","--brief")["errors"]))
+        block["unit"] = red.unit_id
+        self.assertTrue(self.run_tf("check","--brief")["ok"])
+        self.topic["anchors"] = [dict(block=1, refs=[0], basis="paraphrase")]
+        block.update(unit=blue.unit_id,asset_id=blue.id)
+        self.assertIn("绑定的图片不一致", str(self.run_tf("check","--brief")["errors"]))
+
+    def test_rotated_phone_photo(self):
+        self.source = self.root / "board.jpg"
+        photo = Image.new("RGB", (200,100), "white")
+        exif = photo.getexif()
+        exif[274] = 6
+        photo.save(self.source, exif=exif)
+        asset = ingest([self.source]).assets[0]
+        self.assertEqual((asset.width, asset.height), (100,200))
+
+    def test_reflow_and_unsafe_plot(self):
+        flow = dict(kind="flowchart", steps=[dict(id="a", label="先检查信息是否完整再开始"),dict(id="b", label="继续")],
+                    edges=[dict(src="a",dst="b")])
+        scene = compile_diagram(flow)
+        labels = [p["text"] for p in scene["primitives"] if p["op"]=="textbox"]
+        self.assertIn("\n", labels[0])
+        self.assertEqual(labels[0].replace("\n",""),flow["steps"][0]["label"])
+        flow["steps"][0]["label"] = "超出框高"*20
+        with self.assertRaisesRegex(ValueError,"缩短标签"):
+            compile_diagram(flow)
+        with self.assertRaisesRegex(ValueError,"标记点"):
+            compile_diagram(dict(kind="function_plot",expr="x**2",points=[dict(x=8,y=64)]))
+        with self.assertRaisesRegex(ValueError,"阴影"):
+            compile_diagram(dict(kind="function_plot",expr="1/x",shade_interval=[-1,1]))
+
+    @unittest.skipUnless(shutil.which("typst"), "Typst fixture")
+    def test_exam_caption_and_review_separation(self):
+        import pdfplumber
+        self.source = self.root / "原图.png"
+        Image.new("RGB", (240, 170), "navy").save(self.source)
+        asset = ingest([self.source]).assets[0]
+        ref = dict(unit=asset.unit_id, asset_id=asset.id, visual_note="核对矩形范围和颜色")
+        self.topic.update(refs=[ref])
+        self.topic["blocks"].append(dict(kind="figure",asset_id=asset.id,caption="泄题测试专用图注"))
+        self.pack["exam"] = [dict(id="Q1",topic="算法流程",points=10,prompt="请说明下图的外形及其颜色。",
+                                  answer="深蓝色矩形",steps=["观察四条边与四个直角，确定为矩形（5 分）","观察内部填色为深蓝色（5 分）"],
+                                  asset_ids=[asset.id],verification=dict(verifier="manual_rubric"))]
+        out = self.root / "kit"
+        r = self.run_tf("export","--study-kit","--preview","--out",str(out),"--brief")
+        self.assertTrue(r["ok"], r.get("errors"))
+        self.assertEqual(len(r["delivery"]),4)
+        self.assertEqual(set(r["review_sheets"]),{"lecture","exam","answers"})
+        for name, sheets in r["review_sheets"].items():
+            with Image.open(sheets[0]) as sheet:
+                self.assertGreaterEqual(sheet.width,500)
+            with pdfplumber.open(out/(name+".pdf")) as doc:
+                text = "".join(p.extract_text() for p in doc.pages)
+                self.assertEqual("泄题测试专用图注" in text,name=="lecture")

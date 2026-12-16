@@ -31,6 +31,8 @@
 {"id":"E1","topic":"导数","points":5,"question_type":"auto","prompt":"解释函数在一点可导为何能推出在该点连续。","answer":"增量可写成差商乘以自变量增量，极限为零。","steps":["非零增量时，函数增量等于差商乘以自变量增量（2 分）","差商趋于有限导数，自变量增量趋于零，故函数增量趋于零，即在该点连续（3 分）"],"verification":{"verifier":"manual_rubric"}}
 ```
 
+**配图核对**　每个原图块都用 ledger.assets 中同一条记录的 unit_id 和 id，另用文字引用说明正文。多图同页逐一比对可见内容、标记、裁边和图题，必要时在 anchors 里把图块绑定到对应图片引用。题图检查图片本身、标注及图题是否透露答案。Office 组合图、遮挡层、形状掩膜和图片上的文字框可能不在单张图内，对照整页；不一致就从授权的页面 PDF 裁图。禁止仅凭图片顺序、名称或同页关系推断语义。
+
 4. 直接选择下面一条执行，export 和 web 内含检查，无须重复 check。新目录名按需更换。长任务先保存分章草稿，按章节合并后再统一导出。
 
 | 用户要什么 | 命令 |
@@ -39,6 +41,8 @@
 | 只要讲义 | `tf export profile.json pack.json "笔记.md" --out 讲义 --pdf lecture --brief` |
 | 试卷及独立答案 | `tf export profile.json pack.json "笔记.md" --out 模考 --pdf exam answers --brief` |
 | 只要离线网页或互动练习 | `tf web profile.json pack.json "笔记.md" --out study_app.html` |
+
+有配图或复杂排版的 PDF 给 export 增加 `--preview`（MCP 用 preview=true），随导出生成逐页复核图。按 review_sheets 列表看所有页，放大检查密集图、图注跨页、箭头、表格和公式。发现问题只改对应块，换新目录重出并复查，沿用相同来源参数。复核图放在内部 review 目录，可能有答案，不能随试卷发给学生。无法看图时如实说明哪些部分待复核。
 
 5. 对齐承诺。明确指定题数时给 export 加 `--expect-exam 10`、`--expect-drills 5` 等对应参数，数字以实际约定为准。全套包含试题和单独的答案，已约定练习时写入 drills。只用 MCP 的宿主可调用 tf_export，传 study_kit=true、brief=true，或用 pdf 数组和 with_web 选择单项，题量参数为 expect_exam 和 expect_drills。
 6. 查看每节 lecture_images、lecture_diagrams、auto_visuals 与网页 lecture_figures；assets_extracted 只表示提取数量。遇到建议配图、指图缺图和未展示的警告，逐项检查后补图或说明理由。对照 coverage.teaching_counts 逐节核对约定例题、练习和试卷分布。抽取每节最难的地方检查“为何成立、何时能用、容易错在哪里”。发现只有标题、把定义换词重复、题解跳步或例题只换数字时，回到原文改写。按学生要求选择表达方式，速查表无需扩写。不要靠凑字数或凑题数过关。

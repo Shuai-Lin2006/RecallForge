@@ -101,6 +101,9 @@ def _check_evidence_ref(
         if (asset.source_sha256, asset.source_location) != (u.sha256, u.location):
             errors.append(f"{topic_name} 图片与引用原页不符")
             return
+        if u.asset_id and u.asset_id != ref.asset_id:
+            errors.append(f"{topic_name} 同页图片错配：{ref.unit} 对应 {u.asset_id}，不能绑定 {ref.asset_id}")
+            return
         referenced_assets.add(ref.asset_id)
     if ref.crop is not None:
         x0, y0, x1, y1 = ref.crop
@@ -209,13 +212,17 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
     assets = {a.id: a for a in linked.assets}
     if len(assets) != len(linked.assets):
         errors.append("图片资产编号重复")
+    page_assets = {}
     for asset in assets.values():
+        page_assets.setdefault((asset.source_sha256, asset.source_location), set()).add(asset.id)
         anchor = units.get(asset.unit_id)
         if not anchor or (anchor.sha256, anchor.location) != (
             asset.source_sha256,
             asset.source_location,
         ):
             errors.append(f"{asset.id} 图片与引用原页不符")
+        elif anchor.asset_id and anchor.asset_id != asset.id:
+            errors.append(f"{asset.id} 图片与原始对象编号不符")
     if len(units) != len(linked.units):
         errors.append("证据编号重复")
     selected = next(c for c in profile.courses if c.name == pack.course)
@@ -390,6 +397,8 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                             f"{key} 与讲义例题 {ex_key} 题干高度重合，请确认已做条件迁移而非原样复用例题"
                         )
                         break
+        if len(set(asset_ids)) != len(asset_ids):
+            errors.append(f"{key} 重复附加同一题图，请核对编号")
         if len(set(options)) != len(options):
             errors.append(f"{key} 选项重复")
         if spec_dict and spec_dict["verifier"] == "objective_key":
@@ -497,6 +506,18 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                     errors.append(f"{key} 解析结论与答案冲突")
 
     # 1. Check all TopicModules, evidence refs, media assets, prose, and worked examples
+    for item in [*pack.topics, *pack.drills, *pack.exam]:
+        for ref in item.refs:
+            asset = assets.get(ref.asset_id)
+            unit = units.get(ref.unit)
+            if asset and unit and not unit.asset_id and len(page_assets[(asset.source_sha256, asset.source_location)]) > 1:
+                errors.append(f"{item.topic} 同页多图，图片证据请绑定 {asset.unit_id}，文字另用独立引用")
+        for aid in getattr(item, "asset_ids", []):
+            asset = assets.get(aid)
+            if asset and len(page_assets[(asset.source_sha256, asset.source_location)]) > 1:
+                if not any(r.asset_id == aid and r.unit == asset.unit_id for r in item.refs):
+                    warnings.append(f"{item.topic} 题图 {aid} 所在页有多图，请核对 {asset.unit_id} 与题干是否匹配")
+
     for ti, tm in enumerate(pack.topics):
         if tm.topic not in scope:
             continue
@@ -521,7 +542,8 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             )
 
         ex_count = 0
-        for blk in tm.blocks:
+        anchors = {a.block: a.refs for a in tm.anchors}
+        for bi, blk in enumerate(tm.blocks):
             if blk.kind == "paragraph":
                 prose.append(blk.text)
             elif blk.kind == "concept":
@@ -545,6 +567,10 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                         else:
                             fallback_id = source_unit.asset_id
                     if fallback_id:
+                        if blk.source_unit and blk.asset_id:
+                            original = units.get(blk.source_unit)
+                            if not original or original.asset_id != fallback_id:
+                                errors.append(f"{tm.topic} 公式回退图片与指定原始对象不符")
                         if fallback_id not in assets:
                             errors.append(f"{tm.topic} 公式块引用了未知资产 {fallback_id}")
                         else:
@@ -561,6 +587,9 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                     errors.append(f"{tm.topic} 插图引用了未知资产 {blk.asset_id}")
                 else:
                     asset = assets[blk.asset_id]
+                    bound = {tm.refs[i].asset_id for i in anchors.get(bi, []) if tm.refs[i].asset_id}
+                    if bound and blk.asset_id not in bound:
+                        errors.append(f"{tm.topic} 插图 {blk.asset_id} 与教学块绑定的图片不一致")
                     if blk.unit:
                         unit = units.get(blk.unit)
                         if not unit or (asset.source_sha256, asset.source_location) != (
@@ -568,6 +597,13 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                             unit.location,
                         ):
                             errors.append(f"{tm.topic} 插图与引用原页不符")
+                        elif unit.asset_id and unit.asset_id != blk.asset_id:
+                            errors.append(f"{tm.topic} 插图对象错配：{blk.unit} 对应 {unit.asset_id}，请核对原图")
+                    if len(page_assets[(asset.source_sha256, asset.source_location)]) > 1:
+                        if not (blk.unit and units.get(blk.unit) and units[blk.unit].asset_id == blk.asset_id) and not any(
+                            r.asset_id == blk.asset_id and r.unit == asset.unit_id for r in tm.refs
+                        ):
+                            errors.append(f"{tm.topic} 同页多图，请实看 {blk.asset_id} 后把 figure.unit 绑定到 {asset.unit_id}")
                     referenced_assets.add(blk.asset_id)
                 if blk.unit:
                     if blk.unit not in units:

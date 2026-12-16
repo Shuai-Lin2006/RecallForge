@@ -79,11 +79,32 @@ class AssetRecord(Record):
 
 
 def normalize_image_bytes(
-    blob: bytes, *, min_side: int = 16, max_side: int = 2200
+    blob: bytes, *, min_side: int = 16, max_side: int = 2200,
+    crop=None, flip_x=False, flip_y=False, rotation=0.0, orient=False,
 ) -> tuple[bytes, int, int]:
     """Decode arbitrary raster bytes and normalize to print-safe opaque RGB PNG."""
     with Image.open(io.BytesIO(blob)) as im:
         im.load()
+        if orient:
+            from PIL import ImageOps
+            im = ImageOps.exif_transpose(im)
+        if crop and any(crop):
+            left, top, right, bottom = crop
+            # Negative insets add padding in Office. Never allow a crop to
+            # allocate an unbounded image or expose previously hidden pixels.
+            if not all(-1 <= v <= 1 for v in crop):
+                raise ValueError("图片裁剪超出范围，请查看原页")
+            box = (round(left*im.width), round(top*im.height),
+                   round((1-right)*im.width), round((1-bottom)*im.height))
+            if (box[2]-box[0]) * (box[3]-box[1]) > 64000000:
+                raise ValueError("图片裁剪范围过大")
+            if min(crop) < 0:
+                im = im.convert("RGBA")
+            im = im.crop(box)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if flip_y:
+            im = im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         w, h = im.size
         if min(w, h) < min_side:
             raise ValueError("图像尺寸过小")
@@ -100,6 +121,12 @@ def normalize_image_bytes(
                 (max(1, int(rgb.width * ratio)), max(1, int(rgb.height * ratio))),
                 Image.Resampling.LANCZOS,
             )
+        if rotation % 360:
+            rgb = rgb.rotate(-rotation, resample=Image.Resampling.BICUBIC,
+                             expand=True, fillcolor="white")
+            rgb.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+        # Do not propagate metadata or orientation to PDF and browser decoders.
+        rgb.info.clear()
         out = io.BytesIO()
         rgb.save(out, format="PNG", compress_level=_PNG_COMPRESS_LEVEL)
         return out.getvalue(), rgb.width, rgb.height

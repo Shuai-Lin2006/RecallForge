@@ -1,3 +1,9 @@
+# 1.2.1 · Visual fidelity and export speed
+
+- Match evidence to individual images on crowded pages, respect picture-local Office crops and rotation, normalize phone photos and prevent lecture captions from appearing in exam figures.
+- Check PDF raster margins, add private page sheets via export --preview, and improve graph spacing, label wrapping and plot validation.
+- Compile independent PDF volumes with at most two workers, share the input hashes and retain per-volume checks on cache hits. The v1.2.0 handbook remains applicable and is unchanged.
+
 # 1.2.0 · 2026-12-16
 
 - Add topic-level visual requirements, reviewed source images, short process diagrams, visual coverage and subject-specific guidance. Both sample courses include a tangent plot.

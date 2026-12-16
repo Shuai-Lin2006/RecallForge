@@ -961,7 +961,8 @@ def compile_publication(
         if chk.get("vector_diagram"):
             figs.append(vector_figure(chk["vector_diagram"], f"{idx + 1}.{len(figs) + 1}"))
         for aid in item.asset_ids:
-            fb = build_figure_for_asset(aid, f"{idx + 1}.{len(figs) + 1}")
+            # A lecture caption or Office alt text can contain the solution.
+            fb = build_figure_for_asset(aid, f"{idx + 1}.{len(figs) + 1}", "题图")
             if fb:
                 figs.append(fb)
         space, style, lines = compute_answer_layout(

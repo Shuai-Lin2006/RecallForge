@@ -75,9 +75,11 @@ def inspect_visuals(pack, checked, counts, errors, warnings):
                         for c in checked.values() if c["slot"] == "example" and c["topic"] == topic.topic)
         row.update(lecture_images=assets, lecture_diagrams=diagrams,
                    auto_visuals=len(refs) + int(seq is not None))
+        body = " ".join(text)
+        if not assets and re.search(_HINTS[0][0], body, re.I) and diagrams:
+            warnings.append(f"{topic.topic} 仅有示意图，形态辨认需核对脱敏原图，不能用步骤图替代")
         if assets + diagrams:
             continue
-        body = " ".join(text)
         if topic.visual_mode == "required":
             errors.append(f"{topic.topic} 约定配图但讲义缺图，请添加 figure 或 diagram；仅引用图片不等于展示")
         if _LOOK.search(body):

@@ -182,6 +182,7 @@ def execute(argv):
                 "--brief", action="store_true", help="只显示结论、覆盖范围与待复核项"
             )
         if action == "export":
+            cmd.add_argument("--preview", action="store_true", help="逐页渲染 PDF 复核图，保存在内部 review 目录")
             cmd.add_argument("--study-kit", action="store_true",
                              help="一次交付讲义、试卷、答案 PDF 和离线网页")
             cmd.add_argument("--expect-exam", type=int, help="学生要求的准确试题数")
@@ -547,6 +548,7 @@ def execute(argv):
             enable_ocr=a.ocr,
             render_native_shapes=not a.no_render_slides,
             extras=extras,
+            preview=a.preview,
             documents=a.pdf or (("lecture", "exam", "answers", "cram") if a.all_outputs else None),
         )
     if getattr(a, "brief", False):
@@ -565,6 +567,8 @@ def execute(argv):
         }
         if "output" in report:
             summary["delivery"] = report["delivery"]
+            if a.preview:
+                summary["review_sheets"] = {k: v["review_sheets"] for k, v in report["output"].items()}
             summary["pdf_files"] = [str(a.out / (name + ".pdf")) for name in report["output"]]
             summary["pages"] = {
                 name: info["page_count"] for name, info in report["output"].items()

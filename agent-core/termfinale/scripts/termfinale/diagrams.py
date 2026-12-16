@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import unicodedata
 from collections import deque
 from typing import Any
 
@@ -69,6 +70,24 @@ def _arrow_head(
     ]
 
 
+def _label_width(text):
+    # Full-width CJK and conservative proportional Latin widths in ems.
+    return sum(1 if unicodedata.east_asian_width(ch) in ("W", "F") else
+               .82 if ch.isupper() or ch in "wm" else .60 for ch in text)
+
+
+def _wrap_label(text, width, size=7.3):
+    limit = width / (size * .37)
+    lines = []
+    current = ""
+    for ch in text:
+        if current and _label_width(current + ch) > limit:
+            lines.append(current.rstrip())
+            current = ""
+        current += ch
+    return lines + [current]
+
+
 def _make_scene(
     kind: str,
     width_mm: float,
@@ -76,6 +95,15 @@ def _make_scene(
     caption: str,
     primitives: list[dict[str, Any]],
 ) -> dict[str, Any]:
+    if kind in ("flowchart", "matrix_2x2"):
+        for box in primitives:
+            if box["op"] != "textbox":
+                continue
+            lines = [line for para in box["text"].splitlines()
+                     for line in _wrap_label(para, box["w"] - 1, box["size"])]
+            if len(lines) * box["size"] * .48 > box["h"] + .35:
+                raise ValueError(f"图内文字超出框高，请缩短标签或移至图注：{box['text'][:35]}")
+            box["text"] = "\n".join(lines)
     payload = dict(
         kind=kind,
         width_mm=round(width_mm, 2),
@@ -136,6 +164,11 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
         if spec.get("y_max") is not None
         else max(valid_y)
     )
+    if spec.get("shade_interval"):
+        if spec.get("y_min") is None:
+            y_min = min(y_min, 0)
+        if spec.get("y_max") is None:
+            y_max = max(y_max, 0)
     if y_min >= y_max and (spec.get("y_min") is not None or spec.get("y_max") is not None):
         raise ValueError("函数图 y 范围无效或没有覆盖曲线")
     if y_min >= y_max:
@@ -183,14 +216,17 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
             a, b = b, a
         a = max(x_min, a)
         b = min(x_max, b)
-        y0_px = my(0.0 if y_min <= 0 <= y_max else y_min)
+        if a >= b or not (y_min <= 0 <= y_max):
+            raise ValueError("积分阴影需要可见的区间与零轴，请调整范围")
+        y0_px = my(0.0)
         poly: list[list[float]] = [[mx(a), y0_px]]
         steps = 48
         for i in range(steps + 1):
             xi = a + (b - a) * i / steps
             yi = _eval_fn(expr, xi)
-            if yi is not None:
-                poly.append([mx(xi), my(yi)])
+            if yi is None or yi < y_min or yi > y_max:
+                raise ValueError("阴影区间有未定义或越界的采样点，请核实范围")
+            poly.append([mx(xi), my(yi)])
         poly.append([mx(b), y0_px])
         if len(poly) >= 4:
             prims.append(dict(op="polygon", pts=poly, fill="navy_tint", stroke=0.0))
@@ -295,6 +331,8 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
         )
     # Marked points
     for p in spec.get("points") or []:
+        if not (x_min <= float(p["x"]) <= x_max and y_min <= float(p["y"]) <= y_max):
+            raise ValueError("标记点超出绘图区，请调整坐标范围")
         px, py = mx(float(p["x"])), my(float(p["y"]))
         prims.append(dict(op="circle", x=px, y=py, r=1.35, fill="crimson", color="crimson", stroke=0.5))
         if p.get("label"):
@@ -323,16 +361,20 @@ def _compile_tree_graph(spec: dict[str, Any]) -> dict[str, Any]:
     coords: dict[str, tuple[float, float]] = {}
 
     if layout == "linear":
-        h = 30.0
+        if len(node_ids) > 9:
+            raise ValueError("线性图节点过密，建议分段或改为圆形布局")
+        w = 136.0 if len(node_ids) > 6 else w
+        h = 38.0
         pad_x = 12.0
         span = w - 2 * pad_x
         for i, nid in enumerate(node_ids):
             x = w / 2.0 if len(node_ids) == 1 else pad_x + span * i / (len(node_ids) - 1)
             coords[nid] = (round(x, 2), round(h / 2.0, 2))
     elif layout == "circle":
-        h = 62.0
+        rx = min(50.0, 14.0 + len(node_ids) * 3.0)
+        ry = max(min(22.0, 11.0 + len(node_ids) * 1.6), len(node_ids) * 2.05)
+        w, h = max(w, 2*rx + 32), max(62.0, 2*ry + 38)
         cx, cy = w / 2.0, h / 2.0
-        rx, ry = min(38.0, 14.0 + len(node_ids) * 3.0), min(22.0, 11.0 + len(node_ids) * 1.6)
         for i, nid in enumerate(node_ids):
             ang = -math.pi / 2 + 2.0 * math.pi * i / len(node_ids)
             coords[nid] = (round(cx + rx * math.cos(ang), 2), round(cy + ry * math.sin(ang), 2))
@@ -361,8 +403,11 @@ def _compile_tree_graph(spec: dict[str, Any]) -> dict[str, Any]:
         for nid in node_ids:
             layers.setdefault(depth[nid], []).append(nid)
         n_layers = max(layers) + 1
-        h = max(36.0, min(68.0, 16.0 + n_layers * 15.0))
-        pad_y = 9.0
+        h = max(36.0, 22.0 + (n_layers-1) * 16.0)
+        if h > 194 or max(map(len, layers.values())) > 8:
+            raise ValueError("树图过密，请把较深或较宽的子树分开绘制")
+        w = 136.0 if max(map(len, layers.values())) > 5 else w
+        pad_y = 11.0
         for lv, items in layers.items():
             y = h / 2.0 if n_layers == 1 else pad_y + (h - 2 * pad_y) * lv / (n_layers - 1)
             pad_x = 14.0
@@ -857,7 +902,12 @@ def _compile_matrix_2x2(spec: dict[str, Any]) -> dict[str, Any]:
     quads = spec.get("quadrants") or []
     if len(quads) != 4:
         raise ValueError("四象限矩阵须严格提供 4 个象限（左上、右上、左下、右下）")
-    w, h = 136.0, 60.0
+    # Reserve space for every bullet, including wrapped text in either renderer.
+    rows = max(sum(len(_wrap_label("• " + item, 49.5, 7.4)) for item in q["items"])
+               for q in quads)
+    w, h = 136.0, max(60.0, 35.0 + rows * 8.0)
+    if h > 180:
+        raise ValueError("四象限项目过长，请拆分图表或把解释移至正文")
     ml, mt = 21.0, 6.5
     gw, gh = w - ml - 4.0, h - mt - 9.5
     cw, ch = gw / 2.0, gh / 2.0

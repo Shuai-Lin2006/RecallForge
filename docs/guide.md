@@ -4,7 +4,7 @@
 
 ## Choose an installation · 选择安装方式
 
-**Student ZIP** — Extract `RecallForge-1.2.0.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
+**Student ZIP** — Extract `RecallForge-1.2.1.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
 
 **学生安装包**解压后进入 RecallForge 目录。**Git 源码**进入 agent-core 目录。下列安装命令都从这里执行。目标是另外的课程目录，日常只需打开课程目录。
 
@@ -29,7 +29,7 @@ Use Python 3.12. Use only the extensions you need. Optional models can require s
 ## Connect a desktop skill · 桌面技能
 
 1. **Codex / Antigravity / DSH NEXT.** Open your course as a local workspace. Check for `.agents/skills/termfinale/SKILL.md`. DSH additionally uses the project alias `.dsh/skills/termfinale`. Start a new session and explicitly request the skill. Claude Code uses `.claude/skills/termfinale`. Its native runtime has not been tested here.
-2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.2.0/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
+2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.2.1/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
 3. **Doubao Work on macOS.** Keep the course-specific core installed. From the unzipped installer directory, run the commands below once. Stop if the skill already exists and compare versions before updating.
 
 ```sh

@@ -228,6 +228,11 @@ def inspect_pdf(
                     f"{path.name} 第 {i} 页文字越界 (x0={sample['x0']:.1f}, x1={sample['x1']:.1f}, top={sample['top']:.1f}, bottom={sample['bottom']:.1f})"
                 )
 
+            for img in page.images:
+                if (img["x0"] < 16 or img["x1"] > w-16 or img["top"] < 8
+                        or img["bottom"] > h-8 or img["width"] <= 0 or img["height"] <= 0):
+                    raise ValueError(f"{path.name} 第 {i} 页图片越界或尺寸无效，请检查原图和图框")
+
             # Inspect body lines (exclude header < 54pt and footer > h - 54pt)
             body_chars = [
                 c for c in page.chars if 54 <= c["top"] <= h - 54 and c["x0"] >= 42
@@ -299,6 +304,7 @@ def inspect_pdf(
                     characters=len(stripped),
                     width=round(w),
                     height=round(h),
+                    raster_images=len(page.images),
                     body_lines=len(body_lines),
                     vertical_fill=v_fill,
                 )
@@ -334,6 +340,7 @@ def inspect_pdf(
             cjk_font_glyphs=font_report["checked_cjk_font_glyphs"] > 0,
             text_decoded=all(p["characters"] >= 25 for p in pages_info),
             no_text_overflow=True,
+            no_raster_overflow=True,
             no_blank_pages=True,
             no_heading_orphans=True,
             no_orphan_solution_lead=True,
@@ -478,3 +485,35 @@ def make_comparison_sheet(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path)
     return out_path
+
+
+def review_sheets(path: Path, directory: Path) -> list[Path]:
+    """Render final pages in bounded batches, including cache hits. Keep reviews private."""
+    from PIL import Image, ImageDraw
+    import pypdfium2 as pdfium
+
+    directory.mkdir(exist_ok=True)
+    output = []
+    with pdfium.PdfDocument(path) as doc:
+        for start in range(0, len(doc), 6):
+            end = min(start + 6, len(doc))
+            cols = min(2, end - start)
+            canvas = Image.new("RGB", (cols * 520, ((end-start+1)//2) * 748), "#e5eaef")
+            draw = ImageDraw.Draw(canvas)
+            for i in range(start, end):
+                row, col = divmod(i-start, cols)
+                x, y = col*520 + 10, row*748 + 8
+                page = doc[i]
+                try:
+                    bitmap = page.render(scale=500/page.get_width())
+                    try:
+                        canvas.paste(bitmap.to_pil(), (x, y))
+                    finally:
+                        bitmap.close()
+                finally:
+                    page.close()
+                draw.text((x, y+714), f"{path.stem}   {i+1} / {len(doc)}", fill="#1a3448")
+            target = directory / f"{path.stem}-{start+1:03d}-{end:03d}.jpg"
+            canvas.save(target, quality=89)
+            output.append(target)
+    return output

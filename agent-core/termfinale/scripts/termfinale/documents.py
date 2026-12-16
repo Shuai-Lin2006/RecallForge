@@ -176,6 +176,25 @@ def _validate_sources(paths: list[Path]) -> None:
             raise ValueError("输入合计超过 256 MiB")
 
 
+def _office_picture(blob, picture, unit):
+    """Apply the picture-local DrawingML transform before encoding student assets."""
+    fill = picture.find("{*}blipFill")
+    rect = fill.find("{*}srcRect") if fill is not None else None
+    transform = picture.find("{*}spPr/{*}xfrm")
+    def fraction(side):
+        value = rect.get(side, "0") if rect is not None else "0"
+        return float(value[:-1])/100 if value.endswith("%") else float(value)/100000
+
+    crop = tuple(fraction(side) for side in "ltrb")
+    attrs = transform.attrib if transform is not None else {}
+    opts = dict(crop=crop, flip_x=attrs.get("flipH") in ("true", "1"),
+                flip_y=attrs.get("flipV") in ("true", "1"),
+                rotation=float(attrs.get("rot", 0))/60000)
+    if any(crop) or opts["flip_x"] or opts["flip_y"] or opts["rotation"]:
+        unit.detail["picture_transform"] = opts
+    return normalize_image_bytes(blob, **opts)
+
+
 def _ingest_internal(
     paths: list[Path],
     *,
@@ -394,7 +413,7 @@ def _ingest_internal(
                         buf.append(ln)
                 _flush_md(len(lines))
             elif suffix in (".png", ".jpg", ".jpeg", ".webp"):
-                png_b, iw, ih = normalize_image_bytes(raw)
+                png_b, iw, ih = normalize_image_bytes(raw, orient=True)
                 u_img = emit(
                     "IMG1",
                     "figure",
@@ -641,7 +660,7 @@ def _ingest_internal(
                                 },
                             )
                             try:
-                                png_b, iw, ih = normalize_image_bytes(blob)
+                                png_b, iw, ih = _office_picture(blob, s._element, u_fig)
                                 attach_asset(
                                     u_fig,
                                     png_bytes=png_b,
@@ -758,7 +777,7 @@ def _ingest_internal(
                         )
                         if part is not None:
                             try:
-                                png_b, iw, ih = normalize_image_bytes(part.blob)
+                                png_b, iw, ih = _office_picture(part.blob, draw.getparent().getparent(), u_fig)
                                 attach_asset(
                                     u_fig,
                                     png_bytes=png_b,
@@ -845,7 +864,7 @@ def _ingest_internal(
 
 
 # Bump when parser, OCR, asset extraction or normalization semantics change.
-_INGEST_CACHE_SCHEMA = 3
+_INGEST_CACHE_SCHEMA = 4
 
 
 def _file_sha256(path: Path) -> str:

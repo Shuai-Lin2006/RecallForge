@@ -155,7 +155,7 @@ def _publication_projection(publication, name: str) -> dict:
     cram -> meta/chapters/drills/plan_topics/schedule/citations. Hashing this
     projection lets an edit to one output avoid invalidating the other three.
     """
-    data = publication.model_dump(mode="json")
+    data = publication
     fields = {
         "lecture": ("meta", "chapters", "citations"),
         "exam": ("meta", "exam_sections"),
@@ -166,7 +166,7 @@ def _publication_projection(publication, name: str) -> dict:
 
 
 def _typst_cache_key(
-    work: Path,
+    inputs: dict,
     name: str,
     publication,
     *,
@@ -175,25 +175,15 @@ def _typst_cache_key(
     open_license_fonts: bool,
     expect_math: bool,
 ) -> str:
-    files = []
-    for path in sorted(work.rglob("*")):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(work)
-        if "ready" in rel.parts:
-            continue
-        if rel.name == "publication.json":
-            continue
-        if rel.name in {f"{d}.typ" for d in _TYPST_DOCS} and rel.name != f"{name}.typ":
-            continue
-        files.append((str(rel), sha(path.read_bytes())))
+    files = [(rel, digest) for rel, digest in inputs["files"]
+             if rel not in {f"{doc}.typ" for doc in _TYPST_DOCS if doc != name}]
     payload = {
         "schema": _TYPST_CACHE_SCHEMA,
         "name": name,
         "publication": _publication_projection(publication, name),
         "files": files,
-        "typst": _typst_version(),
-        "font_paths": font_path_args(),
+        "typst": inputs["version"],
+        "font_paths": inputs["fonts"],
         "fonts": [sans, serif, open_license_fonts],
         "expect_math": expect_math,
     }
@@ -276,6 +266,7 @@ def publish(
     enable_ocr: bool = False,
     render_native_shapes: bool = True,
     extras=None,
+    preview=False,
     documents=None,
 ):
     if not report["ok"]:
@@ -498,44 +489,56 @@ def publish(
 
         dest = work / "ready"
         dest.mkdir()
+        # Hash immutable inputs once per export. A fallback rewrites the shared
+        # equation files, so invalidate every pending result in that case.
+        from concurrent.futures import ThreadPoolExecutor
+
+        names = list(dict.fromkeys(documents))
+        command = typst_command()
+        inputs = dict(version=_typst_version(), fonts=font_path_args())
+        def refresh_inputs():
+            inputs["files"] = [
+                (path.name, sha(path.read_bytes()))
+                for path in sorted(work.iterdir()) if path.is_file() and path.name != "publication.json"
+            ]
+
+        def key_for(name):
+            return _typst_cache_key(inputs, name, pub_dict, sans=sans, serif=serif,
+                                    open_license_fonts=open_license_fonts, expect_math=name in math_docs)
+
+        def compile_volume(name):
+            try:
+                return subprocess.run(
+                    [*command, "compile", "--root", ".", *inputs["fonts"],
+                     name + ".typ", "ready/" + name + ".pdf"],
+                    cwd=work, capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", timeout=45,
+                )
+            except subprocess.TimeoutExpired:
+                raise ValueError(f"{name}.pdf 排版超时") from None
+
+        refresh_inputs()
+        keys = {name: key_for(name) for name in names}
+        hits = set()
+        pending = {}
+        # Only independent Typst processes run in parallel. PDFium and QA stay serial.
+        with ThreadPoolExecutor(max_workers=min(2, os.cpu_count() or 1)) as pool:
+            for name in names:
+                raw = _read_typst_cache(keys[name], name)
+                if raw is None:
+                    pending[name] = pool.submit(compile_volume, name)
+                else:
+                    (dest / (name + ".pdf")).write_bytes(raw)
+                    hits.add(name)
+
         stats = {}
-        for name in dict.fromkeys(documents):
-            doc_has_math = name in math_docs
-            cache_key = _typst_cache_key(
-                work,
-                name,
-                publication,
-                sans=sans,
-                serif=serif,
-                open_license_fonts=open_license_fonts,
-                expect_math=doc_has_math,
-            )
-            cached_pdf = _read_typst_cache(cache_key, name)
+        for name in names:
+            cache_key = keys[name]
             cacheable = True
-            if cached_pdf is not None:
-                (dest / (name + ".pdf")).write_bytes(cached_pdf)
-            else:
+            if name not in hits:
                 for attempt in range(2):
-                    try:
-                        p = subprocess.run(
-                            [
-                                *typst_command(),
-                                "compile",
-                                "--root",
-                                ".",
-                                *font_path_args(),
-                                name + ".typ",
-                                "ready/" + name + ".pdf",
-                            ],
-                            cwd=work,
-                            capture_output=True,
-                            text=True,
-                            encoding="utf-8",
-                            errors="replace",
-                            timeout=45,
-                        )
-                    except subprocess.TimeoutExpired:
-                        raise ValueError("排版超时") from None
+                    job = pending.pop(name, None)
+                    p = job.result() if job else compile_volume(name)
                     if not p.returncode and "warning:" not in p.stderr:
                         break
                     rows = {
@@ -577,6 +580,11 @@ def publish(
                         "部分公式改用纯文本，publication.json 已保留原文，请核对 " + "、".join(sorted(failed))
                     )
                     write_expressions()
+                    refresh_inputs()
+                    pending.clear()
+                    hits.difference_update(names[names.index(name)+1:])
+                    for remaining in names[names.index(name)+1:]:
+                        keys[remaining] = key_for(remaining)
             # Only require math font embedding on documents that actually contain SymPy display math
             doc_has_math = name in math_docs
             stats[name] = inspect_pdf(
@@ -585,13 +593,17 @@ def publish(
                 strict_open_fonts=open_license_fonts,
             )
 
+            if preview:
+                from .pdf_qa import review_sheets
+                sheets = review_sheets(dest / (name + ".pdf"), dest / "review")
+                stats[name]["review_sheets"] = [str((out / "review" / f.name).absolute()) for f in sheets]
             sparse = stats[name].get("sparse_review")
             if sparse:
                 report["warnings"].append(
                     f"{name}.pdf 第 {sparse} 页正文稀少，请核对分页或答题留白"
                 )
             # Store only after the full inherited PDF quality check passes.
-            if cacheable and cached_pdf is None:
+            if cacheable and name not in hits:
                 _write_typst_cache(cache_key, name, (dest / (name + ".pdf")).read_bytes())
 
         # Persist materialized visual assets alongside exported PDFs for full provenance

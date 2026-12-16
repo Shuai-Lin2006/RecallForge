@@ -167,6 +167,7 @@ TOOLS: list[dict[str, Any]] = [
                 "brief": {"type": "boolean"},
                 "all_outputs": {"type": "boolean"},
                 "study_kit": {"type": "boolean"},
+                "preview": {"type": "boolean"},
                 "with_web": {"type": "boolean"},
                 "pdf": {"type": "array", "minItems": 1, "uniqueItems": True,
                         "items": {"enum": ["lecture", "exam", "answers", "cram"]}},
@@ -390,7 +391,7 @@ def _build_argv(name: str, args: dict[str, Any]) -> list[str]:
         if action in ("check", "export") and args.get("brief"):
             argv.append("--brief")
         if action == "export":
-            for key in ("all_outputs", "study_kit", "with_web"):
+            for key in ("all_outputs", "study_kit", "with_web", "preview"):
                 if args.get(key):
                     argv.append("--" + key.replace("_", "-"))
             if "pdf" in args:
