@@ -1,7 +1,7 @@
 #import "reading.typ": *
 #show: edition.with("课程讲义")
 #set text(size: 11.3pt)
-#set par(leading: 0.68em)
+#set par(leading: 0.66em, spacing: 0.65em)
 
 #title-line(doc.meta.title, eyebrow: doc.meta.course + " · 课程讲义")
 #if doc.meta.subtitle != none {
@@ -239,18 +239,32 @@
     if s.authored_summary != none and not s.blocks.any(b => b.at("text", default: none) == s.authored_summary) {
       flow-text(rich(s.authored_summary))
     }
-    for b in s.blocks { render(b) }
-    for k in s.key_points {
-      block(above: 5pt, below: 5pt)[#text(font: sans-font, weight: "bold", fill: book-navy)[注]　#rich(k)]
+    // Keep a short closing explanation and its cautions together. Long
+    // sections still break normally; never shrink the type to fill a page.
+    let last-section = ch.number == doc.chapters.last().number and s.number == ch.sections.last().number
+    let recap = {
+      for k in s.key_points {
+        block(above: 5pt, below: 5pt)[#text(font: sans-font, weight: "bold", fill: book-navy)[注]　#rich(k)]
+      }
+      for pitfall in s.pitfalls {
+        block(above: 5pt, below: 5pt)[#text(font: sans-font, weight: "bold", fill: key-crimson)[注意]　#rich(pitfall)]
+      }
+      for note in s.notes { flow-text(small(rich(note))) }
+      let locs = s.citations.map(c => c.file + " " + c.location).dedup()
+      if locations.len() > 1 and locs.len() > 0 {
+        block(above: 5pt, below: 2pt)[#text(font: serif-font, size: 8.2pt, fill: ink-faint)[参考来源：#locs.join("、")]]
+      }
+      if last-section {
+        for ref in doc.meta.references { flow-text(small(rich(ref))) }
+      }
     }
-    for pitfall in s.pitfalls {
-      block(above: 5pt, below: 5pt)[#text(font: sans-font, weight: "bold", fill: key-crimson)[注意]　#rich(pitfall)]
-    }
-    for note in s.notes { flow-text(small(rich(note))) }
-    let locs = s.citations.map(c => c.file + " " + c.location).dedup()
-    if locations.len() > 1 and locs.len() > 0 {
-      block(above: 5pt, below: 2pt)[#text(font: serif-font, size: 8.2pt, fill: ink-faint)[参考来源：#locs.join("、")]]
+    let has-notes = s.key_points.len() + s.pitfalls.len() + s.notes.len() > 0 or (last-section and doc.meta.references.len() > 0)
+    if has-notes and s.blocks.len() > 1 {
+      for b in s.blocks.slice(0, -1) { render(b) }
+      keep([#render(s.blocks.last())#recap], limit: 80mm)
+    } else {
+      for b in s.blocks { render(b) }
+      recap
     }
   }
 }
-#for ref in doc.meta.references { flow-text(small(rich(ref))) }
