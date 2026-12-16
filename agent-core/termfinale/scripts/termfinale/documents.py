@@ -935,11 +935,27 @@ def _ingest_cached(
     pages: str | None,
 ) -> tuple[Ledger, AssetStore]:
     _validate_sources(paths)
-    # Explicit assets directories have user-visible file lifecycle semantics;
-    # leave those calls uncached so all existing persistence behavior is exact.
+    # Reuse the content cache even when a host requests an image directory.
+    # Always create fresh outputs, never cache user-specific paths.
+    if assets_dir is not None:
+        from .outputs import new_file
+        target = AssetStore(persist_dir=assets_dir)
+        ledger, cached = _ingest_cached(
+            paths, assets_dir=None, enable_ocr=enable_ocr, render_native_shapes=render_native_shapes,
+            regions=regions, layout=layout, pages=pages,
+        )
+        for rec in ledger.assets:
+            if not re.fullmatch(r"(?:ast-[a-f0-9]{8}-[0-9]+|crop-[a-f0-9]{32})", rec.id):
+                raise ValueError("图片资产编号无效")
+            rec.rel_path = rec.id + ".png"
+            with new_file(assets_dir / rec.rel_path) as tmp:
+                tmp.write_bytes(cached.get_bytes(rec.id))
+        target.records = list(ledger.assets)
+        target._blobs = cached._blobs
+        return ledger, target
     # If an optional --layout dependency is absent, let the real parser raise
     # its actionable Java/OpenDataLoader error instead of hiding it behind a hit.
-    if assets_dir is not None or (
+    if (
         layout and not (find_spec("opendataloader_pdf") and shutil.which("java"))
     ):
         return _ingest_internal(

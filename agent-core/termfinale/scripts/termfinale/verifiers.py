@@ -12,6 +12,7 @@ Strict three-tier honesty contract:
 from __future__ import annotations
 
 import ast
+from functools import lru_cache
 import math
 import re
 import statistics
@@ -403,15 +404,24 @@ _SAFE_MATH_FUNCS: dict[str, Any] = {
 }
 
 
-def _safe_numeric_eval(expr: str, env: dict[str, Any]) -> tuple[Any, bool]:
-    """Safely evaluate a bounded numeric expression. Returns (value, is_nontrivial)."""
+@lru_cache(maxsize=128)
+def _numeric_tree(expr: str):
+    """Read-only syntax only. Each sample still evaluates with its own environment."""
     if len(expr) > 140 or not re.fullmatch(r"[A-Za-z0-9_+*/(),. -]+", expr):
         raise ValueError("数值计算式含非法字符")
-    tree = ast.parse(expr, mode="eval").body
+    try:
+        tree = ast.parse(expr, mode="eval").body
+    except SyntaxError as exc:
+        raise ValueError("数值计算式语法错误") from exc
     nodes = list(ast.walk(tree))
     if len(nodes) > 80:
         raise ValueError("数值计算式过长")
-    is_nontrivial = any(isinstance(n, (ast.BinOp, ast.Call)) for n in nodes)
+    return tree, any(isinstance(n, (ast.BinOp, ast.Call)) for n in nodes)
+
+
+def _safe_numeric_eval(expr: str, env: dict[str, Any]) -> tuple[Any, bool]:
+    """Safely evaluate a bounded numeric expression. Returns (value, is_nontrivial)."""
+    tree, is_nontrivial = _numeric_tree(expr)
 
     def go(node):
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):

@@ -128,13 +128,13 @@
         #align(center)[
           #let picture = image(b.file, alt: b.alt)
           #context {
-            let ratio = calc.min(1.0, (if b.asset_id == none { 84mm } else { 134mm }) / measure(picture).width, 65mm / measure(picture).height)
+            let ratio = calc.min(1.0, 134mm / measure(picture).width, 96mm / measure(picture).height)
             image(b.file, width: ratio * measure(picture).width, alt: b.alt)
           }
           #v(3.5pt)
           #small([*图 #b.number*　#rich(b.caption)])
         ]
-        #if b.asset_id != none and b.note != none { flow-text(small(rich(b.note))) }
+        #if b.note != none { flow-text(small(rich(b.note))) }
       ]
     }
   } else if b.kind == "example" {

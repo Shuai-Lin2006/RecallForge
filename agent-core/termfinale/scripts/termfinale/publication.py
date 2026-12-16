@@ -22,6 +22,7 @@ from .contracts import (
     ensure_course_pack,
 )
 from .diagrams import compile_diagram
+from .visuals import reviewed_refs, sequence_scene
 from .math_format import to_typst_math
 from .profile_model import Record, Text
 
@@ -627,6 +628,16 @@ def compile_publication(
                             else None,
                         )
                     )
+            for ref in reviewed_refs(tm):
+                fig_seq += 1
+                fb = build_figure_for_asset(ref.asset_id, f"{ch_num}.{fig_seq}", ref.caption, ref.visual_note)
+                if fb is None:
+                    raise ValueError(f"缺少已选原图 {ref.asset_id}")
+                crop_figs.append(fb)
+            seq = sequence_scene(tm)
+            if seq:
+                fig_seq += 1
+                crop_figs.append(vector_figure(seq, f"{ch_num}.{fig_seq}"))
             topic_cites_map[tm.topic] = sec_cites
 
             # Track cram summary helpers from flexible blocks

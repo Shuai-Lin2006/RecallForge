@@ -97,7 +97,7 @@ def _eval_fn(expr: str, x: float) -> float | None:
         val, _ = _safe_numeric_eval(expr, {"x": float(x)})
         fval = float(val)
         return fval if math.isfinite(fval) else None
-    except (ValueError, ArithmeticError, OverflowError):
+    except (ValueError, ArithmeticError, TypeError):
         return None
 
 
@@ -121,6 +121,8 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
     for p in spec.get("points") or []:
         valid_y.append(float(p["y"]))
 
+    if not any(y is not None for _, y in pts_primary) or (secondary and not any(y is not None for _, y in pts_secondary)):
+        raise ValueError("曲线没有有效实数采样点，检查表达式与定义域（乘方用 **）")
     if not valid_y:
         raise ValueError("函数在指定区间内无有效实数值")
 
@@ -134,6 +136,8 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
         if spec.get("y_max") is not None
         else max(valid_y)
     )
+    if y_min >= y_max and (spec.get("y_min") is not None or spec.get("y_max") is not None):
+        raise ValueError("函数图 y 范围无效或没有覆盖曲线")
     if y_min >= y_max:
         y_min -= 1.0
         y_max += 1.0
@@ -243,7 +247,10 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
         if len(seg) >= 2:
             prims.append(dict(op="polyline", pts=seg, color=color, stroke=1.25, dashed=dashed))
 
+    n_before = len(prims)
     add_curve(pts_primary, "navy", False)
+    if n_before == len(prims):
+        raise ValueError("视窗内没有可见的主曲线，请调整范围")
     if pts_secondary:
         add_curve(pts_secondary, "crimson", True)
 
@@ -254,32 +261,38 @@ def _compile_function_plot(spec: dict[str, Any]) -> dict[str, Any]:
         h_step = max(1e-5, (x_max - x_min) * 1e-4)
         ym = _eval_fn(expr, x0 - h_step)
         yp = _eval_fn(expr, x0 + h_step)
-        if y0 is not None and ym is not None and yp is not None:
-            slope = (yp - ym) / (2.0 * h_step)
-            dx = (x_max - x_min) * 0.24
-            t_pts = []
-            for tx in (x0 - dx, x0 + dx):
-                ty = y0 + slope * (tx - x0)
-                if x_min <= tx <= x_max and y_min <= ty <= y_max:
-                    t_pts.append([mx(tx), my(ty)])
-                else:
-                    # Clip segment cleanly to plot box
-                    t_pts.append([mx(max(x_min, min(x_max, tx))), my(ty)])
-            if len(t_pts) == 2:
-                prims.append(dict(op="line", x1=t_pts[0][0], y1=t_pts[0][1], x2=t_pts[1][0], y2=t_pts[1][1], color="crimson", stroke=0.95, dashed=True))
-            prims.append(dict(op="circle", x=mx(x0), y=my(y0), r=1.4, fill="crimson", color="crimson", stroke=0.5))
-            prims.append(
-                dict(
-                    op="label",
-                    x=min(ml + pw - 8.0, mx(x0) + 2.6),
-                    y=max(mt + 3.0, my(y0) - 3.2),
-                    text=f"({_fmt_num(x0)}, {_fmt_num(y0)})",
-                    size=7.6,
-                    color="crimson",
-                    anchor="left",
-                )
+        if y0 is None or ym is None or yp is None or not (x_min <= x0 <= x_max and y_min <= y0 <= y_max):
+            raise ValueError("切点不在可见范围或两侧无法采样")
+        if not math.isclose((yp-y0)/h_step, (y0-ym)/h_step, rel_tol=0.02, abs_tol=0.01):
+            # Refine once to distinguish high curvature from a corner.
+            delta = h_step / 100
+            left, right = _eval_fn(expr, x0-delta), _eval_fn(expr, x0+delta)
+            if left is None or right is None or not math.isclose((right-y0)/delta, (y0-left)/delta, rel_tol=0.02, abs_tol=0.01):
+                raise ValueError("切点两侧斜率不一致，请核对可导性")
+            ym, yp, h_step = left, right, delta
+        slope = (yp - ym) / (2.0 * h_step)
+        dx = (x_max - x_min) * 0.24
+        t_pts = []
+        lo, hi = max(x_min, x0 - dx), min(x_max, x0 + dx)
+        if slope:
+            left, right = sorted(x0 + (v - y0) / slope for v in (y_min, y_max))
+            lo, hi = max(lo, left), min(hi, right)
+        if lo < hi:
+            t_pts = [[mx(tx), my(y0 + slope * (tx - x0))] for tx in (lo, hi)]
+        if len(t_pts) == 2:
+            prims.append(dict(op="line", x1=t_pts[0][0], y1=t_pts[0][1], x2=t_pts[1][0], y2=t_pts[1][1], color="crimson", stroke=0.95, dashed=True))
+        prims.append(dict(op="circle", x=mx(x0), y=my(y0), r=1.4, fill="crimson", color="crimson", stroke=0.5))
+        prims.append(
+            dict(
+                op="label",
+                x=min(ml + pw - 8.0, mx(x0) + 2.6),
+                y=max(mt + 3.0, my(y0) - 3.2),
+                text=f"({_fmt_num(x0)}, {_fmt_num(y0)})",
+                size=7.6,
+                color="crimson",
+                anchor="left",
             )
-
+        )
     # Marked points
     for p in spec.get("points") or []:
         px, py = mx(float(p["x"])), my(float(p["y"]))
@@ -526,24 +539,28 @@ def _compile_distribution(spec: dict[str, Any]) -> dict[str, Any]:
         vals = [float(v) for v in (spec.get("values") or [])]
         if not cats or len(cats) != len(vals) or len(cats) > 16:
             raise ValueError("柱状图 categories 与 values 须等长且 1–16 项")
-        v_max = max(max(vals), 1e-6) * 1.18
-        base_y = mt + ph
-        for ty in _nice_ticks(0.0, v_max, 4):
-            py = round(mt + (1.0 - ty / v_max) * ph, 2)
+        v_min, v_max = min(0.0, min(vals)) * 1.22, max(0.0, max(vals)) * 1.22
+        if v_min == v_max:
+            v_max = 1.0
+        def bar_y(v):
+            return round(mt + (v_max-v) / (v_max-v_min) * ph, 2)
+        base_y = bar_y(0)
+        for ty in _nice_ticks(v_min, v_max, 4):
+            py = bar_y(ty)
             prims.append(dict(op="line", x1=ml, y1=py, x2=ml + pw, y2=py, color="hairline", stroke=0.35))
             prims.append(dict(op="label", x=ml - 2.0, y=py, text=_fmt_num(ty), size=7.2, color="muted", anchor="right"))
         prims.append(dict(op="line", x1=ml, y1=base_y, x2=ml + pw, y2=base_y, color="ink", stroke=0.75))
-        prims.append(dict(op="line", x1=ml, y1=base_y, x2=ml, y2=mt, color="ink", stroke=0.75))
+        prims.append(dict(op="line", x1=ml, y1=mt + ph, x2=ml, y2=mt, color="ink", stroke=0.75))
         slot = pw / len(cats)
         bar_w = min(12.0, slot * 0.56)
         for i, (cat, val) in enumerate(zip(cats, vals)):
             cx = ml + slot * (i + 0.5)
-            bh = max(0.0, val / v_max * ph)
+            bh = abs(bar_y(val) - base_y)
             bx = round(cx - bar_w / 2.0, 2)
-            by = round(base_y - bh, 2)
+            by = min(base_y, bar_y(val))
             prims.append(dict(op="rect", x=bx, y=by, w=round(bar_w, 2), h=round(bh, 2), fill="navy_tint", color="navy", stroke=0.8))
-            prims.append(dict(op="label", x=round(cx, 2), y=base_y + 4.0, text=cat, size=7.4, color="ink", anchor="center"))
-            prims.append(dict(op="label", x=round(cx, 2), y=max(mt + 2.0, by - 2.4), text=_fmt_num(val), size=7.0, color="navy", anchor="center"))
+            prims.append(dict(op="label", x=round(cx, 2), y=mt + ph + 6.5, text=cat, size=7.4, color="ink", anchor="center"))
+            prims.append(dict(op="label", x=round(cx, 2), y=bar_y(val) + (2.4 if val < 0 else -2.4), text=_fmt_num(val), size=7.0, color="navy", anchor="center"))
         if spec.get("y_label"):
             prims.append(dict(op="label", x=ml, y=mt - 4.0, text=str(spec["y_label"]), size=7.8, color="ink", anchor="left"))
         caption = str(spec.get("caption") or "分布统计图")
@@ -762,11 +779,18 @@ def _compile_flowchart(spec: dict[str, Any]) -> dict[str, Any]:
     n_layers = max(layers) + 1
     max_per_layer = max(len(v) for v in layers.values())
 
+    # Prefer portrait for long chains and landscape for wide fan-outs.
+    if direction == "LR" and n_layers > 5:
+        direction = "TB"
+    elif direction == "TB" and max_per_layer > 4:
+        direction = "LR"
+    if (direction == "TB" and (max_per_layer > 4 or n_layers > 11)) or (direction == "LR" and max_per_layer > 10):
+        raise ValueError("流程图过密，请按阶段拆成两幅图，避免节点重叠")
     if direction == "TB":
         w = 132.0
         box_w = min(38.0, max(24.0, (w - 14.0) / max_per_layer - 6.0))
         box_h = 11.5
-        h = max(40.0, min(78.0, 10.0 + n_layers * 18.0))
+        h = max(40.0, 20.0 + (n_layers-1) * 18.0)
         coords: dict[str, tuple[float, float]] = {}
         for lv, items in layers.items():
             y = h / 2.0 if n_layers == 1 else 10.0 + (h - 20.0) * lv / (n_layers - 1)
@@ -777,7 +801,7 @@ def _compile_flowchart(spec: dict[str, Any]) -> dict[str, Any]:
         w = 138.0
         box_w = min(29.0, max(19.0, (w - 10.0) / n_layers - 6.5))
         box_h = 12.0
-        h = max(34.0, min(66.0, 14.0 + max_per_layer * 18.0))
+        h = max(34.0, 24.0 + (max_per_layer-1) * 18.0)
         coords = {}
         for lv, items in layers.items():
             x = w / 2.0 if n_layers == 1 else (box_w / 2.0 + 4.0) + (w - box_w - 8.0) * lv / (n_layers - 1)
@@ -1054,10 +1078,13 @@ def _compile_fbd_forces(spec: dict[str, Any]) -> dict[str, Any]:
     prims.append(dict(op="label", x=cx + 3.2, y=cy + 3.0, text=mass_lbl, size=7.6, color="navy", bold=True, anchor="left"))
 
     # Draw force arrows
-    unit_len = 18.0
+    lengths = [float(f.get("length", 1.0)) for f in forces]
+    if min(lengths) <= 0:
+        raise ValueError("力矢量长度应为正数")
+    unit_len = min(18.0, (min(cx, cy, w-cx, h-cy) - 7.0) / max(lengths))
     for f in forces:
         ang_deg = float(f["angle_deg"])
-        flen = max(0.45, min(1.8, float(f.get("length") or 1.0))) * unit_len
+        flen = float(f.get("length", 1.0)) * unit_len
         arad = math.radians(ang_deg)
         # Math polar angle -> screen coords (y inverted)
         tx = round(cx + flen * math.cos(arad), 2)

@@ -217,10 +217,10 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.1.2
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.2.0
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.1.2")
+        self.assertEqual(doc["revision"], "v1.2.0")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
 

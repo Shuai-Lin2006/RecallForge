@@ -492,8 +492,17 @@ def execute(argv):
     if a.action == "web" and report["ok"]:
         from .interactive_export import export_interactive_html
 
+        def read_crop(ti, ri, unit, box):
+            from io import BytesIO
+            from .publish import crop_source
+
+            buf = BytesIO()
+            crop_source(a.files, unit, box, buf)
+            return buf.getvalue()
+
         return export_interactive_html(
-            req, content, ledger, a.out, asset_store=asset_store, report=report
+            req, content, ledger, a.out, asset_store=asset_store, report=report,
+            crop_reader=read_crop,
         )
     if a.action == "export" and report["ok"]:
         from .publish import publish
@@ -513,6 +522,7 @@ def execute(argv):
                 info = export_interactive_html(
                     req, content, ledger, dest / "study_app.html",
                     asset_store=asset_store, report=report,
+                    crop_reader=lambda ti, ri, *_: (dest / "assets" / f"src-{ti}-{ri}.png").read_bytes(),
                 )
                 if not info.get("ok") or info["questions"] != len(pack.exam) + len(pack.drills):
                     raise ValueError("离线网页题量与课程包不符")

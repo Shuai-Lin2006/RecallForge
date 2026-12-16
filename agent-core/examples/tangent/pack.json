@@ -38,7 +38,7 @@
           "refs": [
             0
           ],
-          "basis": "derivation"
+          "basis": "original"
         },
         {
           "block": 3,
@@ -52,10 +52,17 @@
           "refs": [
             0
           ],
-          "basis": "original"
+          "basis": "derivation"
         },
         {
           "block": 5,
+          "refs": [
+            0
+          ],
+          "basis": "original"
+        },
+        {
+          "block": 6,
           "refs": [
             0
           ],
@@ -67,6 +74,18 @@
           "kind": "concept",
           "title": "Height or slope?",
           "body": "At x = −1 the graph of y = x² is above the axis but falling. Height tells you where to put your pencil. Slope tells you which way to point it."
+        },
+        {
+          "kind": "diagram",
+          "spec": {
+            "kind": "function_plot",
+            "expr": "x**2",
+            "x_min": -2,
+            "x_max": 2,
+            "tangent_at": -1,
+            "caption": "Height and slope at (−1, 1)"
+          },
+          "note": "Read the dashed line from left to right. A run of 0.5 gives a rise of −1. The point is above the axis, yet its tangent has slope −2."
         },
         {
           "kind": "table",

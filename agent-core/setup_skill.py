@@ -57,7 +57,8 @@ def _check_source(source: Path) -> dict[Path, str]:
         if f.is_file():
             hashes[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
     required = ("SKILL.md", "scripts/tf", "scripts/tf.cmd", "scripts/entry.py",
-                "scripts/termfinale/study.js", "templates/lecture.typ", "references/workflow.md")
+                "scripts/termfinale/study.js", "templates/lecture.typ", "references/workflow.md",
+                "scripts/termfinale/visuals.py", "references/deliver.md")
     if (manifest.exists() and hashes != expected) or any(Path(f) not in hashes for f in required):
         raise ValueError("技能包缺失或校验失败，请完整解压正式版 ZIP")
     return hashes

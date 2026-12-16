@@ -3,7 +3,7 @@
 下文 tf 指当前技能目录里的 scripts/tf，Windows 用 scripts/tf.cmd。给完整路径加引号，在用户授权的课程目录运行。PowerShell 用 & 调用。不要在上传目录寻找可执行程序。
 
 1. 复用本次安装返回的 doctor，或运行一次 `tf doctor`。核对 version、core_ready、pdf_ready。缺少可选科学计算、OCR、Java、Anki 等能力时，普通讲义继续，不要安装全部扩展。宿主无法写文件或执行命令时说明具体限制。
-2. `tf ingest "笔记.md" > ledger.json`。按实参替换所有示例中的资料。保留相同文件顺序、--pages、--regions 等参数。大文件只读需要的片段，必要时用 tf search。阅读每节证据和图表，review 或 OCR 引用需要写实际核对后的 visual_note。只收到文字笔记时先按原文保存为 UTF-8，说明来源。缺页明确指出。
+2. `tf ingest "笔记.md" > ledger.json`。按实参替换所有示例中的资料。保留相同文件顺序、--pages、--regions 等参数。大文件只读需要的片段，必要时用 tf search。有图时给 ingest 加 `--assets-dir figures`（新目录），按 ledger.assets 的 unit_id、source_location 和 rel_path 选图，先看原图再决定。阅读每节证据和图表，review 或 OCR 引用需要写实际核对后的 visual_note。只收到文字笔记时先按原文保存为 UTF-8，说明来源。缺页明确指出。
 3. 依据资料在新目录写 UTF-8 的 profile.json、pack.json。下例仅示意字段，全部替换成真实信息。讲义可省略 exam 和 drills，duration 是兼容字段，没有考试时填 30，不代表用户考试时长。每节 1–30 个教学块，可用 paragraph、concept、formula、example、diagram、code、comparison 等自由组合。引用应使用 ledger 中真实的 unit 和连续原文。概念讲清适用边界，推导交代关键转换，例题或反例服务于学习目标。完整字段按需查看 tf schema pack。
 
 ```json
@@ -13,6 +13,17 @@
 ```json
 {"schema_version":"2.0","course":"高数","title":"导数与切线","duration":30,"attribution":"据学生笔记改述，练习自拟","topics":[{"topic":"导数","refs":[{"unit":"替换为真实ID","quote":"替换为原文连续片段"}],"blocks":[{"kind":"paragraph","text":"在此写完整讲解。"}]}]}
 ```
+
+### 从课程内容决定配图和深度
+
+写每节前先判断“学生必须能认出、画出或比较什么”。用户说“按默认做”也要判断。若去掉图会影响理解或答题，把该主题设为 `"visual_mode":"required"` 并写入真实图块。只引用来源不会自动成为题图。密集图谱按辨认任务分节，按结构给出方位、标记、易混对照和看图自测。优先把图放在所讲内容旁边。没有合适原图时列明缺口，先交付不依赖该图的部分。用户要求纯文字时省略图块和裁图并用 `"visual_mode":"manual"` 禁用自动补图。不要为凑数量放装饰图。
+
+- 已看过的原图可写 `{"kind":"figure","asset_id":"真实ID","unit":"真实unit_id","caption":"图题","note":"读图顺序与判断依据"}`，同时在 refs 绑定 unit、asset_id、visual_note。简写时 refs 里同时提供 asset_id、caption 和至少六字的 visual_note，会自动展示一次；仅作证据时不写 caption。先排除个人信息、答案页和无关内容。PDF 矢量图按 workflow.md 的 regions 裁取。引用题图要给题目单独写 asset_ids 或 diagram，核对不可提前泄露答案。
+- 高数讲切线可用 `{"kind":"diagram","spec":{"kind":"function_plot","expr":"x**2","x_min":-2,"x_max":2,"tangent_at":-1,"caption":"切点高度和切线方向"},"note":"沿虚线向右看，点高于横轴，斜率却为负。遮住图试写切线方程。"}`。表达式乘方用 **，先核对定义域和可导性。
+- 工科受力用 fbd_forces，角度从水平向右逆时针计。标清研究对象、单位、正方向和约束，算完检查量纲和极限。电路用已核对的原图或电路验证器，图上节点要能对应方程。
+- 医学形态、影像、病理、化学结构优先使用原图标注，教学示意不得冒充真实检查图；医学只做课程学习，不作个人诊断。机制、算法和流程可用 `{"kind":"diagram","spec":{"kind":"flowchart","steps":[{"id":"a","label":"读取输入"},{"id":"b","label":"检查边界"}],"edges":[{"src":"a","dst":"b"}],"caption":"输入检查顺序"}}`，节点用短语。无图时，简短的 pattern.steps 或 experiment.procedure（3–8 步，每步至多 12 字）可自动生成步骤图，不能替代专业原图。
+- 计算机配输入追踪、复杂度和最小反例；经管用供需图、带单位的数据或借贷平衡表，改变一个假设再比较；法学按事实、规则、适用和例外写；历史社科分清证据、推论与反例；语言课用原句、近义辨析、改错与迁移。以当次课程目标为准，其他专业照实际任务选择。
+- 新手用 scaffold 补先修，一道例题演示从哪里下手；熟练者用 extension 比较替代方法和失效条件。每个难点给能检验理解的具体变化，例题与考题避免只换数字。对照原材料核对数据、图注、术语和结论，学科验证器只能覆盖部分问题。
 
 出卷时添加 exam 数组，专项练习用 drills。示例题字段如下，题号全包唯一。先独立解题，给可核对的推理和评分点。客观键、数值或符号题用对应验证器，证明、论述用 manual_rubric。仅在用户有要求时固定题量、总分或难度。画像指定 mock_minutes 时与 duration 一致。
 
@@ -30,5 +41,5 @@
 | 只要离线网页或互动练习 | `tf web profile.json pack.json "笔记.md" --out study_app.html` |
 
 5. 对齐承诺。明确指定题数时给 export 加 `--expect-exam 10`、`--expect-drills 5` 等对应参数，数字以实际约定为准。全套包含试题和单独的答案，已约定练习时写入 drills。只用 MCP 的宿主可调用 tf_export，传 study_kit=true、brief=true，或用 pdf 数组和 with_web 选择单项，题量参数为 expect_exam 和 expect_drills。
-6. 对照 coverage.teaching_counts 逐节核对约定例题、练习和试卷分布。抽取每节最难的地方检查“为何成立、何时能用、容易错在哪里”。发现只有标题、把定义换词重复、题解跳步或例题只换数字时，回到原文改写。按学生要求选择表达方式，速查表无需扩写。不要靠凑字数或凑题数过关。
+6. 查看每节 lecture_images、lecture_diagrams、auto_visuals 与网页 lecture_figures；assets_extracted 只表示提取数量。遇到建议配图、指图缺图和未展示的警告，逐项检查后补图或说明理由。对照 coverage.teaching_counts 逐节核对约定例题、练习和试卷分布。抽取每节最难的地方检查“为何成立、何时能用、容易错在哪里”。发现只有标题、把定义换词重复、题解跳步或例题只换数字时，回到原文改写。按学生要求选择表达方式，速查表无需扩写。不要靠凑字数或凑题数过关。
 7. 检查退出码、ok、errors、warnings、coverage、review_queue。定位字段或引文修复后再跑，不重复装环境。PDF 引擎或字体缺失时检查 install_hints，已请求网页则先独立执行 web。只要求 PDF 时不要擅自换成交付聊天或网页。每份 PDF 检查页数、文件非空、公式与分页，试卷对照答案及分值，打开网页检查讲义和实际题目。逐项对照 delivery 路径及字节数（独立 web 读取 html 和 bytes），把真实路径给用户，说明未覆盖范围。audit.json 和 publication.json 含答案和来源，仅供本地复核，不要随卷分发。

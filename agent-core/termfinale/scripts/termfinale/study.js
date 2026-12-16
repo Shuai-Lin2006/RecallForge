@@ -481,3 +481,50 @@ async function openSession() {
   boot();
 }
 openSession();
+
+// Keep figures in the document for offline and no-script reading.
+const viewer = el("figure-view");
+if (viewer && typeof viewer.showModal === "function") {
+  const pane = el("figure-scroll");
+  let zoom = 1;
+  function resizeFigure(delta) {
+    zoom = Math.min(6, Math.max(1, zoom + delta));
+    pane.firstElementChild.style.width = zoom * 100 + "%";
+    el("figure-scale").textContent = zoom * 100 + "%";
+    el("figure-minus").disabled = zoom === 1;
+    el("figure-plus").disabled = zoom === 6;
+  }
+  function prepareFigures(root) {
+    for (const figure of root.querySelectorAll(".fig-box:not([tabindex])")) {
+      if (viewer.contains(figure)) continue;
+      figure.tabIndex = 0;
+      figure.setAttribute("role", "button");
+      figure.title = "点击或按回车放大查看";
+    }
+  }
+  prepareFigures(document);
+  new MutationObserver(changes => {
+    for (const change of changes) for (const node of change.addedNodes) {
+      if (node.nodeType === 1 && !viewer.contains(node)) prepareFigures(node.parentElement || node);
+    }
+  }).observe(document.body, {childList:true, subtree:true});
+  function showFigure(e) {
+    const figure = e.target.closest(".fig-box");
+    if (!figure || viewer.open || (e.type === "keydown" && !["Enter"," "].includes(e.key))) return;
+    e.preventDefault();
+    const copy = figure.cloneNode(true);
+    copy.removeAttribute("tabindex");
+    copy.removeAttribute("role");
+    copy.removeAttribute("title");
+    pane.replaceChildren(copy);
+    viewer.showModal();
+    resizeFigure(-6);
+    pane.scrollTop = pane.scrollLeft = 0;
+  }
+  document.addEventListener("click", showFigure);
+  document.addEventListener("keydown", showFigure);
+  el("figure-minus").onclick = () => resizeFigure(-0.5);
+  el("figure-plus").onclick = () => resizeFigure(0.5);
+  el("figure-close").onclick = () => viewer.close();
+  viewer.onclose = () => pane.replaceChildren();
+}

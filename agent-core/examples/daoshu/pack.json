@@ -34,6 +34,18 @@
           "role": "remark"
         },
         {
+          "kind": "diagram",
+          "spec": {
+            "kind": "function_plot",
+            "expr": "x**2",
+            "x_min": -2,
+            "x_max": 2,
+            "tangent_at": -1,
+            "caption": "高度与斜率｜在 (−1, 1) 处读切线"
+          },
+          "note": "沿红色虚线向右看，横坐标增加 0.5，纵坐标减少 1，因此斜率为 −2。蓝色曲线上的点高于横轴，仍然可以向右下降。"
+        },
+        {
           "kind": "table",
           "caption": "推导｜对同一个横坐标 a，分别读出位置与变化",
           "headers": [
@@ -262,10 +274,9 @@
         {
           "block": 1,
           "refs": [
-            0,
-            1
+            0
           ],
-          "basis": "derivation"
+          "basis": "original"
         },
         {
           "block": 2,
@@ -273,14 +284,15 @@
             0,
             1
           ],
-          "basis": "paraphrase"
+          "basis": "derivation"
         },
         {
           "block": 3,
           "refs": [
-            0
+            0,
+            1
           ],
-          "basis": "derivation"
+          "basis": "paraphrase"
         },
         {
           "block": 4,
@@ -299,8 +311,7 @@
         {
           "block": 6,
           "refs": [
-            0,
-            1
+            0
           ],
           "basis": "derivation"
         },
@@ -326,7 +337,7 @@
             0,
             1
           ],
-          "basis": "original"
+          "basis": "derivation"
         },
         {
           "block": 10,
@@ -342,7 +353,7 @@
             0,
             1
           ],
-          "basis": "derivation"
+          "basis": "original"
         },
         {
           "block": 12,
@@ -350,7 +361,7 @@
             0,
             1
           ],
-          "basis": "original"
+          "basis": "derivation"
         },
         {
           "block": 13,
@@ -358,7 +369,7 @@
             0,
             1
           ],
-          "basis": "derivation"
+          "basis": "original"
         },
         {
           "block": 14,
@@ -374,7 +385,7 @@
             0,
             1
           ],
-          "basis": "original"
+          "basis": "derivation"
         },
         {
           "block": 16,
@@ -394,6 +405,14 @@
         },
         {
           "block": 18,
+          "refs": [
+            0,
+            1
+          ],
+          "basis": "original"
+        },
+        {
+          "block": 19,
           "refs": [
             0,
             1

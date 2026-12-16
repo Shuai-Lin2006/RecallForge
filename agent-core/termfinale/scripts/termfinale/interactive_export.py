@@ -17,6 +17,7 @@ from .audit import check
 from .contracts import ContentInput, ensure_course_pack
 from .diagrams import compile_diagram
 from .documents import Ledger
+from .visuals import reviewed_refs, sequence_scene
 from .profile_model import Request
 
 _SVG_COLORS: dict[str, str] = {
@@ -152,6 +153,10 @@ def _render_asset_html(asset_id: str, asset_store: AssetStore | None, caption: s
     raw = asset_store.get_bytes(asset_id)
     if not raw:
         return None
+    return _png_html(raw, caption)
+
+
+def _png_html(raw, caption):
     b64 = base64.b64encode(raw).decode("ascii")
     cap = html.escape(caption)
     return (
@@ -200,7 +205,7 @@ def _checked_image(aid, store, digests, caption=None):
     return rendered
 
 
-def _lecture_html(pack, report, store):
+def _lecture_html(pack, report, store, crop_reader=None):
     """Static reading view with clean rich HTML math, structured cards, and chapter TOC."""
     esc = html.escape
     digests = {a["id"]: a["sha256"] for a in report["ledger"]["assets"]}
@@ -226,6 +231,19 @@ def _lecture_html(pack, report, store):
         paragraph(topic.summary, cls="topic-lead")
         if topic.scaffold:
             out.append(f'<details class="callout-details"><summary>先修补充（基础回顾）</summary><div class="detail-body"><p>{render_rich_html(topic.scaffold)}</p></div></details>')
+        for ri, ref in enumerate(topic.refs):
+            if ref.crop:
+                if crop_reader is None:
+                    raise ValueError("原页裁图需要 PDF 原件，请用 tf web 或提供 crop_reader")
+                raw = crop_reader(ti, ri, sources[ref.unit], ref.crop)
+                out.append(_png_html(raw, ref.caption or f"{topic.topic}原文摘录（{sources[ref.unit]['location']}）"))
+                paragraph(ref.visual_note)
+        for ref in reviewed_refs(topic):
+            out.append(_checked_image(ref.asset_id, store, digests, ref.caption))
+            paragraph(ref.visual_note)
+        seq = sequence_scene(topic)
+        if seq:
+            out.append(f'<figure class="fig-box">{_scene_to_svg(seq)}<figcaption>{esc(seq["caption"])}</figcaption></figure>')
         anchors = {a.block: a for a in topic.anchors}
         examples = 0
         for idx, b in enumerate(topic.blocks):
@@ -250,11 +268,7 @@ def _lecture_html(pack, report, store):
                     out.append(f"<h3>{esc(b.title)}</h3>")
                 fallback_id = _formula_fallback_asset_id(b, report)
                 if fallback_id and to_typst_math(b.expression, allow_atom=True, display_style=True) is None:
-                    fallback_html = _render_asset_html(fallback_id, store, getattr(b, "title", None) or "")
-                    if fallback_html:
-                        out.append(fallback_html)
-                    else:
-                        out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
+                    out.append(_checked_image(fallback_id, store, digests, b.title or "原式"))
                 else:
                     out.append(f'<div class="formula-scroll">{render_rich_html(b.expression, formula=True)}</div>')
                 paragraph(b.explanation)
@@ -674,6 +688,13 @@ main {{ max-width: 960px; margin: 18px auto; padding: 0 18px 56px; }}
   margin: 10px 0 14px; padding: 12px; background: #fff;
   border: 1px solid var(--line); border-radius: 6px; text-align: center; overflow-x: auto;
 }}
+#figure-view {{ width:min(96vw,1200px); max-height:94vh; border:0; border-radius:12px; padding:12px; color:var(--ink); }}
+#figure-view::backdrop {{ background:rgba(12,27,44,.72); }}
+#figure-view .tools {{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }}
+#figure-view .scroll {{ max-height:72vh; overflow:auto; }}
+#figure-view .fig-box {{ margin:0; padding:0; border:0; }}
+#figure-view svg, #figure-view img {{ display:block; width:100% !important; max-width:none !important; height:auto !important; max-height:none !important; }}
+.fig-box img,.fig-box svg {{ cursor:zoom-in; }}
 .fig-box figcaption {{ font-size: 12.5px; color: var(--muted); margin-top: 8px; }}
 .svg-wrap svg {{ max-width: 100%; height: auto; max-height: 540px; }}
 .opt-list {{ display: grid; gap: 6px; margin-bottom: 10px; }}
@@ -766,6 +787,13 @@ math {{ overflow-x: auto; padding: 8px 0; font-size: 1.18em; }}
 </style>
 </head>
 <body>
+<dialog id="figure-view" aria-label="放大查看图片">
+  <div class="tools"><button class="btn secondary" id="figure-close" type="button">关闭</button>
+    <button class="btn secondary" id="figure-minus" type="button">缩小</button>
+    <output id="figure-scale">100%</output>
+    <button class="btn secondary" id="figure-plus" type="button">放大</button></div>
+  <div class="scroll" id="figure-scroll"></div>
+</dialog>
 <noscript><p style="padding:20px;background:#FFF4E5;color:#7C2D12">请开启浏览器的 JavaScript 以使用互动刷题、模考计时与闪卡功能；下方讲义仍可静态阅读。</p></noscript>
 <p id="busy" role="status" hidden style="padding:18px 24px;background:#FEF3C7;color:#78350F;margin:0">另一页正在使用这份复习材料。关闭那一页后，这里会自动载入最新进度。</p>
 <div id="workbench" hidden>
@@ -826,6 +854,7 @@ def export_interactive_html(
     *,
     asset_store: AssetStore | None = None,
     report: dict[str, Any] | None = None,
+    crop_reader=None,
 ) -> dict[str, Any]:
     """Validate CoursePack and emit a self-contained single-file offline HTML workbench."""
     pack = ensure_course_pack(content)
@@ -918,24 +947,28 @@ def export_interactive_html(
             # expected is already a decimal string. Never round it through JS Number.
             question["count"] = True
     raw = _safe_json_for_script(payload)
+    lecture = _lecture_html(pack, rep, asset_store, crop_reader)
+    lecture_figures = lecture.count("<figure")
     html_text = _HTML_TEMPLATE.format(
         client=Path(__file__).with_name("study.js").read_text(encoding="utf-8"),
         fingerprint=fingerprint,
         page_title=html.escape(f"{pack.course} · {pack.title} | RecallForge 离线复习工作台"),
         payload_json=raw,
-        lecture=_lecture_html(pack, rep, asset_store),
+        lecture=lecture,
     )
     with new_file(out_path) as temp:
-        temp.write_bytes(html_text.encode("utf-8"))
+        size = temp.write_bytes(html_text.encode("utf-8"))
     return {
         "ok": True,
         "course": pack.course,
         "html": str(out_path),
-        "bytes": len(html_text.encode("utf-8")),
+        "bytes": size,
         "questions": len(payload["questions"]),
         "exam": rep["exam_summary"],
         "cards": len(payload["cards"]),
-        "embedded_figures": sum(q["media_html"].count("<figure") for q in payload["questions"])
+        "coverage": rep["coverage"],
+        "lecture_figures": lecture_figures,
+        "embedded_figures": lecture_figures + sum(q["media_html"].count("<figure") for q in payload["questions"])
         + sum(1 for c in payload["cards"] if c.get("tag") == "图解速记"),
         "warnings": rep.get("warnings", []),
     }

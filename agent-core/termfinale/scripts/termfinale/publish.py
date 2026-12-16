@@ -78,20 +78,12 @@ def font_path_args() -> list[str]:
 def crop_source(paths, unit, box, dest):
     import pypdfium2 as pdfium
 
-    src = next(
-        (
-            p
-            for p in paths
-            if p.name == unit["file"]
-            and not p.is_symlink()
-            and sha(p.read_bytes()) == unit["sha256"]
-        ),
-        None,
-    )
-    if src is None:
-        raise ValueError("图源已变化")
-    data = src.read_bytes()
-    if sha(data) != unit["sha256"]:
+    for path in paths:
+        if path.name == unit["file"] and not path.is_symlink():
+            data = path.read_bytes()
+            if sha(data) == unit["sha256"]:
+                break
+    else:
         raise ValueError("图源已变化")
     with pdfium.PdfDocument(data) as doc:
         p = doc[int(unit["location"][1:]) - 1]
@@ -104,7 +96,7 @@ def crop_source(paths, unit, box, dest):
         ).to_pil()
         if min(image.size) < 24:
             raise ValueError("图框太小")
-        image.save(dest)
+        image.save(dest, format="PNG")
 
 
 def font_selection() -> tuple[str, str, bool]:

@@ -17,6 +17,7 @@ from .course_map import build_map, practice_order
 from .contracts import ContentInput, CoursePack, Draft, ensure_course_pack
 from .diagrams import compile_diagram
 from .documents import Ledger
+from .visuals import check_prompt, inspect_visuals
 from .engine import plan
 from .math_format import to_typst_math
 from .profile_model import Request
@@ -327,6 +328,12 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
         elif sum(map(len, steps)) < 4:
             errors.append(f"{key} 缺少简要解析")
 
+        normalized_steps = [_WS_NORM.sub("", step) for step in steps]
+        if len(set(normalized_steps)) != len(normalized_steps):
+            warnings.append(f"{key} 解析步骤有重复，请核对是否漏写关键转换")
+        if normalized_steps and all(v == _WS_NORM.sub("", answer) for v in normalized_steps):
+            warnings.append(f"{key} 解析只重复答案，请给出推理或排除其他选项的依据")
+
         if slot == "drill" and topic_name in scope:
             row = scope[topic_name]
             if level != row["practice_level"]:
@@ -451,6 +458,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             warnings.append(f"{key} 仅核对结果单位，未提供输入量纲")
         result["topic"] = topic_name
         result["slot"] = slot
+        check_prompt(key, rendered, result, asset_ids, warnings)
         checked[key] = result
         verifiers_used.add(result.get("verifier", "manual_rubric"))
 
@@ -724,6 +732,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             warnings.append(f"{topic} 仅有讲解或考试题，缺少例题与练习")
         if pack.exam and topic not in topics_with_exam:
             warnings.append(f"{topic} 未纳入本卷")
+    inspect_visuals(pack, checked, teaching_counts, errors, warnings)
     verified_count = sum(x["status"] == "verified" for x in checked.values())
     key_checked_count = sum(x["status"] == "key_checked" for x in checked.values())
     manual_count = sum(x["status"] == "manual" for x in checked.values())

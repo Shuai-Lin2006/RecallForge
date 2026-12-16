@@ -792,6 +792,7 @@ class BlockEvidence(Record):
 
 
 class TopicModule(Record):
+    visual_mode: Literal["auto", "required", "manual"] = "auto"
     anchors: list[BlockEvidence] = Field(default_factory=list, max_length=30)
     topic: Text
     chapter: Text | None = None

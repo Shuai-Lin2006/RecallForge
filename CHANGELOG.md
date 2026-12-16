@@ -1,3 +1,13 @@
+# 1.2.0 · 2026-12-16
+
+- Add topic-level visual requirements, reviewed source images, short process diagrams, visual coverage and subject-specific guidance. Both sample courses include a tangent plot.
+- Preserve PDF crops in offline HTML. Add an offline figure viewer and correct signed bars, tangent clipping and crowded flows.
+- Reuse extraction when writing source images, and cache parsed numeric expressions across samples. Existing course packs default to automatic visuals. Use visual_mode manual for explicit figures only.
+
+# 1.1.2 · 2026-12-16
+
+- Ask one question at a time and offer a choice of review goals before summarizing files.
+
 # 1.1.1 · 2026-12-16
 
 - Deliver the lecture, exam, answers and offline page in one validated export with `--study-kit` or MCP `study_kit=true`. Check the delivery list for file paths and sizes.
