@@ -182,6 +182,10 @@ def execute(argv):
                 "--brief", action="store_true", help="只显示结论、覆盖范围与待复核项"
             )
         if action == "export":
+            cmd.add_argument("--study-kit", action="store_true",
+                             help="一次交付讲义、试卷、答案 PDF 和离线网页")
+            cmd.add_argument("--expect-exam", type=int, help="学生要求的准确试题数")
+            cmd.add_argument("--expect-drills", type=int, help="学生要求的准确练习数")
             cmd.add_argument("--pdf", nargs="+", choices=["lecture", "exam", "answers", "cram"],
                              help="选择 PDF，例如 --pdf lecture 或 --pdf exam answers")
             cmd.add_argument("--with-anki", action="store_true", default=False)
@@ -189,8 +193,14 @@ def execute(argv):
             cmd.add_argument("--all-outputs", action="store_true", default=False)
 
     a = p.parse_args(argv)
-    if a.action == "export" and a.pdf and a.all_outputs:
-        raise ValueError("--all-outputs 与 --pdf 不能同时使用")
+    if a.action == "export":
+        if sum(map(bool, (a.pdf, a.study_kit, a.all_outputs))) > 1:
+            raise ValueError("--study-kit、--all-outputs 与 --pdf 只能选择一种")
+        if a.study_kit:
+            a.pdf = ["lecture", "exam", "answers"]
+            a.with_web = True
+        if any(n is not None and not 0 <= n <= 60 for n in (a.expect_exam, a.expect_drills)):
+            raise ValueError("期望题量应为 0–60，超出请分册")
     if a.action == "doctor":
         active_fonts = None
         open_fonts = None
@@ -268,6 +278,7 @@ def execute(argv):
                 "chapter_pack_merge",
                 "one_pass_bundle_export",
                 "selective_pdf_export",
+                "study_kit",
                 "lecture_without_exam",
                 "multimodal_md_txt_image_ingest",
             ],
@@ -439,6 +450,15 @@ def execute(argv):
         if any(q.verification and q.verification.verifier == "code_test" for q in items):
             raise ValueError("拒绝执行课程代码。仅在隔离环境审阅可信代码和作答后设置 TERMFINALE_TRUSTED_CODE=1")
     report = check(req, content, ledger)
+    if a.action == "export":
+        from .contracts import ensure_course_pack
+
+        pack = ensure_course_pack(content)
+        for label, expected, actual in (("试卷", a.expect_exam, len(pack.exam)),
+                                        ("练习", a.expect_drills, len(pack.drills))):
+            if expected is not None and expected != actual:
+                report["errors"].append(f"{label}要求 {expected} 题，实际 {actual} 题，请补齐或修订课程包")
+                report["ok"] = False
     if a.action == "grade" and report["ok"]:
         from .feedback import grade, session_answers
 
@@ -479,10 +499,13 @@ def execute(argv):
         from .publish import publish
 
         def extras(dest):
+            volumes = a.pdf or (["lecture", "exam", "answers", "cram"] if pack.exam else ["lecture"])
+            files = [name + ".pdf" for name in dict.fromkeys(volumes)]
             if a.with_anki or a.all_outputs:
                 from .anki_export import export_anki
 
                 info = export_anki(dest / "deck.apkg", req, content, report, asset_store=asset_store)
+                files.append("deck.apkg")
                 report["anki"] = dict(info, file=str(a.out / "deck.apkg"))
             if a.with_web or a.all_outputs:
                 from .interactive_export import export_interactive_html
@@ -491,7 +514,17 @@ def execute(argv):
                     req, content, ledger, dest / "study_app.html",
                     asset_store=asset_store, report=report,
                 )
+                if not info.get("ok") or info["questions"] != len(pack.exam) + len(pack.drills):
+                    raise ValueError("离线网页题量与课程包不符")
+                files.append("study_app.html")
                 report["web"] = dict(info, html=str(a.out / "study_app.html"))
+            # Verify staged artifacts before the atomic rename. Never hand out internal audit files.
+            report["delivery"] = []
+            for name in files:
+                path = dest / name
+                if not path.is_file() or not path.stat().st_size:
+                    raise ValueError(f"交付文件缺失或为空：{name}")
+                report["delivery"].append({"path": str((a.out / name).absolute()), "bytes": path.stat().st_size})
 
         report["output"] = publish(
             a.out,
@@ -519,6 +552,7 @@ def execute(argv):
             )
         }
         if "output" in report:
+            summary["delivery"] = report["delivery"]
             summary["pdf_files"] = [str(a.out / (name + ".pdf")) for name in report["output"]]
             summary["pages"] = {
                 name: info["page_count"] for name, info in report["output"].items()

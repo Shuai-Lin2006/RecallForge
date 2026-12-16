@@ -2,6 +2,10 @@
 
 [English](../README.md) · [中文](../README.zh-CN.md) · [How to reproduce](../CONTRIBUTING.md)
 
+## 1.1.1 · 2026-12-16
+
+The [macOS suite](evidence/unittest-v1.1.1.txt) includes actual MCP four-file export, incorrect question counts, placeholder and encoding failures, and preservation of concise explanations. Rules catch known text defects. Reviewing subject accuracy and whether the lesson meets the learner's expectations still requires human or agent judgment.
+
 ## 1.1.0 · 2026-12-16
 
 Local validation on macOS arm64, Python 3.12.16, Typst CLI 0.15.1. The [full suite](evidence/unittest-v1.1.0.txt) used the optional science, layout and extras packages. Run it from agent-core with `PYTHONPATH=termfinale/scripts:tests python -m unittest discover -s tests -v`. The eight new student delivery tests also passed with `RECALLFORGE_PRIVATE_TYPST=1` and typst-py 0.15.2. A separate test selected the downloaded Noto Sans SC as the sole CJK family and exported the tangent sample.

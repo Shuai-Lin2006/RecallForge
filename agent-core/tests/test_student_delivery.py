@@ -75,6 +75,47 @@ class Delivery(unittest.TestCase):
                 execute(["export", *self.args, "--pdf", "exam", "answers", "--out", str(self.out)])
         self.assertFalse(self.out.exists())
 
+    def test_broken_and_filler_text(self):
+        self.lecture()
+        for text in ("导数����公式", "待补充", "本章非常重要，请认真复习。", "解析略"):
+            with self.subTest(text=text):
+                self.data["topics"][0]["blocks"][-1]["text"] = text
+                self.pack.write_text(json.dumps(self.data), encoding="utf-8")
+                result = execute(["web", *self.args, "--out", str(self.out)])
+                self.assertFalse(result["ok"])
+                self.assertIn(".text", str(result["errors"]))
+                self.assertFalse(self.out.exists())
+
+    def test_short_substantive_conclusion_allowed(self):
+        self.lecture()
+        self.data["topics"][0]["blocks"][-1]["text"] = "本章非常重要，可导必连续。"
+        self.pack.write_text(json.dumps(self.data), encoding="utf-8")
+        self.assertTrue(execute(["check", *self.args, "--brief"])["ok"])
+
+    def test_wrong_counts_do_not_publish(self):
+        self.pack.write_text(json.dumps(self.data), encoding="utf-8")
+        result = execute(["export", *self.args, "--out", str(self.out), "--study-kit",
+                          "--expect-exam", "10", "--expect-drills", "0", "--brief"])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["coverage"]["teaching_counts"][0]["exam"], 1)
+        self.assertIn("实际 3 题", str(result["errors"]))
+        self.assertFalse(self.out.exists())
+
+    @unittest.skipUnless(typst_command(), "Requires a local PDF renderer")
+    def test_mcp_study_kit(self):
+        from termfinale.mcp_server import handle_request
+        self.pack.write_text(json.dumps(self.data), encoding="utf-8")
+        args = dict(profile=self.args[0], pack=self.args[1], files=self.args[2:],
+                    out=str(self.out), study_kit=True, brief=True, expect_exam=1, expect_drills=3)
+        result = handle_request(dict(jsonrpc="2.0", id=3, method="tools/call",
+                                     params=dict(name="tf_export", arguments=args)))["result"]
+        self.assertFalse(result["isError"], result)
+        info = json.loads(result["content"][0]["text"])
+        self.assertEqual({Path(f["path"]).name for f in info["delivery"]},
+                         {"lecture.pdf", "exam.pdf", "answers.pdf", "study_app.html"})
+        for f in info["delivery"]:
+            self.assertEqual(Path(f["path"]).stat().st_size, f["bytes"])
+
     def test_math_grouping(self):
         self.assertIn("a h", to_typst_math("2ah+h^2"))
         self.assertIn("abs(h)/h", to_typst_math("|h|/h"))

@@ -1,6 +1,6 @@
-# RecallForge · 1.1.0
+# RecallForge · 1.1.1
 
-[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.0/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.0/docs/guide.md)
+[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.1/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.1.1/docs/guide.md)
 
 ## 全局安装或更新 · Global install or upgrade
 

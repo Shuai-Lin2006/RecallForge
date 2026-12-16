@@ -152,7 +152,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "tf_export",
-        "description": "Audit and compile 4 publication-grade Typst PDFs (lecture, exam, answers, cram) with 10-gate PDF QA.",
+        "description": "Export checked study files. Set study_kit=true for lecture, exam, answers PDFs and offline HTML, or pdf=['lecture'] for notes only.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -166,6 +166,12 @@ TOOLS: list[dict[str, Any]] = [
                 "pages": {"type": "string"},
                 "brief": {"type": "boolean"},
                 "all_outputs": {"type": "boolean"},
+                "study_kit": {"type": "boolean"},
+                "with_web": {"type": "boolean"},
+                "pdf": {"type": "array", "minItems": 1, "uniqueItems": True,
+                        "items": {"enum": ["lecture", "exam", "answers", "cram"]}},
+                "expect_exam": {"type": "integer", "minimum": 0, "maximum": 60},
+                "expect_drills": {"type": "integer", "minimum": 0, "maximum": 60},
             },
             "required": ["profile", "pack", "files", "out"],
             "additionalProperties": False,
@@ -383,8 +389,20 @@ def _build_argv(name: str, args: dict[str, Any]) -> list[str]:
             argv.extend(["--out", str(args["out"])])
         if action in ("check", "export") and args.get("brief"):
             argv.append("--brief")
-        if action == "export" and args.get("all_outputs"):
-            argv.append("--all-outputs")
+        if action == "export":
+            for key in ("all_outputs", "study_kit", "with_web"):
+                if args.get(key):
+                    argv.append("--" + key.replace("_", "-"))
+            if "pdf" in args:
+                pdf = args["pdf"]
+                if not isinstance(pdf, list) or not pdf or any(
+                    doc not in ("lecture", "exam", "answers", "cram") for doc in pdf
+                ):
+                    raise ValueError("无效的 PDF 册名")
+                argv.extend(["--pdf", *pdf])
+            for key in ("expect_exam", "expect_drills"):
+                if key in args:
+                    argv.extend(["--" + key.replace("_", "-"), str(args[key])])
         return argv
     raise ValueError(f"Unknown MCP tool: {name}")
 

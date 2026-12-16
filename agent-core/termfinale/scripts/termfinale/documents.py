@@ -239,7 +239,7 @@ def _ingest_internal(
                 tags.append("formula_visual_check")
             if kind == "figure" and "image_not_transcribed" not in tags:
                 tags.append("image_not_transcribed")
-            if re.search(r"\ufffd|\(cid:|[\x00-\x08]", text):
+            if re.search(r"\ufffd|\(cid:|[\x00-\x08]|锟斤拷|(?:[ÃÂâäåæçèé][\x80-\xbf]){3,}", text):
                 tags.append("damaged_encoding")
             if re.search(r"\)0\s*(?:=|$)", text):
                 tags.append("possible_lost_prime")

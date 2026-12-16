@@ -1,3 +1,10 @@
+# 1.1.1 · 2026-12-16
+
+- Deliver the lecture, exam, answers and offline page in one validated export with `--study-kit` or MCP `study_kit=true`. Check the delivery list for file paths and sizes.
+- Verify requested exam and drill counts before publishing. Report examples and questions by topic.
+- Detect replacement glyphs, common decoding damage, placeholders and generic-only paragraphs. Repeated and unusually short sections prompt review. Semantic accuracy still requires the author to verify the sources and solutions.
+- Retain confirmed preferences and pending deliverables through the guided intake.
+
 # 1.1.0 · 2026-12-16
 
 - Installation checks the skill manifest and core pins, attempts offline dependency reuse, bounds network retries and repairs missing files on upgrade. If needed, it tries a private Typst wheel and a verified Noto font.

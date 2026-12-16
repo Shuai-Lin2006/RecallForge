@@ -16,10 +16,10 @@ jobs:
     env:
       PYTHONPATH: termfinale/scripts:tests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install the core
@@ -46,10 +46,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Verify Windows setup and actual PDF delivery
@@ -61,7 +61,7 @@ jobs:
           & ./install.ps1 -TargetDir $dir
           if ($LASTEXITCODE) { throw 'Install failed' }
           $tf = Join-Path $dir '.agents/skills/termfinale/scripts/tf.cmd'
-          & $tf export examples/daoshu/profile.json examples/daoshu/pack.json examples/daoshu/source.md --out "$dir/out" --pdf lecture exam answers --with-web --brief
+          & $tf export examples/daoshu/profile.json examples/daoshu/pack.json examples/daoshu/source.md --out "$dir/out" --study-kit --expect-exam 1 --expect-drills 3 --brief
           if ($LASTEXITCODE) { throw 'Export failed' }
           foreach ($name in 'lecture.pdf','exam.pdf','answers.pdf','study_app.html') {
             if ((Get-Item "$dir/out/$name").Length -lt 1000) { throw $name }
@@ -75,10 +75,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install latest release twice on Linux

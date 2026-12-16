@@ -24,9 +24,11 @@
 
 | 用户要什么 | 命令 |
 |---|---|
-| 默认四件套 | `tf export profile.json pack.json "笔记.md" --out 复习包 --pdf lecture exam answers --with-web --brief` |
+| 默认四件套 | `tf export profile.json pack.json "笔记.md" --out 复习包 --study-kit --brief` |
 | 只要讲义 | `tf export profile.json pack.json "笔记.md" --out 讲义 --pdf lecture --brief` |
 | 试卷及独立答案 | `tf export profile.json pack.json "笔记.md" --out 模考 --pdf exam answers --brief` |
 | 只要离线网页或互动练习 | `tf web profile.json pack.json "笔记.md" --out study_app.html` |
 
-5. 检查退出码、ok、errors、warnings、coverage、review_queue。定位字段或引文修复后再跑，不重复装环境。PDF 引擎或字体缺失时检查 install_hints，已请求网页则先独立执行 web。只要求 PDF 时不要擅自换成交付聊天或网页。每份 PDF 检查页数、文件非空、公式与分页，试卷对照答案及分值，打开网页检查讲义和实际题目。把真实路径给用户，说明未覆盖范围。audit.json 和 publication.json 含答案和来源，仅供本地复核，不要随卷分发。
+5. 对齐承诺。明确指定题数时给 export 加 `--expect-exam 10`、`--expect-drills 5` 等对应参数，数字以实际约定为准。全套包含试题和单独的答案，已约定练习时写入 drills。只用 MCP 的宿主可调用 tf_export，传 study_kit=true、brief=true，或用 pdf 数组和 with_web 选择单项，题量参数为 expect_exam 和 expect_drills。
+6. 对照 coverage.teaching_counts 逐节核对约定例题、练习和试卷分布。抽取每节最难的地方检查“为何成立、何时能用、容易错在哪里”。发现只有标题、把定义换词重复、题解跳步或例题只换数字时，回到原文改写。按学生要求选择表达方式，速查表无需扩写。不要靠凑字数或凑题数过关。
+7. 检查退出码、ok、errors、warnings、coverage、review_queue。定位字段或引文修复后再跑，不重复装环境。PDF 引擎或字体缺失时检查 install_hints，已请求网页则先独立执行 web。只要求 PDF 时不要擅自换成交付聊天或网页。每份 PDF 检查页数、文件非空、公式与分页，试卷对照答案及分值，打开网页检查讲义和实际题目。逐项对照 delivery 路径及字节数（独立 web 读取 html 和 bytes），把真实路径给用户，说明未覆盖范围。audit.json 和 publication.json 含答案和来源，仅供本地复核，不要随卷分发。

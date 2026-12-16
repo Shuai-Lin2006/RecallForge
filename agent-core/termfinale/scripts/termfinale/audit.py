@@ -122,6 +122,70 @@ def _check_evidence_ref(
         u.topics.append(topic_name)
 
 
+# Flag content at the authored field, before PDF, HTML or Anki rendering.
+_BROKEN_TEXT = re.compile(
+    r"\ufffd|\(cid:\d+\)|(?:锟斤拷){2,}|(?:[ÃÂâäåæçèé][\x80-\xbf]){3,}"
+    r"|[\ud800-\udfff]"
+)
+_PLACEHOLDER = re.compile(
+    r"(?:待补充|待填写|答案略|解析略|此处填写(?:答案|正文)|在此写完整讲解|"
+    r"替换为真实ID|替换为原文连续片段|TODO|TBD|lorem ipsum)[。.!！…\s]*", re.I
+)
+_GENERIC = re.compile(
+    r"(?:(?:本(?:节|章|知识点|考点)|这(?:部分|个知识点))?(?:非常重要|十分重要|是考试重点)"
+    r"|(?:请|大家|同学们|需要|要|务必|一定要){0,3}(?:认真复习|重点掌握|多做练习|多加练习|"
+    r"灵活运用|熟练掌握|牢牢记住|理解并掌握))[，、。！!\s]*"
+)
+
+
+def _only_generic(text):
+    phrases = [s.strip() for s in re.split(r"[。！!，、；,]+", text) if s.strip()]
+    return bool(phrases) and all(_GENERIC.fullmatch(s) for s in phrases)
+
+
+def _review_writing(pack, errors, warnings):
+    seen = {}
+    counts = []
+
+    def scan(value, path):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                # Verifier inputs and source excerpts are data, not authored answers.
+                if key not in ("verification", "refs", "anchors", "source"):
+                    scan(item, f"{path}.{key}")
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                scan(item, f"{path}[{i}]")
+        elif isinstance(value, str):
+            text = value.strip()
+            if _BROKEN_TEXT.search(text):
+                errors.append(f"{path} 疑似乱码或缺字，请回看原文修复")
+            elif _PLACEHOLDER.fullmatch(text) or (not text and path.endswith((".text", ".body", ".prompt", ".answer"))):
+                errors.append(f"{path} 内容为空或仍是占位符，请补全")
+            elif path.endswith((".text", ".body", ".answer")) and _only_generic(text):
+                errors.append(f"{path} 只有笼统的复习建议，请写明具体知识或解题依据")
+
+    scan(pack.model_dump(mode="python", exclude_none=True), "pack")
+    for i, tm in enumerate(pack.topics):
+        for j, block in enumerate(tm.blocks):
+            if block.kind not in ("paragraph", "concept"):
+                continue
+            text = block.text if block.kind == "paragraph" else block.body
+            key = _WS_NORM.sub("", text)
+            if len(key) >= 40:
+                loc = f"topics[{i}].blocks[{j}]"
+                if key in seen:
+                    warnings.append(f"{loc} 与 {seen[key]} 正文重复，请核对是否遗漏讲解")
+                seen.setdefault(key, loc)
+        if len(tm.blocks) == 1 and tm.blocks[0].kind == "paragraph" and len(tm.blocks[0].text.strip()) < 40:
+            warnings.append(f"{tm.topic} 仅有一段短文，若目标是详讲请补充依据、应用或反例")
+        counts.append(dict(topic=tm.topic, blocks=len(tm.blocks),
+                           examples=sum(b.kind == "example" for b in tm.blocks),
+                           drills=sum(q.topic == tm.topic for q in pack.drills),
+                           exam=sum(q.topic == tm.topic for q in pack.exam)))
+    return counts
+
+
 def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, Any]:
     is_legacy = isinstance(content, Draft)
     pack: CoursePack = ensure_course_pack(content)
@@ -138,6 +202,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
     )
     errors: list[str] = []
     warnings: list[str] = list(report["alerts"])
+    teaching_counts = _review_writing(pack, errors, warnings)
     linked = source.model_copy(deep=True)
     units = {u.id: u for u in linked.units}
     assets = {a.id: a for a in linked.assets}
@@ -184,6 +249,8 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             errors.append(f"{u.file} {u.detail['reason']}")
         elif u.state in ("empty", "failed"):
             warnings.append(f"{u.file} {u.location} 未读到正文")
+        if "damaged_encoding" in u.flags:
+            warnings.append(f"{u.file} {u.location} 文本编码异常，请回看原页或改用清晰原件")
         if "truncated" in u.flags:
             warnings.append(
                 f"{u.file} {u.location} 仅索引前 {len(u.raw)} 个字符，"
@@ -674,6 +741,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
         next_drill=next_drill if not errors else None,
         verifiers_used=sorted(verifiers_used),
         coverage=dict(
+            teaching_counts=teaching_counts,
             required=len(required),
             present=len(set(got) & required),
             cited=len(cited),
