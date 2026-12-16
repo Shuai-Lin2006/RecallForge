@@ -23,7 +23,7 @@ def reviewed_refs(topic):
 
 def sequence_scene(topic):
     """Reuse short authored steps verbatim, without inferring new causal relationships."""
-    if topic.visual_mode == "manual" or any(
+    if topic.visual_mode != "auto" or any(
         b.kind in ("figure", "diagram") or
         (b.kind == "example" and (b.asset_ids or b.diagram)) for b in topic.blocks
     ) or any(r.crop for r in topic.refs) or any(reviewed_refs(topic)):

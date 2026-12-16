@@ -784,13 +784,13 @@ def _compile_flowchart(spec: dict[str, Any]) -> dict[str, Any]:
         direction = "TB"
     elif direction == "TB" and max_per_layer > 4:
         direction = "LR"
-    if (direction == "TB" and (max_per_layer > 4 or n_layers > 11)) or (direction == "LR" and max_per_layer > 10):
+    if direction == "TB" and max_per_layer > 4:
         raise ValueError("流程图过密，请按阶段拆成两幅图，避免节点重叠")
     if direction == "TB":
         w = 132.0
         box_w = min(38.0, max(24.0, (w - 14.0) / max_per_layer - 6.0))
-        box_h = 11.5
-        h = max(40.0, 20.0 + (n_layers-1) * 18.0)
+        box_h = 9.0 if n_layers > 11 else 11.5
+        h = max(40.0, 20.0 + (n_layers-1) * (14.0 if n_layers > 11 else 18.0))
         coords: dict[str, tuple[float, float]] = {}
         for lv, items in layers.items():
             y = h / 2.0 if n_layers == 1 else 10.0 + (h - 20.0) * lv / (n_layers - 1)
@@ -800,8 +800,8 @@ def _compile_flowchart(spec: dict[str, Any]) -> dict[str, Any]:
     else:
         w = 138.0
         box_w = min(29.0, max(19.0, (w - 10.0) / n_layers - 6.5))
-        box_h = 12.0
-        h = max(34.0, 24.0 + (max_per_layer-1) * 18.0)
+        box_h = 9.0 if max_per_layer > 10 else 12.0
+        h = max(34.0, 24.0 + (max_per_layer-1) * (14.0 if max_per_layer > 10 else 18.0))
         coords = {}
         for lv, items in layers.items():
             x = w / 2.0 if n_layers == 1 else (box_w / 2.0 + 4.0) + (w - box_w - 8.0) * lv / (n_layers - 1)

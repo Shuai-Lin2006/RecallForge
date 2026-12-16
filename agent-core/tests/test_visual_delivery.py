@@ -56,6 +56,8 @@ class VisualDelivery(unittest.TestCase):
         result = self.run_tf("web", "--out", str(web))
         self.assertEqual(result["lecture_figures"], 1)
         self.assertIn("<svg", web.read_text(encoding="utf-8"))
+        self.topic["visual_mode"] = "required"
+        self.assertFalse(self.run_tf("check", "--brief")["ok"])
         self.topic["visual_mode"] = "manual"
         self.assertEqual(self.run_tf("web", "--out", str(self.root / "text.html"))["lecture_figures"], 0)
 

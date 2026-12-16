@@ -527,6 +527,8 @@ def execute(argv):
                 if not info.get("ok") or info["questions"] != len(pack.exam) + len(pack.drills):
                     raise ValueError("离线网页题量与课程包不符")
                 files.append("study_app.html")
+                # The outer report already contains the same per-topic coverage.
+                info.pop("coverage", None)
                 report["web"] = dict(info, html=str(a.out / "study_app.html"))
             # Verify staged artifacts before the atomic rename. Never hand out internal audit files.
             report["delivery"] = []

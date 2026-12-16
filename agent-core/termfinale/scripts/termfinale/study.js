@@ -316,7 +316,9 @@ function renderCards() {
     ' 次</p><button class="flashcard" type="button"><div class="front">'+(c.front_html || esc(c.front))+'</div>'+
     c.media_html+'<div class="back">'+(c.back_html || esc(c.back))+'</div><small style="margin-top:14px;color:var(--muted)">点击卡片翻面查看答案与解析</small></button><div class="fsrs-bar"></div>';
   const face=root.querySelector(".flashcard");
-  face.onclick=()=>face.classList.toggle("flipped");
+  face.onclick = event => {
+    if (!event.target.closest(".fig-box")) face.classList.toggle("flipped");
+  };
   ["Again · 忘了","Hard · 吃力","Good · 记得","Easy · 轻松"].forEach((name,i)=>{
     const btn=document.createElement("button");
     btn.textContent=name; btn.className="r-"+name.split(" ")[0].toLowerCase();
@@ -496,7 +498,7 @@ if (viewer && typeof viewer.showModal === "function") {
   }
   function prepareFigures(root) {
     for (const figure of root.querySelectorAll(".fig-box:not([tabindex])")) {
-      if (viewer.contains(figure)) continue;
+      if (viewer.contains(figure) || figure.closest("button")) continue;
       figure.tabIndex = 0;
       figure.setAttribute("role", "button");
       figure.title = "点击或按回车放大查看";
