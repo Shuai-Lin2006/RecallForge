@@ -2,9 +2,9 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RecallForge · 把课件变成能练的复习包</title>
-<meta name="description" content="从一份课堂笔记出发，翻讲义、练习、对答案，再来一场十分钟模考。直接打开真实样例，试过再安装。">
+<meta name="description" content="RecallForge 是面向学生的开源 AI 复习插件。上传课件，按自己的基础和考试范围生成图解讲义、模拟卷、答案和离线练习网页。">
 <meta property="og:image" content="https://shuai-lin2006.github.io/RecallForge/share.jpg"><meta property="og:title" content="RecallForge · 把课件变成能练的复习包">
-<meta property="og:description" content="打开就能试的高数复习包，附四门课的图解和可下载的 PDF。">
+<meta property="og:description" content="给正在备考的同学。用自己的课件补基础、做练习、查漏补缺，附新手安装指南和 20 条复习提示词。">
 <meta name="theme-color" content="#1636cb">
 <style>
 *{box-sizing:border-box}body{font:17px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#101932}a,button{color:inherit;text-decoration:none;cursor:pointer}button{font:inherit;border:0;padding:0;background:none}a:hover{text-decoration:underline;text-underline-offset:5px}img{width:100%;display:block}p{margin:.8em 0 1.4em}.wrap{width:min(1200px,89%);margin:auto}nav,footer .wrap,.bar,.actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap}nav{min-height:78px;font-size:15px;font-weight:600}.brand{display:inline-flex;gap:9px;align-items:center;letter-spacing:-1px;font:bold 24px Arial;margin-right:auto}.brand:before{content:"";width:30px;height:30px;background:currentColor;clip-path:polygon(0 0,100% 0,79% 31%,32% 31%,32% 44%,72% 44%,53% 73%,32% 73%,32% 100%,0 100%)}nav .brand{color:#1636cb}
@@ -18,12 +18,16 @@ section{padding:88px 0}.split{display:grid;grid-template-columns:37% 57%;justify
 .dark{background:#0e1834;color:white}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:36px}.paper img{aspect-ratio:1/1.414;object-fit:contain;background:white;margin-bottom:18px}.paper:hover img,.gallery a:hover img{transform:translateY(-5px)}.grid img{transition:transform .2s}.dark p{color:#c5d1ef}.paper b{font-size:19px}.bar{font-size:15px;margin-top:34px;color:#ccff64}.gallery{grid-template-columns:repeat(2,1fr);gap:42px 26px}.gallery a{display:block}.gallery img{aspect-ratio:2.6;object-fit:contain;border:1px solid #dfe4ed;margin-bottom:18px;border-radius:10px}.gallery p{margin:6px 0 0;color:#52617b;font-size:16px}.start{background:#edf2ff}.start .split{align-items:start}ol{margin:0;padding-left:1.6em}li{margin-bottom:24px;padding-left:6px}li::marker{font-weight:bold;color:#1636cb}code{display:block;font:16px/1.7 system-ui;background:white;padding:16px 19px;border-radius:8px;overflow-wrap:anywhere;margin:14px 0}footer{padding:38px 0;font-size:15px}dialog{width:96vw;padding:0;background:transparent;border:0;max-width:1600px}dialog::backdrop{background:#02091ce6}dialog img{max-height:86vh;object-fit:contain}dialog button{background:white;border-radius:6px;padding:6px 18px;margin:0 0 8px auto;display:block}
 @media(max-width:960px){.lead,.split{grid-template-columns:1fr;gap:40px}.lead{padding:54px 0 85px}.stack{width:85%;max-width:580px;margin:24px auto 0}.grid{grid-template-columns:repeat(2,1fr)}.lead p{max-width:32em}.phone{border-width:4px;border-radius:13px}.lead h1{font-size:clamp(41px,9vw,64px)}section{padding:58px 0}#caption{min-height:auto}nav{gap:15px}nav .opt{display:none}.preview{padding:3%}}
 @media(max-width:600px){body{font-size:16px}nav{min-height:64px;font-size:14px}.brand{font-size:20px}.brand:before{width:24px;height:24px}.wrap{width:89%}.gallery{grid-template-columns:1fr}.grid{gap:25px 14px}.lead p{font-size:16px}.btn{padding:12px 16px}.paper b{font-size:16px}.actions,.bar,footer .wrap{gap:14px}.preview img{aspect-ratio:9/16;max-width:350px;margin:auto}.preview{width:92%;margin:auto}.choices button{padding:6px 11px}footer .brand{width:100%}.tag{font-size:12px}nav a:last-child{display:none}}
+.guides{display:grid;gap:12px;font-size:16px}.lead p{text-wrap:pretty;margin:16px 0;max-width:25em}.lead .actions{margin-top:28px}.lead{padding:66px 0 78px}.lead strong{color:white}.lead p{font-size:17px}.lead .actions a{white-space:nowrap}
+@media(max-width:1100px){.lead .actions{gap:12px;font-size:15px}.lead .btn{padding:12px 16px}}
+@media(max-width:960px){.lead{padding:48px 0 72px}.lead p{max-width:36em}}
+@media(max-width:600px){.lead{padding:36px 0 62px;gap:24px}.lead p{font-size:16px;margin:13px 0}.lead .actions{margin-top:20px}.lead .btn{font-size:15px;padding:11px 13px}.lead .actions a{font-size:14px}}
 </style></head>
-<body><nav class="wrap"><a class="brand" href="./">RecallForge</a><a class="opt" href="#try">练习演示</a><a class="opt" href="#pdf">试卷与讲义</a><a href="guide.pdf">手册</a><a href="#start" class="link">安装</a><a href="https://github.com/Shuai-Lin2006/RecallForge">GitHub ↗</a></nav>
-<header class="hero"><div class="lead wrap"><div><span class="tag">RECALLFORGE　/　开源复习插件</span>
+<body><nav class="wrap"><a class="brand" href="./">RecallForge</a><a class="opt" href="#try">练习演示</a><a class="opt" href="#pdf">试卷与讲义</a><a href="start.pdf">新手指南</a><a href="#start" class="link">安装</a><a href="https://github.com/Shuai-Lin2006/RecallForge">GitHub ↗</a></nav>
+<header class="hero"><div class="lead wrap"><div><span class="tag">RECALLFORGE　/　学生备考工具</span>
 <h1>把课件变成<br><em>能练的</em>复习包</h1>
-<p>把老师的课件和你的薄弱点告诉 AI。用讲义补上没听懂的地方，再合上答案，做一套能逐步对分的题。</p>
-<div class="actions"><a href="demo/study_app.html" class="btn bright">打开高数样例 ↗</a><a href="#start">用自己的课件 →</a></div></div>
+<p><strong>RecallForge 是一款装在 AI 助手里的开源复习插件。</strong>如果你攒了一学期的课件，却不知道从哪章开始，可以先让它带你做两道题。</p><p>它会根据你的薄弱点和考试范围，把课件整理成图解讲义、模拟卷、答案解析和离线网页。</p>
+<div class="actions"><a href="#start" class="btn bright">第一次用，怎么安装？</a><a href="demo/study_app.html">先看高数样例 ↗</a></div></div>
 <a class="stack" href="#try" aria-label="看讲义和练习实拍"><img class="sheet" src="img/d02.webp" alt="导数与切线的离线讲义"><img class="phone" src="img/m06.webp" alt="手机上核对导数题的答案"></a></div></header>
 <main><section id="try" class="wrap split"><div><span class="tag">01　/　真实操作截图</span><h2>算出了 9，<br>为什么还丢分？</h2>
 <p class="sub">给定 f(x) = x²，求它在 x = −3 处的导数。先试着写下答案，再看每一步能得几分。</p>
@@ -43,7 +47,7 @@ section{padding:88px 0}.split{display:grid;grid-template-columns:37% 57%;justify
 <a href="demo/econ.html"><img loading="lazy" src="img/econ.webp" alt="供需曲线交点"><h3>微观经济学　↗</h3><p>从供需交点分别读出均衡价格和数量。</p></a>
 <a href="demo/prob.html"><img loading="lazy" src="img/prob.webp" alt="正态曲线阴影"><h3>概率统计　↗</h3><p>一个标准差以内的概率，对应哪一块面积？</p></a>
 <a href="demo/tree.html"><img loading="lazy" src="img/tree.webp" alt="二叉搜索树"><h3>数据结构　↗</h3><p>先左、再根、后右，试着写下遍历顺序。</p></a></div></section>
-<section class="start" id="start"><div class="wrap split"><div><span class="tag">04　/　安装与更新</span><h2>换成你自己的课。</h2><p class="sub">需要能读写本地文件、运行命令并加载技能的 AI 助手。只想先体验的话，网页样例免安装。</p><a href="guide.pdf" class="link">读使用手册，找更多提示词 ↗</a></div>
+<section class="start" id="start"><div class="wrap split"><div><span class="tag">04　/　安装与更新</span><h2>换成你自己的课。</h2><p class="sub">需要能读写本地文件、运行命令并加载技能的 AI 助手。只想先体验的话，网页样例免安装。</p><div class="guides"><a class="link" href="start.pdf">新手指南 · 安装与 20 条提示词（PDF）↗</a><a class="link" href="start.txt" download="RecallForge-新手指南.txt">下载纯文字版，方便复制（TXT）↓</a><a href="guide.pdf">完整使用手册与共创指南 ↗</a></div></div>
 <ol><li><strong>把这句话发给 AI 助手</strong><code id="install">帮我安装或更新 https://github.com/Shuai-Lin2006/RecallForge 这个复习插件</code><button class="btn" data-copy="install">复制安装指令</button></li>
 <li><strong>安装完成后，新开对话，上传课件</strong><p>可以直接说「用 RecallForge 带我复习」，也可以写得更具体。</p><code id="prompt">周五考高数，我会背公式，但遇到切线题就卡住。请用 RecallForge 根据这份课件，先带我做两道诊断题，等我答完再做图解讲义、十分钟小卷、单独的答案和离线网页。</code><button class="btn" data-copy="prompt">复制复习示例</button></li>
 <li><strong>拿老师的原题对照一下</strong><p>尤其留意扫描件里的上下标、图例和老师指定的解法。上传前请去掉姓名、学号和无权分享的内容。</p></li></ol></div></section></main>
