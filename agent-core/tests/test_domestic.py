@@ -321,3 +321,25 @@ class Domestic(unittest.TestCase):
         result = execute(["focus", str(f), "--topic", "导数", "--out", str(out)])
         self.assertEqual(result["topics"][0]["evidence"][0]["timestamp"], "00:00:02")
         self.assertIn("瞬时变化率", out.read_text(encoding="utf8"))
+
+    def test_first_local_image_counts_toward_gallery(self):
+        from PIL import Image
+
+        files = [self.base / n for n in ("一.png", "二.png")]
+        for n, f in enumerate(files):
+            Image.new("RGB", (10, 10), (n, 0, 0)).save(f)
+        with patch("termfinale.media.run_tesseract_ocr", return_value=None):
+            result = execute(
+                [
+                    "capture",
+                    str(files[0]),
+                    "--images",
+                    str(files[1]),
+                    "--ocr",
+                    "--out",
+                    str(self.base / "图文"),
+                ]
+            )
+        lines = Path(result["source"]).read_text(encoding="utf8")
+        self.assertIn("![第 2 张](page-002.png)", lines)
+        self.assertIn("第 2 张 无可靠 OCR", lines)

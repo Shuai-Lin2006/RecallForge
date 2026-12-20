@@ -195,7 +195,8 @@ def intake(a, stage, tmp):
         elif a.frames and not pics:
             notices.append("只有文字证据，无同步画面；如需板书请提供本地视频或截图。")
     if a.images:
-        pics.extend((f"第 {n} 张", f) for n, f in enumerate(a.images, 1))
+        first_page = len(pics) + 1
+        pics.extend((f"第 {n} 张", f) for n, f in enumerate(a.images, first_page))
     if not (body or cues or pics):
         raise ValueError("没有可供学习的正文、字幕或图片。")
     if len(pics) > 120:
@@ -247,6 +248,9 @@ def intake(a, stage, tmp):
             bucket = ms // 300000
             lines.extend(["## " + clock(bucket * 300), ""])
         lines.extend([entry, ""])
+    if notices:
+        lines.extend(["## 阅读时请留意", ""])
+        lines.extend("- " + msg for msg in notices)
     (stage / "source.md").write_text("\n".join(lines), encoding="utf8")
     return dict(
         source=str(a.out / "source.md"),
