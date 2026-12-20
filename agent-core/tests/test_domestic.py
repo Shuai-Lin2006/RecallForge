@@ -57,7 +57,9 @@ class Domestic(unittest.TestCase):
         self.assertEqual(execute(["start", "--resume"])["progress"], "第二章结束")
         self.assertEqual(execute(args + ["--new", "--choose", "03"])["field"], "level")
         execute(self.v + ["--forget"])
-        self.assertEqual(execute(["start", "--resume"])["field"], "source")
+        self.assertEqual(execute(["start", "--resume"])["field"], "resume")
+        self.assertEqual(execute(["start"])["status"], "menu")
+        self.assertEqual(execute(["start"])["prompt"].count(" · "), 8)
 
     def test_archive_and_increment(self):
         execute(self.v + ["--init"])
@@ -363,9 +365,12 @@ class Domestic(unittest.TestCase):
             welcome = (
                 (root / f).read_text(encoding="utf8").split("## 欢迎语")[-1].strip()
             )
-            self.assertEqual(len(welcome.splitlines()), 5)
+            lines = welcome.splitlines()
+            self.assertEqual(len(lines), 9)
             self.assertNotIn("内部", welcome)
-            self.assertTrue(welcome.endswith("D 接着上次学"))
+            self.assertIn("01 整理资料", welcome)
+            self.assertIn("02 考前复习", welcome)
+            self.assertTrue(welcome.endswith("08 我的知识库 · 找回上次讲义，接着学或换课"))
 
     def test_active_tab_is_legible_while_hovered(self):
         from termfinale import interactive_export

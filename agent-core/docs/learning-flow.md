@@ -1,6 +1,6 @@
-# RecallForge 1.3.0 使用说明
+# RecallForge 1.3.1 使用说明
 
-检查 doctor 中的 version 为 1.3.0，core_ready 应为 true。请在新建的测试课程里试用，保留原安装。
+检查 doctor 中的 version 为 1.3.1，core_ready 应为 true。请在新建的测试课程里试用，保留原安装。
 
 ## 从哪里开始
 

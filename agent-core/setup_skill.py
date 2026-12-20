@@ -502,6 +502,10 @@ def install(
         report = deploy()
     report["skill_path"] = str(dest)
     report["skipped_aliases"] = skipped_aliases
+    report["next_step"] = (
+        f"打开 {dest / 'SKILL.md'}：若用户尚未说明具体学习任务，请直接在回复末尾原样展示「欢迎语」01–08 功能菜单让其选择开始；"
+        "用户后续随时说「菜单」可重新调出。"
+    )
     if global_install and (root / "Doubao/skills/termfinale/SKILL.md").is_file():
         report["doubao_notice"] = "检测到豆包单独入口。若技能菜单重复，请优先选择新版全局技能，无需重新导入。"
 
@@ -541,11 +545,16 @@ def install(
             )
         print(
             f"已全局安装到 {root}（宿主入口见检查结果）。"
-            "现在可在任意课程目录打开 Agent，直接说「用 termfinale 帮我复习」或输入 $termfinale / /termfinale，无需切换目录或重复安装。",
+            f"若用户尚未说明具体学习任务，请立即打开 {dest / 'SKILL.md'} 并原样展示其中「欢迎语」01–08 功能菜单让用户直接回复编号开始；"
+            "之后在任意课程目录均可使用，随时说「菜单」可重新调出开始新任务。",
             file=sys.stderr,
         )
     else:
-        print(f"已安装。请在宿主打开 {root} 并选择 termfinale 技能。", file=sys.stderr)
+        print(
+            f"已安装到 {root}。若用户尚未说明具体学习任务，请立即打开 {dest / 'SKILL.md'} 并原样展示「欢迎语」01–08 功能菜单让用户直接回复编号开始；"
+            "随时说「菜单」可重新调出。",
+            file=sys.stderr,
+        )
     if not quiet:
         print(json.dumps(report, ensure_ascii=False))
 

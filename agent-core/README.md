@@ -1,8 +1,8 @@
-# RecallForge · 1.3.0
+# RecallForge · 1.3.1
 
 [从资料开始](docs/learning-flow.md) · 首次使用只需选择 termfinale。先在新课程目录试装即可。
 
-[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.3.0/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.3.0/docs/guide.md)
+[English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.3.1/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.3.1/docs/guide.md)
 
 ## 全局安装或更新 · Global install or upgrade
 

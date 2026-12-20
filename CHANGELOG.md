@@ -1,3 +1,10 @@
+# 1.3.1 · Menu-first onboarding and instant menu recall
+
+- Display the 01–08 function menu immediately after global/local installation or update (when no task is given yet) and on first `/termfinale` / `$termfinale` invocation, without scanning or parsing files upfront.
+- Ask for the material source (workspace / upload now / no materials yet) after the learner selects a study or review mode, rather than before showing available modes.
+- Prevent single-file uploads without a stated task from skipping the menu, full-parsing every slide, or jumping straight to asking exam deadlines; always present 2–4 matching options with their original 01–08 IDs.
+- Support recalling the full 01–08 menu at any point in a conversation by saying “菜单 / 调出菜单 / 打开菜单 / 全部功能 / 开始新任务” to cleanly start the next task.
+
 # 1.3.0 · Course library and source-based study
 
 - Start from a folder, upload or a simple menu. Save course progress and versioned outputs in an optional local library.
