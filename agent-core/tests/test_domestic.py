@@ -309,3 +309,15 @@ class Domestic(unittest.TestCase):
         args = self.s + ["--vault", str(self.vault), "--choose", "02"]
         execute(args + ["--time", "明天", "--skip"])
         self.assertEqual(execute(args)["field"], "time")
+
+    def test_prefer_named_original_and_explanation(self):
+        text = "[00:00:00] 今天我们来学习导数。\n\n[00:00:02] 导数表示函数在某一点的瞬时变化率。"
+        f = self.base / "高数教材.md"
+        for path in (f, self.base / "副本.md"):
+            path.write_text(text, encoding="utf8")
+        scan = execute(["library", str(self.base)])
+        self.assertEqual(scan["files"][-1]["duplicate_of"], f.name)
+        out = self.base / "来源.md"
+        result = execute(["focus", str(f), "--topic", "导数", "--out", str(out)])
+        self.assertEqual(result["topics"][0]["evidence"][0]["timestamp"], "00:00:02")
+        self.assertIn("瞬时变化率", out.read_text(encoding="utf8"))

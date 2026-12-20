@@ -1,5 +1,6 @@
 """Index locally with the existing content cache. Only short excerpts reach the host."""
 
+from html import escape
 import hashlib
 import os
 import re
@@ -71,7 +72,14 @@ def files(root):
             and d not in ("node_modules", "__pycache__")
             and not (Path(parent) / d).is_symlink()
         )
-        for name in sorted(names):
+        # Keep a useful canonical name if a copy appears first in directory order.
+        for name in sorted(
+            names,
+            key=lambda n: (
+                bool(re.search(r"副本|拷贝|\bcopy\b|[(（]\d+[)）]\.", n, re.I)),
+                n,
+            ),
+        ):
             if not name.startswith((".", "~$")):
                 yield Path(parent) / name
 
@@ -146,6 +154,32 @@ def scan(a):
     return dict(files=rows, total=len(rows), unique_readable=len(seen))
 
 
+TIMECODE = re.compile(r"^\[(\d{2,3}:\d{2}:\d{2})\](?:\([^)]*\))?\s*")
+
+
+def evidence_rank(hit, topic):
+    # Among comparable hits prefer definitions to opening remarks and short headings.
+    text = TIMECODE.sub("", hit["excerpt"]).strip()
+    intro = bool(
+        re.search(
+            r"^(?:大家好|欢迎|今天|接下来|本节课|这节课|下面).{0,16}(?:学习|介绍|来讲|复习|了解)",
+            text,
+        )
+    )
+    definition = bool(
+        re.search(
+            r"定义|是指|表示|称为|等于|意味着|如果|当且仅当|因此|因为|[=＝]", text
+        )
+    )
+    return (
+        topic.casefold() not in text.casefold(),
+        hit["state"] != "ok",
+        intro and not definition,
+        len(text) < 8,
+        not definition,
+    )
+
+
 def focus(a):
     if not 1 <= len(a.topic) <= 40:
         raise ValueError("每批处理 1–40 个重点")
@@ -168,7 +202,7 @@ def focus(a):
             hits = search(subset, topic, limit=4)["hits"]
             if not hits:
                 continue
-            hit = hits[0]
+            hit = min(hits, key=lambda h: evidence_rank(h, topic))
             # A small table label often ranks above the textbook definition on its page.
             for u in body:
                 if (
@@ -186,8 +220,10 @@ def focus(a):
                         conflict=any(u.id in c["units"] for c in ledger.conflicts),
                     )
                     break
+            timecode = TIMECODE.match(hit["excerpt"])
             selected.append(
                 dict(
+                    timestamp=timecode[1] if timecode else None,
                     literal=topic.casefold() in hit["excerpt"].casefold(),
                     **{
                         k: hit[k]
@@ -230,12 +266,20 @@ def focus(a):
                     + " · "
                     + h["location"]
                     + " · "
+                    + (h["timestamp"] + " · " if h["timestamp"] else "")
                     + h["unit"]
                     + ("（相关候选）" if not h["literal"] else "")
                 )
-        lines += ["", "## 缺页或读取异常"] + [
-            f"- {r['file']} {r['location']} {r['state']}" for r in issues
-        ]
+                excerpt = TIMECODE.sub("", h["excerpt"]).replace("\n", " ")[:120]
+                # Plain-text preview, with no embedded Markdown links or images.
+                lines.append(
+                    "  > " + escape(excerpt).replace("[", "［").replace("]", "］")
+                )
+        lines += (
+            ["", "## 缺页或读取异常"]
+            + (["未发现读取异常。"] if not issues else [])
+            + [f"- {r['file']} {r['location']} {r['state']}" for r in issues]
+        )
         with new_file(a.out) as tmp:
             tmp.write_text("\n".join(lines) + "\n", encoding="utf8")
     relevant = {h["unit"] for g in groups for h in g["evidence"]}
