@@ -160,7 +160,7 @@ def _migrate_local_shadow(local_root: Path, global_root: Path, global_dest: Path
         if part.resolve() != part:
             return []
     # First remove project-local host alias symlinks/junctions pointing to a local termfinale skill
-    for kind in ("claude", "cursor", "dsh", "codex", "gemini/config", "gemini/antigravity"):
+    for kind in ("claude", "cursor", "dsh", "kimi-code", "workbuddy", "codex", "gemini/config", "gemini/antigravity"):
         alias = local_root / f".{kind}" / "skills" / "termfinale"
         if alias.parent.resolve() != alias.parent:
             continue
@@ -241,6 +241,8 @@ def install(
         ("claude", (".claude", "skills")),
         ("cursor", (".cursor", "skills")),
         ("dsh", (".dsh", "skills")),
+        ("kimi", (".kimi-code", "skills")),
+        ("workbuddy", (".workbuddy", "skills")),
     ]
     if global_install:
         host_targets.extend(
@@ -514,7 +516,7 @@ if __name__ == "__main__":
     )
     p.add_argument(
         "--host",
-        choices=["agents", "codex", "claude", "cursor", "dsh", "antigravity", "all"],
+        choices=["agents", "codex", "claude", "cursor", "dsh", "kimi", "workbuddy", "antigravity", "all"],
         default=None,
     )
     p.add_argument("--with-layout", action="store_true")

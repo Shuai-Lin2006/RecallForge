@@ -294,6 +294,8 @@ class ReleaseFixes(unittest.TestCase):
             ".claude/skills/termfinale",
             ".cursor/skills/termfinale",
             ".dsh/skills/termfinale",
+            ".kimi-code/skills/termfinale",
+            ".workbuddy/skills/termfinale",
             ".gemini/config/skills/termfinale",
             ".gemini/antigravity/skills/termfinale",
         ):

@@ -28,7 +28,7 @@ jobs:
           python -m pip check
       - name: Check evidence, contracts and the desktop bridge
         run: |
-          python -m unittest -v test_student_delivery test_visual_delivery test_release_fixes test_hardening.Candidate.test_local_skill_bridge
+          python -m unittest -v test_learning_flow test_student_delivery test_visual_delivery test_release_fixes test_hardening.Candidate.test_local_skill_bridge
           node --check termfinale/scripts/termfinale/study.js
       - name: Audit and export both courses without Typst
         run: |

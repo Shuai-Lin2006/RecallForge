@@ -1,0 +1,255 @@
+"""Index locally with the existing content cache. Only short excerpts reach the host."""
+
+import hashlib
+import os
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+from .documents import ingest, _validate_sources
+from .retrieval import search
+from .outputs import new_file
+
+SUBJECTS = {
+    "高等数学": "高数 高等数学 导数 微积分 定积分 极限 洛必达",
+    "线性代数": "线性代数 矩阵 特征值 行列式",
+    "物理化学": "物化 物理化学 吉布斯 化学势 焓变",
+    "环境工程": "环境工程 污水处理 活性污泥",
+    "英语": "英语 四六级 长难句 听力 阅读理解",
+    "程序设计": "程序设计 python 编程 算法设计",
+}
+
+
+def classify(path, body, rules):
+    text = (path.stem + " " + body[:6000]).casefold()
+    matched = [
+        name
+        for name, words in rules.items()
+        if any(w.casefold() in text for w in words.split())
+    ]
+    role = next(
+        (
+            role
+            for role, pattern in [
+                ("答案", "参考答案|答案解析"),
+                ("试卷", "真题|试卷|考试时间"),
+                ("重点", "考试范围|考试重点|复习重点"),
+                ("视频", "字幕时间轴"),
+                ("课件", "课件|幻灯片"),
+                ("教材", "教材|教科书|第.章"),
+            ]
+            if re.search(pattern, text)
+        ),
+        "课件" if path.suffix.lower() == ".pptx" else "笔记/其他",
+    )
+    return (matched[0] if len(matched) == 1 else "待确认"), role
+
+
+def files(root):
+    if (
+        root.is_symlink()
+        or not root.is_dir()
+        or root.resolve() in (Path.home(), Path(root.resolve().anchor))
+    ):
+        raise ValueError("请选择具体资料目录，不要选主目录或链接")
+
+    def failed(error):
+        raise error
+
+    for parent, dirs, names in os.walk(root, onerror=failed):
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if not d.startswith(".")
+            and d not in ("node_modules", "__pycache__")
+            and not (Path(parent) / d).is_symlink()
+        )
+        for name in sorted(names):
+            if not name.startswith((".", "~$")):
+                yield Path(parent) / name
+
+
+def scan(a):
+    rules = SUBJECTS.copy()
+    for rule in a.subject:
+        name, _, words = rule.partition("=")
+        if not name.strip() or not words.strip():
+            raise ValueError("--subject 格式为 课程名=关键词1 关键词2")
+        rules[name] = words
+    rows, seen = [], {}
+    for path in files(a.folder):
+        item = dict(path=path.relative_to(a.folder).as_posix())
+        rows.append(item)
+        try:
+            if path.is_symlink() or path.resolve() != a.folder.resolve() / item["path"]:
+                raise ValueError("跳过链接")
+            _validate_sources([path])
+            with path.open("rb") as f:
+                key = hashlib.file_digest(f, "sha256").hexdigest()
+            if key in seen:
+                item.update(duplicate_of=seen[key])
+                continue
+            print("读取", item["path"], file=sys.stderr, flush=True)
+            ledger = ingest([path], render_native_shapes=False)
+            body = "\n".join(
+                u.raw for u in ledger.units if u.state in ("ok", "review") and u.raw
+            )
+            subject, role = classify(path, body, rules)
+            item.update(subject=subject, role=role, sample=body[:130], sha256=key)
+            issues = [
+                u.location for u in ledger.units if u.state in ("failed", "empty")
+            ]
+            if issues or not body.strip():
+                item.update(
+                    review=issues[:10] or ["无可检索文字，请核对原件或按章指定页码"]
+                )
+            if body.strip():
+                seen[key] = item["path"]
+        except Exception as exc:
+            item.update(error=str(exc)[:180] or type(exc).__name__)
+    return dict(files=rows, total=len(rows), unique_readable=len(seen))
+
+
+def focus(a):
+    if not 1 <= len(a.topic) <= 40:
+        raise ValueError("每批处理 1–40 个重点")
+    ledger = ingest(a.sources, pages=a.pages)
+    # Search per source so a long textbook cannot displace shorter papers.
+    sources = defaultdict(list)
+    toc = set()
+    for unit in ledger.units:
+        if re.search(r"(?:[.·…]\s*){5,}\d+", unit.raw):
+            toc.add((unit.sha256, unit.location))
+        sources[unit.sha256].append(unit)
+    groups = []
+    for topic in dict.fromkeys(a.topic):
+        selected = []
+        for digest, units in sources.items():
+            body = [u for u in units if (digest, u.location) not in toc]
+            if not body:
+                continue
+            subset = ledger.model_copy(update={"units": body})
+            hits = search(subset, topic, limit=4)["hits"]
+            if not hits:
+                continue
+            hit = hits[0]
+            # A small table label often ranks above the textbook definition on its page.
+            for u in body:
+                if (
+                    u.location != hit["location"]
+                    or u.kind != "text"
+                    or len(u.raw) <= len(hit["excerpt"])
+                ):
+                    continue
+                pos = u.raw.casefold().find(topic.casefold())
+                if pos >= 0:
+                    hit.update(
+                        unit=u.id,
+                        excerpt=u.raw[max(0, pos - 60) : pos + 180],
+                        state=u.state,
+                        conflict=any(u.id in c["units"] for c in ledger.conflicts),
+                    )
+                    break
+            selected.append(
+                dict(
+                    literal=topic.casefold() in hit["excerpt"].casefold(),
+                    **{
+                        k: hit[k]
+                        for k in (
+                            "file",
+                            "unit",
+                            "location",
+                            "section",
+                            "excerpt",
+                            "state",
+                            "conflict",
+                        )
+                    },
+                )
+            )
+        ranked = sorted(selected, key=lambda h: (not h["literal"], h["state"] != "ok"))
+        groups.append(
+            dict(
+                topic=topic,
+                evidence=ranked[:6],
+                omitted=max(0, len(ranked) - 6),
+                status="待核对"
+                if any(h["literal"] for h in ranked)
+                else "未找到直接证据",
+            )
+        )
+    issues = [
+        dict(file=u.file, location=u.location, state=u.state)
+        for u in ledger.units
+        if u.state in ("failed", "empty")
+    ]
+    if a.out:
+        lines = ["# 讲义来源核对单", "", "仅供核对。命中关键词不代表已经讲解或核实。"]
+        for group in groups:
+            lines += ["", "## " + group["topic"] + " · " + group["status"]]
+            for h in group["evidence"]:
+                lines.append(
+                    "- "
+                    + h["file"]
+                    + " · "
+                    + h["location"]
+                    + " · "
+                    + h["unit"]
+                    + ("（相关候选）" if not h["literal"] else "")
+                )
+        lines += ["", "## 缺页或读取异常"] + [
+            f"- {r['file']} {r['location']} {r['state']}" for r in issues
+        ]
+        with new_file(a.out) as tmp:
+            tmp.write_text("\n".join(lines) + "\n", encoding="utf8")
+    relevant = {h["unit"] for g in groups for h in g["evidence"]}
+    return dict(
+        topics=groups,
+        issues=issues,
+        units=len(ledger.units),
+        skipped_toc_locations=len(toc),
+        conflicts=[c for c in ledger.conflicts if relevant.intersection(c["units"])],
+    )
+
+
+def review_lesson(pack, ledger, report):
+    """Structural feedback only; mathematical and source validation remain in audit.check."""
+    units = {u.id: u for u in ledger.units}
+    feedback = []
+    for topic in pack.topics:
+        sources = [units[r.unit] for r in topic.refs if r.unit in units]
+        kinds = {b.kind for b in topic.blocks}
+        gaps = []
+        if not topic.scaffold and not kinds.intersection(
+            {"concept", "paragraph", "pattern"}
+        ):
+            gaps.append("先解释问题和前置概念")
+        if not kinds.intersection(
+            {
+                "example",
+                "experiment",
+                "case_study",
+                "comparison",
+                "code",
+                "pattern",
+                "error_clinic",
+            }
+        ):
+            gaps.append("缺少具体应用、例题或对照")
+        if any(b.kind == "formula" and not b.explanation for b in topic.blocks):
+            gaps.append("核对公式符号和适用条件")
+        if any(b.kind == "example" and len(b.steps) < 2 for b in topic.blocks):
+            gaps.append("检查例题是否跳步")
+        if not any(q.topic == topic.topic for q in pack.drills + pack.exam):
+            gaps.append("核对是否有可独立完成的自测")
+        feedback.append(
+            dict(
+                topic=topic.topic,
+                references=[dict(file=u.file, location=u.location) for u in sources],
+                sources=len({u.sha256 for u in sources}),
+                review=gaps,
+            )
+        )
+        if gaps:
+            report["warnings"].append(topic.topic + " 精讲复核：" + "；".join(gaps))
+    report["coverage"]["lesson_review"] = feedback

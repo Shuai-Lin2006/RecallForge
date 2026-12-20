@@ -1851,6 +1851,11 @@ Power equals voltage times current.
             )
         else:
             exam_items[0]["points"] = 100
+            # Without the optional organic question, the circuit carries all 100 points.
+            exam_items[0]["steps"] = [
+                step.replace("20 分", "40 分").replace("30 分", "60 分")
+                for step in exam_items[0]["steps"]
+            ]
 
         c_pack = {
             "schema_version": "2.0",

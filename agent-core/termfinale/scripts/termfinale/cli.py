@@ -101,6 +101,8 @@ def execute(argv):
         "mcp",
     ]:
         cmd = sub.add_parser(action)
+        if action in ("check", "export"):
+            cmd.add_argument("--deep", action="store_true")
         if action == "schema":
             cmd.add_argument(
                 "name",
@@ -193,7 +195,43 @@ def execute(argv):
             cmd.add_argument("--with-web", action="store_true", default=False)
             cmd.add_argument("--all-outputs", action="store_true", default=False)
 
+    from . import guidance
+    guidance.options(sub.add_parser("guide"))
+    cmd = sub.add_parser("library")
+    cmd.add_argument("folder", type=Path)
+    cmd.add_argument("--subject", action="append", default=[])
+    cmd.add_argument("--out", type=Path)
+    cmd = sub.add_parser("focus")
+    cmd.add_argument("sources", type=Path, nargs="+")
+    cmd.add_argument("--topic", action="append", required=True)
+    cmd.add_argument("--pages")
+    cmd.add_argument("--out", type=Path)
+    cmd = sub.add_parser("captions")
+    cmd.add_argument("--file", type=Path)
+    cmd.add_argument("--url")
+    cmd.add_argument("--out", type=Path, required=True)
+    cmd = sub.add_parser("updates")
+    cmd.add_argument("mode", choices=["on", "off", "check", "prepare"])
+    cmd.add_argument("--out", type=Path)
     a = p.parse_args(argv)
+    if a.action == "guide":
+        return guidance.decide(a)
+    if a.action == "updates":
+        from .releases import check as check_release
+        return check_release(a.mode, a.out)
+    if a.action in ("library", "focus"):
+        from . import library
+        if a.action == "focus":
+            return library.focus(a)
+        inventory = library.scan(a)
+        if a.out:
+            save(a.out, inventory)
+        return inventory
+    if a.action == "captions":
+        from .captions import capture
+        if not a.file and not a.url:
+            raise ValueError("需要 --file 或 --url")
+        return capture(a)
     if a.action == "export":
         if sum(map(bool, (a.pdf, a.study_kit, a.all_outputs))) > 1:
             raise ValueError("--study-kit、--all-outputs 与 --pdf 只能选择一种")
@@ -203,6 +241,7 @@ def execute(argv):
         if any(n is not None and not 0 <= n <= 60 for n in (a.expect_exam, a.expect_drills)):
             raise ValueError("期望题量应为 0–60，超出请分册")
     if a.action == "doctor":
+        from .releases import check as check_release
         active_fonts = None
         open_fonts = None
         font_source = None
@@ -238,11 +277,13 @@ def execute(argv):
                 missing.append(file)
         return dict(
             version=__version__,
+            update_notice=check_release(),
             revision=f"v{__version__}",
             core_ready=not missing,
             missing_core=missing,
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
+                "guide", "library", "focus", "captions", "updates",
                 "prerequisites",
                 "wilson95",
                 "blueprint",
@@ -451,6 +492,10 @@ def execute(argv):
         if any(q.verification and q.verification.verifier == "code_test" for q in items):
             raise ValueError("拒绝执行课程代码。仅在隔离环境审阅可信代码和作答后设置 TERMFINALE_TRUSTED_CODE=1")
     report = check(req, content, ledger)
+    if getattr(a, "deep", False):
+        from .contracts import ensure_course_pack
+        from .library import review_lesson
+        review_lesson(ensure_course_pack(content), ledger, report)
     if a.action == "export":
         from .contracts import ensure_course_pack
 
@@ -626,7 +671,7 @@ def main():
         if args
         and args[0]
         in (
-            "doctor",
+            "doctor", "guide", "library", "focus", "captions", "updates",
             "schema",
             "toc",
             "ingest",

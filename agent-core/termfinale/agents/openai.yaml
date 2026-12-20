@@ -1,4 +1,4 @@
 interface:
-  display_name: "RecallForge 期末复习"
+  display_name: "RecallForge 学习助手"
   short_description: "先了解你的课程与目标，再一步步生成有来源的讲义、练习与模拟试卷"
-  default_prompt: "用 $termfinale 开始复习：引导我上传资料，先提问了解考试情况和想要的讲法，再生成讲义、试卷、答案 PDF 和离线网页。"
+  default_prompt: "用 $termfinale 开始复习：新科目先提问了解我的目标和起点，已有的信息不要重复问。"
