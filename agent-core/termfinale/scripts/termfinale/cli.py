@@ -195,7 +195,10 @@ def execute(argv):
             cmd.add_argument("--with-web", action="store_true", default=False)
             cmd.add_argument("--all-outputs", action="store_true", default=False)
 
-    from . import guidance
+    from . import guidance, media, vault, journey
+    vault.options(sub.add_parser('vault'))
+    journey.options(sub.add_parser('start'))
+    media.options(sub.add_parser("capture"))
     guidance.options(sub.add_parser("guide"))
     cmd = sub.add_parser("library")
     cmd.add_argument("folder", type=Path)
@@ -214,6 +217,12 @@ def execute(argv):
     cmd.add_argument("mode", choices=["on", "off", "check", "prepare"])
     cmd.add_argument("--out", type=Path)
     a = p.parse_args(argv)
+    if a.action == "start":
+        return journey.execute(a)
+    if a.action == "vault":
+        return vault.execute(a)
+    if a.action == "capture":
+        return media.capture(a)
     if a.action == "guide":
         return guidance.decide(a)
     if a.action == "updates":
@@ -277,13 +286,18 @@ def execute(argv):
                 missing.append(file)
         return dict(
             version=__version__,
+            research_revision="learning-flow.1",
+            media_tools={
+                **{key: bool(shutil.which(key)) for key in ("curl", "ffmpeg", "ffprobe", "yt-dlp", "whisper-cli", "tesseract")},
+                "local_model": bool(media.model_file() and media.model_file().is_file()),
+            },
             update_notice=check_release(),
             revision=f"v{__version__}",
             core_ready=not missing,
             missing_core=missing,
             trusted_code_enabled=os.getenv("TERMFINALE_TRUSTED_CODE") == "1",
             capabilities=[
-                "guide", "library", "focus", "captions", "updates",
+                "guide", "library", "focus", "captions", "capture", "updates", "vault", "start",
                 "prerequisites",
                 "wilson95",
                 "blueprint",
@@ -671,7 +685,7 @@ def main():
         if args
         and args[0]
         in (
-            "doctor", "guide", "library", "focus", "captions", "updates",
+            "doctor", "guide", "library", "focus", "captions", "capture", "updates", "vault", "start",
             "schema",
             "toc",
             "ingest",

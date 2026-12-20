@@ -1,0 +1,311 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from termfinale.cli import execute
+from termfinale import share
+
+
+class Domestic(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.vault = self.base / "本地 知识库"
+        self.v = ["vault", str(self.vault)]
+        self.s = ["start", "--course", "初中数学"]
+        ctx = patch("termfinale.vault.state_dir", return_value=self.base / "prefs")
+        ctx.start()
+        self.addCleanup(ctx.stop)
+
+    def test_temp_and_context(self):
+        a = execute(self.s + ["--choose", "02+05", "--deliver", "讲义"])
+        self.assertEqual(a["field"], "time")
+        b = execute(self.s + ["--context", a["context"], "--reply", "明天"])
+        self.assertEqual(b["field"], "level")
+        self.assertEqual(b["answers"]["deliver"], "讲义")
+        self.assertFalse(list(self.base.iterdir()))
+        other = execute(
+            ["start", "--course", "英语", "--context", b["context"], "--choose", "02"]
+        )
+        self.assertEqual(other["field"], "time")
+
+    def test_workspace_and_routing(self):
+        (self.base / "高数.pdf").touch()
+        self.assertIn(
+            "高数.pdf", execute(["start", "--workspace", str(self.base)])["prompt"]
+        )
+        self.assertNotIn("复习", execute(["start", "--input", "链接"])["prompt"])
+        self.assertIn("精讲", execute(["start", "--input", "无资料"])["prompt"])
+        self.assertEqual(execute(["start", "--all"])["prompt"].count(" · "), 8)
+
+    def test_save_and_edit(self):
+        execute(self.v + ["--init", "--remember"])
+        args = self.s + ["--resume"]
+        self.assertEqual(
+            execute(args + ["--choose", "03", "--level", "入门"])["field"], "style"
+        )
+        self.assertEqual(execute(args + ["--reply", "AB"])["field"], "deliver")
+        self.assertEqual(execute(args + ["--back"])["field"], "style")
+        self.assertEqual(
+            execute(args + ["--style", "例题", "--deliver", "两页讲义"])["status"],
+            "confirm",
+        )
+        self.assertEqual(execute(args + ["--reply", "1"])["status"], "ready")
+        execute(args + ["--progress", "第二章结束"])
+        self.assertEqual(execute(["start", "--resume"])["progress"], "第二章结束")
+        self.assertEqual(execute(args + ["--new", "--choose", "03"])["field"], "level")
+        execute(self.v + ["--forget"])
+        self.assertEqual(execute(["start", "--resume"])["field"], "source")
+
+    def test_archive_and_increment(self):
+        execute(self.v + ["--init"])
+        directory = self.base / "资料"
+        directory.mkdir()
+        f = directory / "高数 & 物化.md"
+        f.write_text("极限", encoding="utf8")
+        a = self.v + ["--index", str(directory)]
+        self.assertEqual(len(execute(a)["paths"]), 1)
+        self.assertFalse(execute(a)["paths"])
+        arg = self.v + ["--course", "高数", "--add", str(f)]
+        first = execute(arg)["paths"]
+        self.assertEqual(execute(arg)["paths"], first)
+        f.write_text("换一页", encoding="utf8")
+        self.assertNotEqual(execute(arg)["paths"], first)
+        self.assertEqual((self.vault / first[0]).read_text(encoding="utf8"), "极限")
+        self.assertEqual(execute(self.v + ["--find", "物化"])["matches"], 3)
+        self.assertIn(
+            "&amp;", (self.vault / "我的知识库.html").read_text(encoding="utf8")
+        )
+        with self.assertRaises(ValueError):
+            execute(self.v + ["--course", "../非法", "--add", str(f)])
+
+    def test_no_overwrite(self):
+        self.vault.mkdir()
+        (self.vault / "我的知识库.html").write_text("old", encoding="utf8")
+        with self.assertRaises(ValueError):
+            execute(self.v + ["--init"])
+        self.assertEqual(
+            (self.vault / "我的知识库.html").read_text(encoding="utf8"), "old"
+        )
+
+    def test_pasted_links(self):
+        for pasted, kind in [
+            ("8.91 复制 https://v.douyin.com/test_12/ 复制链接", "short"),
+            ("https://www.douyin.com/note/123456?share=test", "article"),
+            ("https://www.douyin.com/video/123456", "video"),
+            ("https://b23.tv/abc", "short"),
+            ("https://www.bilibili.com/video/BV001?p=3&secret=xx", "video"),
+            ("https://www.bilibili.com/opus/123", "article"),
+        ]:
+            url = share.normalize(pasted)
+            self.assertEqual(share.route(url), kind)
+            self.assertNotIn("secret", url)
+        for url in [
+            "https://www.douyin.com.evil.test/video/123",
+            "https://127.0.0.1/video/123",
+            "https://b23.tv/a https://b23.tv/b",
+        ]:
+            with self.assertRaises(ValueError):
+                share.normalize(url)
+
+    def test_short_link_to_graphic(self):
+        page = "<article><p>导数来自差商的极限。计算之前应先检查函数定义域和对应条件。</p><aside>广告</aside><div class='comment'>评论</div></article>"
+        out = self.base / "图文"
+        with patch(
+            "termfinale.share.public_page",
+            return_value=("https://www.douyin.com/note/123", page.encode()),
+        ):
+            a = execute(
+                ["capture", "来自分享 https://v.douyin.com/key/", "--out", str(out)]
+            )
+        text = Path(a["source"]).read_text(encoding="utf8")
+        self.assertIn("差商", text)
+        self.assertNotIn("评论", text)
+        self.assertNotIn("广告", text)
+
+    def test_blocked_post(self):
+        with patch(
+            "termfinale.share.public_page",
+            return_value=(
+                "https://www.douyin.com/note/123",
+                b"<title>title only</title>",
+            ),
+        ):
+            with self.assertRaises(ValueError):
+                execute(
+                    [
+                        "capture",
+                        "https://www.douyin.com/note/123",
+                        "--out",
+                        str(self.base / "result"),
+                    ]
+                )
+        self.assertFalse((self.base / "result").exists())
+
+    def test_local_cues_and_chapters(self):
+        f = self.base / "语音.srt"
+        f.write_text(
+            "1\n00:00:00,000 --> 00:00:02,000\n极限\n\n2\n00:15:12,000 --> 00:15:14,000\n导数",
+            encoding="utf8",
+        )
+        a = execute(
+            [
+                "capture",
+                "https://www.bilibili.com/video/BV01?p=2",
+                "--text",
+                str(f),
+                "--out",
+                str(self.base / "result"),
+            ]
+        )
+        self.assertIn("p=2&t=912", Path(a["source"]).read_text(encoding="utf8"))
+        self.assertEqual(a["cues"], 2)
+
+    def test_course2md(self):
+        f = self.base / "structured.json"
+        f.write_text(
+            json.dumps(
+                dict(
+                    schema=1,
+                    sections=[dict(speech=[dict(start=0, end=3, text="测试")])],
+                )
+            ),
+            encoding="utf8",
+        )
+        res = execute(["capture", str(f), "--out", str(self.base / "result")])
+        self.assertEqual(res["cues"], 1)
+
+    def test_share_aliases_and_indexed_picture_order(self):
+        for raw, final in [
+            ("https://www.iesdouyin.com/share/slides/234/?secret=123", "note/234"),
+            ("https://www.douyin.com/discover?modal_id=999", "video/999"),
+        ]:
+            self.assertEqual(share.normalize(raw), "https://www.douyin.com/" + final)
+        gallery = b'<article><img src="https://example.org/1.jpg"><img data-src="//i0.hdslb.com/2.jpg"></article>'
+        with patch("termfinale.share.picture", return_value=self.base / "2.png") as get:
+            notices = []
+            body, pics = share.visible(
+                gallery,
+                "article",
+                "https://www.bilibili.com/opus/123",
+                self.base,
+                notices,
+            )
+            self.assertFalse(body)
+            self.assertEqual(get.call_count, 1)
+            self.assertEqual(pics[0][0], "第 2 张")
+            self.assertIn("第 1 张", notices[0])
+
+    def test_bcc_and_sparse_chapters(self):
+        f = self.base / "网课.bcc"
+        f.write_text(
+            json.dumps(
+                {
+                    "body": [
+                        {"from": 3, "to": 4, "content": "导数"},
+                        {"from": 7200, "to": 7201, "content": "切线"},
+                    ]
+                }
+            ),
+            encoding="utf8",
+        )
+        r = execute(["capture", str(f), "--out", str(self.base / "out")])
+        self.assertEqual(r["chapters"], 2)
+        self.assertIn("02:00:00", Path(r["source"]).read_text(encoding="utf8"))
+
+    def test_correction_persists_after_index(self):
+        execute(self.v + ["--init"])
+        src = self.base / "资料"
+        src.mkdir()
+        f = src / "高中数学导数.txt"
+        f.write_text("导数", encoding="utf8")
+        self.assertEqual(
+            execute(self.v + ["--index", str(src)])["courses"], ["高中数学"]
+        )
+        execute(self.v + ["--assign", str(f), "--course", "数学选修"])
+        self.assertEqual(
+            execute(self.v + ["--index", str(src)])["courses"], ["数学选修"]
+        )
+        from termfinale.vault import exclusive
+
+        with exclusive(self.vault):
+            with self.assertRaisesRegex(ValueError, "其他任务"):
+                execute(self.s + ["--vault", str(self.vault), "--choose", "02"])
+
+    def test_speech_resume_with_empty_tail(self):
+        import wave
+        from termfinale import speech
+
+        f = self.base / "v.mp4"
+        f.write_bytes(b"video")
+        model = self.base / "m.bin"
+        model.write_bytes(b"model")
+
+        def run(cmd, timeout):
+            if cmd[0] == "ffprobe":
+                return b"605"
+            if cmd[0] == "ffmpeg":
+                with wave.open(cmd[-1], "wb") as w:
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(16000)
+                    if cmd[cmd.index("-ss") + 1] != "600":
+                        w.writeframes(b"\x01\x02" * 16000)
+            else:
+                Path(cmd[-1] + ".srt").write_text(
+                    "1\n00:00:01,000 --> 00:00:02,000\n导数\n", encoding="utf8"
+                )
+
+        with (
+            patch.object(speech, "binary", side_effect=lambda x: x),
+            patch.object(speech, "run", side_effect=run) as work,
+        ):
+            args = (f, self.base / "cache", model, "zh")
+            notices = []
+            cues = speech.speech(*args, notices=notices)
+            self.assertEqual([c[0] for c in cues], [1000, 301000])
+            self.assertIn("第 3 段", notices[0])
+            work.reset_mock()
+            self.assertEqual(speech.speech(*args), cues)
+            self.assertEqual(work.call_count, 1)
+
+    def test_no_implicit_media_and_bad_course_timing(self):
+        model = self.base / "model"
+        model.touch()
+        with (
+            patch("termfinale.captions.download", side_effect=ValueError("字幕不可用")),
+            patch("termfinale.speech.fetch_media") as get,
+        ):
+            with self.assertRaisesRegex(ValueError, "字幕不可用"):
+                execute(
+                    [
+                        "capture",
+                        "https://www.bilibili.com/video/BV0123",
+                        "--model",
+                        str(model),
+                        "--out",
+                        str(self.base / "b"),
+                    ]
+                )
+            get.assert_not_called()
+        f = self.base / "structured.json"
+        f.write_text(
+            json.dumps(
+                dict(
+                    schema=1,
+                    duration=5,
+                    sections=[dict(speech=[dict(start=80, end=90, text="错配")])],
+                )
+            ),
+            encoding="utf8",
+        )
+        with self.assertRaisesRegex(ValueError, "字幕和视频"):
+            execute(["capture", str(f), "--out", str(self.base / "output")])
+
+    def test_new_exam_does_not_keep_old_deadline(self):
+        execute(self.v + ["--init"])
+        args = self.s + ["--vault", str(self.vault), "--choose", "02"]
+        execute(args + ["--time", "明天", "--skip"])
+        self.assertEqual(execute(args)["field"], "time")

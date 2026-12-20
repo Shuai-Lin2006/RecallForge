@@ -22,6 +22,11 @@ SUBJECTS = {
 
 def classify(path, body, rules):
     text = (path.stem + " " + body[:6000]).casefold()
+    # Explicit school-level course names take precedence over generic terms such as 导数.
+    school = re.search(
+        r"(小学|初中|高中|高考|中考|高[一二三]|初[一二三])(数学|物理|化学|语文|生物|英语|地理|历史|政治)",
+        text,
+    )
     matched = [
         name
         for name, words in rules.items()
@@ -42,6 +47,8 @@ def classify(path, body, rules):
         ),
         "课件" if path.suffix.lower() == ".pptx" else "笔记/其他",
     )
+    if school:
+        return school[0], role
     return (matched[0] if len(matched) == 1 else "待确认"), role
 
 
@@ -83,6 +90,35 @@ def scan(a):
         try:
             if path.is_symlink() or path.resolve() != a.folder.resolve() / item["path"]:
                 raise ValueError("跳过链接")
+            ext = path.suffix.lower()
+            if ext in (
+                ".mp4",
+                ".mov",
+                ".webm",
+                ".mkv",
+                ".mp3",
+                ".m4a",
+                ".wav",
+                ".bcc",
+                ".srt",
+                ".vtt",
+            ):
+                if not path.is_file():
+                    raise ValueError("跳过非普通文件")
+                subject, _ = classify(path, "", rules)
+                with path.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest in seen:
+                    item.update(duplicate_of=seen[digest])
+                else:
+                    item.update(
+                        subject=subject,
+                        role="音视频/字幕",
+                        sha256=digest,
+                        review=["仅按文件名识别，选中后再解析"],
+                    )
+                    seen[digest] = item["path"]
+                continue
             _validate_sources([path])
             with path.open("rb") as f:
                 key = hashlib.file_digest(f, "sha256").hexdigest()

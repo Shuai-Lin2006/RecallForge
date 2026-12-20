@@ -27,6 +27,10 @@ def video_url(value, seconds=None):
         "b23.tv",
         "www.douyin.com",
         "v.douyin.com",
+        "douyin.com",
+        "m.bilibili.com",
+        "www.zhihu.com",
+        "zhuanlan.zhihu.com",
     }
     if (
         url.scheme != "https"
@@ -222,3 +226,22 @@ def capture(a):
             last_second=cues[-1][1] / 1000,
             visuals_checked=False,
         )
+
+
+def bili_cues(data):
+    """Bilibili BCC exports use seconds, not milliseconds. No danmaku fallback."""
+    if not isinstance(data, dict) or not isinstance(data.get("body"), list):
+        raise ValueError("请使用 B 站 BCC 字幕或 course2md 导出")
+    cues = []
+    for row in data["body"]:
+        try:
+            start, end = (int(float(row[key]) * 1000) for key in ("from", "to"))
+            body = row["content"].strip()
+        except (KeyError, AttributeError, TypeError, ValueError, OverflowError):
+            raise ValueError("B 站字幕格式异常") from None
+        if not body or start < 0 or end <= start or (cues and start < cues[-1][0]):
+            raise ValueError("B 站字幕时间或内容异常")
+        cues.append((start, end, body))
+    if not cues:
+        raise ValueError("字幕为空")
+    return cues

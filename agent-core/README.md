@@ -1,4 +1,6 @@
-# RecallForge · 1.2.1
+# RecallForge · 1.2.1 本地研究版
+
+请先看 [新功能与独立试装](docs/learning-flow.md)。试用请选新课程目录，保留现有全局安装。
 
 [English](https://github.com/Shuai-Lin2006/RecallForge#install) · [中文使用说明](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.2.1/README.zh-CN.md) · [Complete guide / 完整手册](https://github.com/Shuai-Lin2006/RecallForge/blob/v1.2.1/docs/guide.md)
 
