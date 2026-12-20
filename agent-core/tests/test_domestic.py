@@ -372,3 +372,26 @@ class Domestic(unittest.TestCase):
 
         sheet = Path(interactive_export.__file__).read_text(encoding="utf8")
         self.assertIn(".tab-btn:hover:not(:disabled):not(.active)", sheet)
+
+    def test_upgrade_environment_reuse(self):
+        import runpy
+
+        reuse = runpy.run_path(
+            str(Path(__file__).resolve().parents[1] / "setup_skill.py")
+        )["_reuse_windows_env"]
+        old = self.base / "old"
+        stage = self.base / "stage"
+        stage.mkdir()
+        env = old / ".venv"
+        env.mkdir(parents=True)
+        (env / "module").write_text("a")
+        (stage / "requirements.txt").write_text("x")
+        def ready(_):
+            return dict(core_ready=True, pdf_ready=True)
+        self.assertFalse(reuse(old, stage, ready))
+        (old / "requirements.txt").write_text("x")
+        self.assertFalse(reuse(old, stage, lambda _: {}))
+        self.assertFalse((stage / ".venv").exists())
+        self.assertTrue(reuse(old, stage, ready))
+        (stage / ".venv/module").write_text("b")
+        self.assertEqual((env / "module").read_text(), "a")

@@ -1,6 +1,7 @@
 ---
 name: termfinale
-description: RecallForge / termfinale 学习插件。开始复习、换科、整理多门课文件夹、按老师重点融合课件和教材、B站和抖音分享、图文及音视频转笔记、个人知识库、深度讲义、试卷、PDF 与离线练习。
+description: >-
+  RecallForge 学习助手。看到 $termfinale 必须先加载本技能。课程文件夹分科和查重必须用技能的 tf library --brief 按内容比对。支持换科、重点与教材融合、视频图文、知识库、讲义、PDF、模拟卷和离线练习。
 ---
 
 用户明确的教学偏好优先。按最新要求调整语言、深度、篇幅、题量和格式，保留来源核验、正确性和安全检查。

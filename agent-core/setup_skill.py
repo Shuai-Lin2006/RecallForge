@@ -71,6 +71,34 @@ def _matches(dest, hashes):
                for rel, digest in hashes.items())
 
 
+def _reuse_windows_env(dest, stage, doctor):
+    """Copy a healthy install into staging. Never share writable files with backups."""
+    old = dest / ".venv"
+    new = stage / ".venv"
+    if not old.is_dir() or old.resolve() != old or new.exists():
+        return False
+    try:
+        for req in stage.glob("requirements*.txt"):
+            prev = dest / req.name
+            if prev.is_symlink() or prev.read_bytes() != req.read_bytes():
+                return False
+        def reject_links(folder, names):
+            for name in names:
+                item = Path(folder) / name
+                if item.is_symlink() or getattr(item.lstat(), "st_file_attributes", 0) & 1024:
+                    raise ValueError("redirected environment")
+            return []
+        shutil.copytree(old, new, ignore=reject_links, copy_function=shutil.copyfile)
+        info = doctor(stage)
+        if info.get("core_ready") and info.get("pdf_ready"):
+            return True
+    except (ValueError, OSError, subprocess.SubprocessError):
+        pass
+    if new.exists():
+        shutil.rmtree(new)
+    return False
+
+
 def _safe_rename(src: Path, dst: Path) -> None:
     """Rename directory with brief Windows AV/Defender handle-release retry."""
     if os.name != "nt":
@@ -369,17 +397,23 @@ def install(
                 requirements.extend(["-r", stage / "requirements-extras.txt"])
             if with_layout:
                 requirements.extend(["-r", stage / "requirements-layout.txt"])
-            if uv:
-                run(uv, "venv", "--python", sys.executable, env)
+            reused = (os.name == "nt" and upgrade and previous == features
+                    and not any(features.values()) and not with_fonts
+                    and _reuse_windows_env(dest, stage, doctor))
+            if reused:
+                print("已复用并验证 Windows 依赖，跳过重新下载与安装。", file=sys.stderr)
             else:
-                run(sys.executable, "-m", "venv", env)
-            print("准备复习工具与 PDF 排版环境…", file=sys.stderr)
-            install_pkgs(requirements, 600 if any(features.values()) else 150)
-            if not shutil.which("typst") or os.environ.get("RECALLFORGE_PRIVATE_TYPST") == "1":
-                try:
-                    install_pkgs(["typst==0.15.2", "--only-binary=:all:"], 90)
-                except subprocess.SubprocessError as exc:
-                    print(f"PDF 排版组件下载失败，仍可使用网页。{exc}", file=sys.stderr)
+                if uv:
+                    run(uv, "venv", "--python", sys.executable, env)
+                else:
+                    run(sys.executable, "-m", "venv", env)
+                print("准备复习工具与 PDF 排版环境…", file=sys.stderr)
+                install_pkgs(requirements, 600 if any(features.values()) else 150)
+                if not shutil.which("typst") or os.environ.get("RECALLFORGE_PRIVATE_TYPST") == "1":
+                    try:
+                        install_pkgs(["typst==0.15.2", "--only-binary=:all:"], 90)
+                    except subprocess.SubprocessError as exc:
+                        print(f"PDF 排版组件下载失败，仍可使用网页。{exc}", file=sys.stderr)
             (stage / options.name).write_text(json.dumps(features), encoding="utf-8")
             if dest.exists() and (dest / "fonts").is_dir():
                 fonts = dest / "fonts"
@@ -395,7 +429,7 @@ def install(
                     print(f"提示：开源字体下载受限（{exc}），将先使用本机字体或 tf web，可稍后用 --upgrade --with-fonts 重试。", file=sys.stderr)
             (stage / "scripts/tf").chmod(0o755)
 
-            preview = doctor(stage)
+            preview = {} if reused else doctor(stage)
             if preview.get("typst") and not preview.get("pdf_ready") and not with_fonts:
                 try:
                     _provision_open_fonts(stage / "fonts", single=True)
