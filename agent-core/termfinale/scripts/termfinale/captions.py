@@ -54,11 +54,94 @@ def video_url(value, seconds=None):
     return url._replace(query=urlencode(params), fragment="").geturl()
 
 
+def _bili_download(url, directory):
+    """Fetch public Bilibili CC/AI subtitles via anonymous public API (no user cookies)."""
+    import json
+    from . import share
+
+    resolved = share.resolve_short_url(url)
+    parts = urlsplit(resolved)
+    if "bilibili.com" not in parts.netloc:
+        return None
+    m = re.search(r"/video/(BV[A-Za-z0-9]+)", parts.path)
+    if not m:
+        return None
+    bvid = m.group(1)
+    page_num = 1
+    for k, v in parse_qsl(parts.query):
+        if k == "p" and v.isdigit() and int(v) >= 1:
+            page_num = int(v)
+            break
+    headers = share.bili_visitor_headers()
+    referer = f"https://www.bilibili.com/video/{bvid}/"
+    status, _, raw = share._http_get(
+        f"https://api.bilibili.com/x/web-interface/view?bvid={bvid}",
+        ua=share.UA_DESKTOP,
+        referer=referer,
+        headers=headers,
+        timeout=8,
+        max_size=2 * 1024 * 1024,
+    )
+    if status != "200":
+        return None
+    view = json.loads(raw.decode("utf8"))
+    if view.get("code") != 0 or not isinstance(view.get("data"), dict):
+        return None
+    vdata = view["data"]
+    pages = vdata.get("pages") or []
+    cid = pages[page_num - 1]["cid"] if 1 <= page_num <= len(pages) else vdata.get("cid")
+    if not cid:
+        return None
+    signed = share.bili_wbi_sign({"bvid": bvid, "cid": cid}, headers)
+    status2, _, raw2 = share._http_get(
+        "https://api.bilibili.com/x/player/wbi/v2?" + urlencode(signed),
+        ua=share.UA_DESKTOP,
+        referer=referer,
+        headers=headers,
+        timeout=8,
+        max_size=2 * 1024 * 1024,
+    )
+    if status2 != "200":
+        return None
+    pdata = json.loads(raw2.decode("utf8")).get("data") or {}
+    subs = (pdata.get("subtitle") or {}).get("subtitles") or []
+    preferred = ("zh-Hans", "zh-CN", "zh", "ai-zh", "en", "ai-en")
+    ranked = sorted(
+        (s for s in subs if isinstance(s, dict) and s.get("subtitle_url")),
+        key=lambda s: preferred.index(s.get("lan", "")) if s.get("lan", "") in preferred else len(preferred),
+    )
+    for sub in ranked:
+        sub_url = sub["subtitle_url"].strip()
+        if sub_url.startswith("//"):
+            sub_url = "https:" + sub_url
+        elif sub_url.startswith("http://"):
+            sub_url = "https://" + sub_url[len("http://") :]
+        sp = urlsplit(sub_url)
+        if sp.scheme != "https" or not re.fullmatch(r"[A-Za-z0-9.-]+\.hdslb\.com", sp.netloc):
+            continue
+        st3, _, body3 = share._http_get(
+            sub_url, ua=share.UA_DESKTOP, referer=referer, timeout=8, max_size=LIMIT
+        )
+        if st3 == "200" and body3:
+            doc = json.loads(body3.decode("utf8"))
+            if isinstance(doc, dict) and doc.get("body"):
+                out = directory / f"lesson.{sub.get('lan', 'zh')}.bcc"
+                out.write_bytes(body3)
+                return out
+    return None
+
+
 def download(url, directory):
+    try:
+        bili_file = _bili_download(url, directory)
+        if bili_file:
+            return bili_file
+    except (ValueError, OSError, subprocess.TimeoutExpired, KeyError):
+        pass
     exe = shutil.which("yt-dlp")
     if not exe or not Path(exe).is_absolute():
         raise ValueError(
-            "缺少可选的 yt-dlp。可直接提供 SRT/VTT，或用宿主已获授权的字幕。"
+            "未取得公开字幕，且缺少可选的 yt-dlp。可直接提供 SRT/VTT，或授权后用本地语音识别。"
         )
     cmd = [
         exe,
@@ -67,7 +150,7 @@ def download(url, directory):
         "--no-playlist",
         "--skip-download",
         "--socket-timeout",
-        "6",
+        "8",
         "--retries",
         "1",
         "--extractor-retries",
@@ -88,7 +171,7 @@ def download(url, directory):
         result = subprocess.run(
             cmd,
             cwd=directory,
-            timeout=30,
+            timeout=45,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
@@ -201,7 +284,12 @@ def capture(a):
         label = source.name
         if source.suffix.lower() in (".mp4", ".mov", ".mkv", ".webm"):
             source = embedded(source, Path(tmp))
-        cues = parse(source)
+        if source.suffix.lower() == ".bcc":
+            import json
+
+            cues = bili_cues(json.loads(source.read_text(encoding="utf-8-sig")))
+        else:
+            cues = parse(source)
         lines = [
             "# 字幕时间轴",
             "",

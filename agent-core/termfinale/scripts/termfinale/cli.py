@@ -62,10 +62,10 @@ def read_content(path: Path):
     return parse_content_data(data)
 
 
-def save(path: Path, data):
+def save(path: Path, data, limit_mb: int = 2):
     raw = json.dumps(data, ensure_ascii=False, indent=2).encode()
-    if len(raw) > 2 * 1024**2:
-        raise ValueError("输出超过 2 MiB，请拆分课程并保留原始记录")
+    if len(raw) > limit_mb * 1024**2:
+        raise ValueError(f"输出超过 {limit_mb} MiB，请拆分课程并保留原始记录")
     with new_file(path) as tmp:
         tmp.write_bytes(raw)
 
@@ -176,6 +176,8 @@ def execute(argv):
             cmd.add_argument("--no-render-slides", action="store_true", default=False)
         if action == "ingest":
             cmd.add_argument("--assets-dir", type=Path, default=None)
+            cmd.add_argument("--out", type=Path, default=None, help="将完整索引写入 UTF-8 文件并仅输出精简摘要")
+            cmd.add_argument("--brief", action="store_true", help="仅返回文件、单元数量与前 12 条定位预览")
         if action in ("export", "anki", "web", "review", "record", "grade"):
             cmd.add_argument("--out", type=Path, required=True)
 
@@ -430,7 +432,7 @@ def execute(argv):
         )
     regions = read(a.regions, Regions) if getattr(a, "regions", None) else None
     if a.action == "ingest":
-        return ingest(
+        ledger_obj = ingest(
             a.files,
             assets_dir=a.assets_dir,
             regions=regions,
@@ -438,7 +440,38 @@ def execute(argv):
             enable_ocr=a.ocr,
             render_native_shapes=not a.no_render_slides,
             pages=a.pages,
-        ).model_dump()
+        )
+        data = ledger_obj.model_dump()
+        if a.out:
+            save(a.out, data, limit_mb=64)
+        if a.out or a.brief:
+            units = data.get("units", [])
+            failed = [
+                dict(id=u["id"], file=u["file"], location=u["location"], state=u["state"])
+                for u in units
+                if u.get("state") in ("failed", "empty")
+            ]
+            return dict(
+                ok=not any(u.get("state") == "failed" for u in units),
+                ledger=str(a.out) if a.out else None,
+                files=data.get("files", []),
+                unit_count=len(units),
+                asset_count=len(data.get("assets", [])),
+                conflict_count=len(data.get("conflicts", [])),
+                failed=failed[:12],
+                preview=[
+                    dict(
+                        id=u["id"],
+                        file=u["file"],
+                        location=u["location"],
+                        state=u["state"],
+                        sample=(u.get("raw") or "")[:120],
+                    )
+                    for u in units[:12]
+                ],
+                omitted_units=max(0, len(units) - 12),
+            )
+        return data
 
     req = read(a.profile, Request)
     if a.action == "blueprint":

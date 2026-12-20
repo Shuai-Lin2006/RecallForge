@@ -167,8 +167,163 @@ def speech(source, cache, model, language, terms="", notices=None):
     return result
 
 
+def _download_stream(
+    stream_url, dest, *, ua, referer=None, extra_headers=None, follow_redirects=False
+):
+    exe = binary("curl")
+    cmd = [
+        exe,
+        "-q",
+        "--silent",
+        "--fail",
+        "--max-time",
+        "300",
+        "--max-filesize",
+        str(1024**3),
+        "--proto",
+        "=https",
+        "--globoff",
+        "-A",
+        ua,
+    ]
+    if follow_redirects:
+        cmd.extend(["-L", "--max-redirs", "4"])
+    if referer:
+        cmd.extend(["-H", f"Referer: {referer}"])
+    for item in extra_headers or ():
+        cmd.extend(["-H", item])
+    cmd.extend(["-o", str(dest), "--", stream_url])
+    result = subprocess.run(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        timeout=330,
+    )
+    if result.returncode or not dest.is_file() or not 0 < dest.stat().st_size <= 1024**3:
+        dest.unlink(missing_ok=True)
+        return None
+    return dest
+
+
+def _fetch_bili_media(url, folder, video=False):
+    import re
+    from urllib.parse import parse_qsl, urlencode, urlsplit
+    from . import share
+
+    resolved = share.resolve_short_url(url)
+    parts = urlsplit(resolved)
+    if "bilibili.com" not in parts.netloc:
+        return None
+    m = re.search(r"/video/(BV[A-Za-z0-9]+)", parts.path)
+    if not m:
+        return None
+    bvid = m.group(1)
+    page_num = 1
+    for k, v in parse_qsl(parts.query):
+        if k == "p" and v.isdigit() and int(v) >= 1:
+            page_num = int(v)
+            break
+    headers = share.bili_visitor_headers()
+    referer = f"https://www.bilibili.com/video/{bvid}/"
+    st, _, raw = share._http_get(
+        f"https://api.bilibili.com/x/web-interface/view?bvid={bvid}",
+        ua=share.UA_DESKTOP,
+        referer=referer,
+        headers=headers,
+        timeout=8,
+        max_size=2 * 1024 * 1024,
+    )
+    if st != "200":
+        return None
+    vdata = json.loads(raw.decode("utf8")).get("data") or {}
+    pages = vdata.get("pages") or []
+    cid = pages[page_num - 1]["cid"] if 1 <= page_num <= len(pages) else vdata.get("cid")
+    if not cid:
+        return None
+    params = {"bvid": bvid, "cid": cid, "qn": 64, "fnval": 1 if video else 16}
+    signed = share.bili_wbi_sign(params, headers)
+    st2, _, raw2 = share._http_get(
+        "https://api.bilibili.com/x/player/wbi/playurl?" + urlencode(signed),
+        ua=share.UA_DESKTOP,
+        referer=referer,
+        headers=headers,
+        timeout=8,
+        max_size=2 * 1024 * 1024,
+    )
+    if st2 != "200":
+        return None
+    pdata = json.loads(raw2.decode("utf8")).get("data") or {}
+    candidates = []
+    if video:
+        for item in pdata.get("durl") or []:
+            if item.get("url"):
+                candidates.append(item["url"])
+            for bu in item.get("backup_url") or ():
+                candidates.append(bu)
+    else:
+        for item in (pdata.get("dash") or {}).get("audio") or []:
+            u = item.get("baseUrl") or item.get("base_url")
+            if u:
+                candidates.append(u)
+            for bu in item.get("backupUrl") or item.get("backup_url") or ():
+                candidates.append(bu)
+        for item in pdata.get("durl") or []:
+            if item.get("url"):
+                candidates.append(item["url"])
+            for bu in item.get("backup_url") or ():
+                candidates.append(bu)
+    target = folder / "lesson.media"
+    extra = ["Origin: https://www.bilibili.com", "Range: bytes=0-"]
+    for cand in list(dict.fromkeys(candidates))[:8]:
+        u = urlsplit(cand)
+        if u.scheme != "https" or not re.fullmatch(
+            r"[A-Za-z0-9.-]+\.(?:bilivideo\.(?:com|cn)|hdslb\.com|akamaized\.net)",
+            u.netloc,
+        ):
+            continue
+        got = _download_stream(
+            cand, target, ua=share.UA_DESKTOP, referer=referer, extra_headers=extra
+        )
+        if got:
+            return got
+    return None
+
+
+def _fetch_douyin_media(url, folder):
+    import re
+    from urllib.parse import urlsplit
+    from . import share
+
+    parts = urlsplit(url)
+    if "douyin.com" not in parts.netloc:
+        return None
+    _, raw = share.public_page(url)
+    meta = share.douyin_metadata(raw)
+    if not meta or not meta.get("play_urls"):
+        return None
+    target = folder / "lesson.media"
+    for cand in meta["play_urls"][:3]:
+        u = urlsplit(cand)
+        if u.scheme != "https" or not re.fullmatch(
+            r"[A-Za-z0-9.-]+\.(?:snssdk\.com|douyinvod\.com|zjcdn\.com|bytecdn\.cn|bytedance\.com|amemv\.com)",
+            u.netloc,
+        ):
+            continue
+        got = _download_stream(cand, target, ua=share.UA_MOBILE, follow_redirects=True)
+        if got:
+            return got
+    return None
+
+
 def fetch_media(url, folder, video=False):
     """Only request public media, with a fixed name and no plugin or browser configuration."""
+    try:
+        got = _fetch_bili_media(url, folder, video=video) or _fetch_douyin_media(url, folder)
+        if got:
+            return got
+    except (ValueError, OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+        pass
     fmt = "best[height<=720]/best" if video else "bestaudio/best"
     try:
         result = subprocess.run(

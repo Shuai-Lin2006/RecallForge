@@ -113,18 +113,26 @@ def scan(a):
             ):
                 if not path.is_file():
                     raise ValueError("跳过非普通文件")
-                subject, _ = classify(path, "", rules)
+                sample_text = ""
+                if ext in (".srt", ".vtt", ".bcc") and path.stat().st_size <= 8 * 1024**2:
+                    try:
+                        sample_text = path.read_text(encoding="utf-8-sig", errors="ignore")[:6000]
+                    except OSError:
+                        sample_text = ""
+                subject, _ = classify(path, sample_text, rules)
                 with path.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 if digest in seen:
                     item.update(duplicate_of=seen[digest])
                 else:
-                    item.update(
+                    entry = dict(
                         subject=subject,
-                        role="音视频/字幕",
+                        role="字幕" if ext in (".srt", ".vtt", ".bcc") else "音视频/字幕",
                         sha256=digest,
-                        review=["仅按文件名识别，选中后再解析"],
                     )
+                    if not sample_text:
+                        entry["review"] = ["仅按文件名识别，选中后再解析"]
+                    item.update(entry)
                     seen[digest] = item["path"]
                 continue
             _validate_sources([path])
@@ -147,8 +155,7 @@ def scan(a):
                 item.update(
                     review=issues[:10] or ["无可检索文字，请核对原件或按章指定页码"]
                 )
-            if body.strip():
-                seen[key] = item["path"]
+            seen[key] = item["path"]
         except Exception as exc:
             item.update(error=str(exc)[:180] or type(exc).__name__)
     return dict(files=rows, total=len(rows), unique_readable=len(seen))

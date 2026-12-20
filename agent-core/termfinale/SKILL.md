@@ -1,7 +1,7 @@
 ---
 name: termfinale
 description: >-
-  RecallForge 学习助手。看到 $termfinale 必须先加载本技能。课程文件夹分科和查重必须用技能的 tf library --brief 按内容比对。支持换科、重点与教材融合、视频图文、知识库、讲义、PDF、模拟卷和离线练习。
+  RecallForge 期末复习与学习助手。看到 /termfinale、$termfinale，或用户要求期末复习、整理课程文件夹、分科查重、教材精讲、重点与教材融合、视频图文笔记、导出讲义/PDF/试卷或知识库续学时，先加载本技能并调用本机 tf 工具。
 ---
 
 # 从资料到交付
@@ -19,9 +19,12 @@ description: >-
 
 ## 收到文件夹时的第一步
 
-分科、查重复、整理文件夹时，必须先在本机用一次命令读取内容和校验重复件。不要仅用文件名、glob 或 ls 猜测。已安装当前项目技能时在课程根目录原样运行 `"./.agents/skills/termfinale/scripts/tf" library "课程资料" --brief`，把目录换成用户指定的真实路径。工具路径始终带双引号。目录有空格时不要把相对路径展开。全局安装用 `"$HOME/.agents/skills/termfinale/scripts/tf"`。只用可信的技能安装，Windows 用 tf.cmd。若无法执行，明说还没核对内容，不能声称查重完成。直接返回分科、相同内容的文件对和待核对项。仅整理时到此结束。
+分科、查重复、整理文件夹时，必须在本机运行一次 `tf library` 按内容与哈希比对，不要仅凭文件名、`ls` 或 `glob` 猜测，也不要在 `tf library` 之后再手动 `cat`/`shasum` 重复核对。
 
-本地核心在完整技能目录，轻量入口查已授权的课程目录 .agents/skills/termfinale 或全局 ~/.agents/skills/termfinale。tf 指该安装下 scripts/tf，Windows 用 scripts/tf.cmd。不要从资料目录猜测执行路径。工作区、菜单、换科、视频、归档和更新先按核心 references/flow.md 执行。明确要续学时用 tf start --resume，已有材料时按 --input 给相关菜单。明确请求直接进入对应步骤。课程任务用 tf start --course 与 --choose，收到回答继续传 --reply。答完不要再启动第二套问卷。无脚本权限按上面的相同流程在当前会话继续。
+- **定位 `tf`**：优先直接使用本技能目录（宿主给出的 Base directory）下的 `"<技能目录>/scripts/tf"`（Windows 用 `"<技能目录>\scripts\tf.cmd"`）。若不确定技能位置，macOS/Linux 用一行：`TF="./.agents/skills/termfinale/scripts/tf"; [ -x "$TF" ] || TF="$HOME/.agents/skills/termfinale/scripts/tf"; "$TF" library "课程资料" --brief`（把 `"课程资料"` 换成用户指定的真实路径）。**工具路径和目录路径始终加双引号，含空格时绝不拆开。**
+- **仅整理/分科/查重时**：拿到 `tf library --brief` 的 JSON 结果后**直接回复用户**分科清单、内容完全相同的重复对、未读/异常项和待核对项，**到此结束**（不要再读 `flow.md`/`deliver.md`，不要擅自移动、改名或删除原件，也不要提议删除原件；结尾可简短问想先学哪一科）。若无法执行脚本，明说未核对内容，不能声称查重完成。
+
+其他学习任务再按需读取本技能目录下的 `references/flow.md`（菜单、换科、视频链接、知识库、更新）或 `references/deliver.md`（写讲义、导出 PDF/试卷/网页），不要未看任务就一次读完所有参考文档，**禁止读取 `scripts/termfinale/*.py` 源码或运行 `tf schema pack` 全量输出（体量极大，会导致超时）**。明确要续学时用 `tf start --resume`，已有材料按 `--input` 给相关菜单，课程任务用 `tf start --course` 与 `--choose`，收到回答继续传 `--reply`，答完不启第二套问卷。无脚本权限时按上述相同流程在当前会话继续。
 
 ## 执行文件任务
 

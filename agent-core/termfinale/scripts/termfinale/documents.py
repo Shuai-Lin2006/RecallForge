@@ -158,6 +158,8 @@ def _validate_sources(paths: list[Path]) -> None:
         ".docx",
         ".md",
         ".txt",
+        ".srt",
+        ".vtt",
         ".png",
         ".jpg",
         ".jpeg",
@@ -170,7 +172,7 @@ def _validate_sources(paths: list[Path]) -> None:
             or path.is_symlink()
             or not path.is_file()
         ):
-            raise ValueError("只接受本地 PDF、PPTX、DOCX、MD、TXT 或常见图片（PNG/JPG/WEBP）文件")
+            raise ValueError("只接受本地 PDF、PPTX、DOCX、MD、TXT、SRT/VTT 或常见图片（PNG/JPG/WEBP）文件")
         total += path.stat().st_size
         if total > 256 * 1024 * 1024:
             raise ValueError("输入合计超过 256 MiB")
@@ -237,6 +239,8 @@ def _ingest_internal(
             ".pptx": "python-pptx",
             ".md": "markdown-text",
             ".txt": "plain-text",
+            ".srt": "subtitle-cues",
+            ".vtt": "subtitle-cues",
             ".png": "image-ingest",
             ".jpg": "image-ingest",
             ".jpeg": "image-ingest",
@@ -361,7 +365,16 @@ def _ingest_internal(
                         raise ValueError("office archive limit")
                 stream.seek(0)
 
-            if suffix in (".md", ".txt"):
+            if suffix in (".srt", ".vtt"):
+                from . import captions
+
+                cues = captions.parse(path)
+                for start_ms, _, body in cues:
+                    s = start_ms // 1000
+                    stamp = f"{s // 3600:02}:{s // 60 % 60:02}:{s % 60:02}"
+                    emit(f"T{stamp}", "text", f"[{stamp}] {body}")
+                page_count = max(1, (cues[-1][1] // 300000) + 1)
+            elif suffix in (".md", ".txt"):
                 try:
                     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
                         decoded = raw.decode("utf-16")

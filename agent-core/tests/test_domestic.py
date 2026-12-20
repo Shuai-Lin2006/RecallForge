@@ -395,3 +395,127 @@ class Domestic(unittest.TestCase):
         self.assertTrue(reuse(old, stage, ready))
         (stage / ".venv/module").write_text("b")
         self.assertEqual((env / "module").read_text(), "a")
+
+    def test_ingest_out_brief_and_srt_content_classification(self):
+        note = self.base / "导数笔记.md"
+        note.write_text("# 导数\n\n导数是函数在某一点的瞬时变化率。", encoding="utf8")
+        ledger_path = self.base / "ledger.json"
+        summary = execute(["ingest", str(note), "--out", str(ledger_path)])
+        self.assertTrue(summary["ok"])
+        self.assertEqual(summary["ledger"], str(ledger_path))
+        self.assertGreaterEqual(summary["unit_count"], 1)
+        self.assertTrue(ledger_path.is_file())
+        full = json.loads(ledger_path.read_text(encoding="utf8"))
+        self.assertEqual(len(full["units"]), summary["unit_count"])
+
+        folder = self.base / "字幕分类"
+        folder.mkdir()
+        (folder / "第1讲.srt").write_text(
+            "1\n00:00:00,000 --> 00:00:03,000\n今天讲吉布斯自由能与化学势。\n",
+            encoding="utf8",
+        )
+        scan = execute(["library", str(folder), "--brief"])
+        self.assertIn("物理化学", scan["courses"])
+        self.assertEqual(scan["courses"]["物理化学"]["items"][0], ["第1讲.srt", "字幕"])
+        focused = execute(["focus", str(folder / "第1讲.srt"), "--topic", "吉布斯自由能"])
+        self.assertEqual(focused["topics"][0]["evidence"][0]["timestamp"], "00:00:00")
+
+    def test_bilibili_opus_and_douyin_router_data_extraction(self):
+        from PIL import Image
+
+        pic = self.base / "sample.png"
+        Image.new("RGB", (20, 20), (10, 20, 30)).save(pic)
+
+        # 1. Bilibili opus __INITIAL_STATE__ (text + formula + http->https image upgrade)
+        bili_state = {
+            "detail": {
+                "modules": [
+                    {"module_type": "MODULE_TYPE_TITLE", "module_title": {"text": "导数性质总结"}},
+                    {"module_type": "MODULE_TYPE_AUTHOR", "module_author": {"name": "数学老师"}},
+                    {
+                        "module_type": "MODULE_TYPE_CONTENT",
+                        "module_content": {
+                            "paragraphs": [
+                                {
+                                    "para_type": 1,
+                                    "text": {
+                                        "nodes": [
+                                            {"word": {"words": "可导必连续，核心公式："}},
+                                            {"formula": {"latex_content": "f'(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}"}},
+                                        ]
+                                    },
+                                },
+                                {
+                                    "para_type": 2,
+                                    "pic": {"pics": [{"url": "http://i0.hdslb.com/bfs/article/test.png"}]},
+                                },
+                            ]
+                        },
+                    },
+                ]
+            }
+        }
+        bili_html = f"<script>window.__INITIAL_STATE__={json.dumps(bili_state, ensure_ascii=False)};(function(){{}})();</script>"
+        with (
+            patch("termfinale.share.public_page", return_value=("https://www.bilibili.com/opus/999", bili_html.encode())),
+            patch("termfinale.share.picture", return_value=pic),
+        ):
+            res = execute(["capture", "https://www.bilibili.com/read/cv999", "--out", str(self.base / "bili_out")])
+        txt = Path(res["source"]).read_text(encoding="utf8")
+        self.assertIn("导数性质总结", txt)
+        self.assertIn("可导必连续", txt)
+        self.assertEqual(res["images"], 1)
+
+        # 2. Douyin iesdouyin _ROUTER_DATA note/slides (desc + images)
+        dy_router = {
+            "loaderData": {
+                "note_(id)/page": {
+                    "videoInfoRes": {
+                        "item_list": [
+                            {
+                                "aweme_id": "123456",
+                                "author": {"nickname": "高数讲堂"},
+                                "desc": "泰勒展开常见八个核心公式与余项边界条件速记。",
+                                "images": [
+                                    {"url_list": ["https://p3-sign.douyinpic.com/img1.jpeg"]},
+                                    {"url_list": ["https://p3-sign.douyinpic.com/img2.jpeg"]},
+                                ],
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+        dy_html = f"<script>window._ROUTER_DATA = {json.dumps(dy_router, ensure_ascii=False)}</script>"
+        with (
+            patch("termfinale.share.public_page", return_value=("https://www.douyin.com/note/123456", dy_html.encode())),
+            patch("termfinale.share.picture", return_value=pic),
+        ):
+            res2 = execute(["capture", "https://www.douyin.com/note/123456", "--out", str(self.base / "dy_note")])
+        txt2 = Path(res2["source"]).read_text(encoding="utf8")
+        self.assertIn("高数讲堂", txt2)
+        self.assertIn("泰勒展开", txt2)
+        self.assertEqual(res2["images"], 2)
+
+        # 3. Douyin video without captions or --allow-media stops honestly with verified metadata
+        dy_video = {
+            "loaderData": {
+                "video_(id)/page": {
+                    "videoInfoRes": {
+                        "item_list": [
+                            {
+                                "aweme_id": "789",
+                                "author": {"nickname": "物理课代表"},
+                                "desc": "两分钟讲清麦克斯韦方程组",
+                                "video": {"play_addr": {"url_list": ["https://aweme.snssdk.com/aweme/v1/playwm/?a=1"]}},
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+        dy_v_html = f"<script>window._ROUTER_DATA = {json.dumps(dy_video, ensure_ascii=False)}</script>"
+        with patch("termfinale.share.public_page", return_value=("https://www.douyin.com/video/789", dy_v_html.encode())):
+            with self.assertRaisesRegex(ValueError, "物理课代表"):
+                execute(["capture", "https://www.douyin.com/video/789", "--out", str(self.base / "dy_vid")])
+        self.assertFalse((self.base / "dy_vid").exists())

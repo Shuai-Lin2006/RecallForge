@@ -139,10 +139,13 @@ def intake(a, stage, tmp):
     notices = []
     if url and not file and not a.images:
         mode = share.route(url)
+        douyin_info = None
         if mode != "video" or "douyin.com" in url:
             try:
                 url, page = share.public_page(url)
                 mode = share.route(url)
+                if "douyin.com" in url:
+                    douyin_info = share.douyin_metadata(page)
                 body, pics = share.visible(page, mode, url, tmp, notices)
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
                 if mode != "video":
@@ -150,11 +153,22 @@ def intake(a, stage, tmp):
                         "分享页无法打开，请用宿主读取可见正文或提供截图。"
                     ) from exc
             kind = "公开正文" if mode == "article" else "平台文稿"
-        if not body and mode == "video" and "douyin.com" in url and not model:
-            raise ValueError(
-                "没有读到抖音智能文稿。可用宿主查看原作品，或提供视频、字幕或截图。本机未配置语音识别。"
-            )
-        if not body and mode == "video":
+        if not body and not pics and mode == "video" and "douyin.com" in url:
+            if a.allow_media and model and model.is_file():
+                file = speech.fetch_media(url, tmp, a.frames)
+            else:
+                hint = ""
+                if douyin_info and (douyin_info.get("author") or douyin_info.get("desc")):
+                    who = douyin_info.get("author") or "未知作者"
+                    title = (douyin_info.get("desc") or "")[:40]
+                    hint = f"（已核对公开作品：{who}《{title}》，但页面未提供完整文稿）"
+                need = (
+                    "如需对公开视频做本地语音识别，请确认后追加 --allow-media，或提供视频/字幕/截图。"
+                    if model and model.is_file()
+                    else "本机未配置本地语音模型，可用宿主查看原作品，或提供视频、字幕或截图。"
+                )
+                raise ValueError(f"没有读到抖音公开文稿{hint}。{need}")
+        if not body and not pics and mode == "video" and file is None:
             try:
                 file = captions.download(url, tmp)
             except ValueError as exc:

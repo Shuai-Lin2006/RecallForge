@@ -3,15 +3,15 @@
 下文 tf 指当前技能目录里的 scripts/tf，Windows 用 scripts/tf.cmd。给完整路径加引号，在用户授权的课程目录运行。PowerShell 用 & 调用。不要在上传目录寻找可执行程序。
 
 1. 复用本次安装返回的 doctor，或运行一次 `tf doctor`。核对 version、core_ready、pdf_ready。缺少可选科学计算、OCR、Java、Anki 等能力时，普通讲义继续，不要安装全部扩展。宿主无法写文件或执行命令时说明具体限制。
-2. `tf ingest "笔记.md" > ledger.json`。按实参替换所有示例中的资料。保留相同文件顺序、--pages、--regions 等参数。大文件只读需要的片段，必要时用 tf search。有图时给 ingest 加 `--assets-dir figures`（新目录），按 ledger.assets 的 unit_id、source_location 和 rel_path 选图，先看原图再决定。阅读每节证据和图表，review 或 OCR 引用需要写实际核对后的 visual_note。只收到文字笔记时先按原文保存为 UTF-8，说明来源。缺页明确指出。
-3. 依据资料在新目录写 UTF-8 的 profile.json、pack.json。下例仅示意字段，全部替换成真实信息。讲义可省略 exam 和 drills，duration 是兼容字段，没有考试时填 30，不代表用户考试时长。每节 1–30 个教学块，可用 paragraph、concept、formula、example、diagram、code、comparison 等自由组合。引用应使用 ledger 中真实的 unit 和连续原文。概念讲清适用边界，推导交代关键转换，例题或反例服务于学习目标。完整字段按需查看 tf schema pack。
+2. `tf ingest "笔记.md" --out ledger.json`。按实参替换所有示例中的资料；`--out` 会把完整索引保存为 UTF-8 文件并只返回精简摘要，避免撑爆上下文。保留相同文件顺序、--pages、--regions 等参数。大文件只读需要的片段，必要时用 `tf search ledger.json "关键词"`。有图时给 ingest 加 `--assets-dir figures`（新目录），按 ledger.assets 的 unit_id、source_location 和 rel_path 选图，先看原图再决定。阅读每节证据和图表，review 或 OCR 引用需要写实际核对后的 visual_note。只收到文字笔记时先按原文保存为 UTF-8，说明来源。缺页明确指出。
+3. 依据资料在新目录写 UTF-8 的 `profile.json`、`pack.json`。**不要调用 `tf schema pack`（超过 70KB，容易拖慢或超时）、不要阅读插件源码、也不要写长脚本生成 JSON**，直接照下方极简结构写成 JSON 文件即可。`profile.json` 中 `prerequisites` 只能填本课 `topics` 中已有的主题名，不确定时直接省略。讲义可省略 `exam` 和 `drills`，`duration` 没有考试时填 `30`。每节 1–30 个教学块，常用 `kind`：`concept`（`title`,`body`）、`paragraph`（`text`）、`formula`（`expression`,`explanation`）、`example`（`title`,`prompt`,`steps`,`answer`）、`error_clinic`（`title`,`wrong`,`why`,`right`）、`comparison`（`title`,`headers`,`rows`）、`diagram`、`figure`。引用必须用 `ledger.json` 里真实的 `unit` ID 和原文连续片段。
 
 ```json
 {"courses":[{"name":"高数","topics":[{"name":"导数","kind":"计算"}]}]}
 ```
 
 ```json
-{"schema_version":"2.0","course":"高数","title":"导数与切线","duration":30,"attribution":"据学生笔记改述，练习自拟","topics":[{"topic":"导数","refs":[{"unit":"替换为真实ID","quote":"替换为原文连续片段"}],"blocks":[{"kind":"paragraph","text":"在此写完整讲解。"}]}]}
+{"schema_version":"2.0","course":"高数","title":"导数与切线","duration":30,"attribution":"据课程资料整理，练习自拟","topics":[{"topic":"导数","scaffold":"先回顾平均变化率","refs":[{"unit":"替换为真实ID","quote":"替换为原文连续片段"}],"blocks":[{"kind":"concept","title":"核心定义","body":"完整讲解。"},{"kind":"example","title":"例1","prompt":"题干","steps":["第一步","第二步"],"answer":"答案"}]}],"drills":[{"id":"D1","topic":"导数","points":5,"question_type":"auto","prompt":"题干","answer":"答案","steps":["步骤1（2 分）","步骤2（3 分）"],"verification":{"verifier":"manual_rubric"}}],"exam":[{"id":"E1","topic":"导数","points":5,"question_type":"auto","prompt":"题干","answer":"答案","steps":["步骤1（2 分）","步骤2（3 分）"],"verification":{"verifier":"manual_rubric"}}]}
 ```
 
 ### 从课程内容决定配图和深度
