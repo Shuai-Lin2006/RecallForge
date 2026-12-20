@@ -4,7 +4,7 @@
 
 ## 从第一次引用到交付
 
-- 无输入用 `tf start --resume`。用户表示资料在工作区，或已授权明确的课程目录时，可先用 `tf start --workspace "课程目录"` 探查少量文件名。已有附件直接用 `tf start --input 资料`，按情况替换为 目录、链接、媒体、试卷、无资料。想看全部用 --all。菜单是入口，已经知道目标就跳过菜单。
+- 首轮没有任何信息直接发欢迎语。选择 D 续学时用 `tf start --resume`。用户表示资料在工作区，或已授权明确的课程目录时，可先用 `tf start --workspace "课程目录"` 探查少量文件名。已有附件直接用 `tf start --input 资料`，按情况替换为 目录、链接、媒体、试卷、无资料。想看全部用 --all。菜单是入口，已经知道目标就跳过菜单。
 - 用户想保存时首次确认位置，执行 `tf vault "我的知识库" --init --remember`，只选独立空目录。以后用 --resume 加载已同意的库，或者明确传 --vault 路径。只要临时使用就不传，下一轮原样传回上轮 context（作为单个参数，绝不能拼接到 shell 命令中），或用当前对话保留选项。忘记默认位置用 tf vault 路径 --forget，文件不删除。
 - 示例：`tf start --resume --course 物化 --choose 02+05 --time 三天 --deliver 讲义`。按已知项填 --time、--level、--scope、--style、--deliver、--practice、--media，自由文本可用。不要把示例当用户要求。同一任务不要重复传 --choose，重新选择已确认的任务时仅保留本课基础和讲法。全新任务加 --new，换课用新课名，仅当用户明确继续时恢复原任务。课程名含斜杠时用安全简称。进入已有课程先展示历史偏好并问是否沿用。本次要求覆盖历史。
 - 后续 `tf start --resume --course 物化 --reply B` 只处理本轮回答。需要多选时讲法用 AB 等，题量和明确要求写入 --deliver。修改指定项直接传对应参数，退一步用 --back。明确要求直接做加 --skip。ask、confirm 等回复并停；diagnose 等学生作答；ready 开始处理。未回答的问题不要让另一个工具重问。大任务用 --progress 保存已经完成的章节、可继续的路径与缺项。新对话如果宿主未加载技能，请重新引用一次。不要保证宿主永久自动触发。
@@ -13,7 +13,7 @@
 
 ## 处理来源
 
-1. 整理。仅扫描明确指定的资料目录，默认不移动或改名。`tf library "期末资料" --subject "材料力学=弯矩 剪力图"` 可追加课程词表。用户想保留清单时加 --out 资料清单.json，存放在扫描目录外的授权新路径。清单有原文片段，默认不保存或上传。按 subject 和 role 汇总，疑似串科须看 sample 复核，待确认不混入已选课。duplicate_of 跳过重复件，review/error 单列。超大 PDF 用 toc 和页码分批。只分类就到此为止。只在首次选课难以确定时问一句。
+1. 整理。仅扫描明确指定的资料目录，默认不移动或改名。`tf library "期末资料" --brief --subject "材料力学=弯矩 剪力图"` 可追加课程词表。用户想保留清单时加 --out 资料清单.json，存放在扫描目录外的授权新路径。清单有原文片段，默认不保存或上传。摘要按 courses、duplicates、unreadable、review 展示。省略项有 omitted 计数。需要看归属再去掉 --brief 按 subject 和 role 汇总，疑似串科须看 sample 复核，待确认不混入已选课。duplicate_of 跳过重复件，review/error 单列。超大 PDF 用 toc 和页码分批。只分类就到此为止。只在首次选课难以确定时问一句。
 2. 分享链接或音视频。用户只需粘贴一条分享消息，不需要自己找视频 ID。对公开页面优先用宿主能打开的原作品，核对发布者、标题与实际内容。抖音优先“智能文稿”或逐图阅读原帖；B 站按指定分 P，严禁用弹幕当字幕。遇到登录或验证不绕过。原文可见时按原段落和出现顺序保存到本轮临时工作目录，再运行 `tf capture "分享文字" --text 原文.txt --out 取材`，图文用 --images 01.png 02.png --ocr。只提取实际可读且获准的正文，不能用相关推荐、评论或标题替代。
    - 先用 doctor 的 media_tools 确认环境，只说明当前缺的可选组件。仅在用户明确允许获取公开媒体时加 --allow-media，否则只尝试公开正文、图文及字幕。
    - 无宿主浏览器或没有正文时用 `tf capture "分享文字" --out 取材`。也可直接传本地视频、音频、SRT/VTT/BCC、图片或 course2md 的 exports/structured.json。输出需新目录。先取现有字幕，缺字幕可用本机 whisper-cli、FFmpeg 与已配置的多语模型（RECALLFORGE_WHISPER_MODEL 或 --model），--terms 给教材中真实术语，--language zh/en/ja/auto。公开链接依赖 yt-dlp；用户授权处理视频后才能获取必要媒体。默认不安装组件、不代办登录、不调用付费语音服务。

@@ -4,7 +4,7 @@
 
 ## Choose an installation · 选择安装方式
 
-**Student ZIP** — Extract `RecallForge-1.2.1.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
+**Student ZIP** — Extract `RecallForge-1.3.0.zip` and enter `RecallForge`. **Git checkout** — enter `agent-core`. All setup commands here start in that folder. The installation target is a different folder that you control. You can keep working after closing the installer.
 
 **学生安装包**解压后进入 RecallForge 目录。**Git 源码**进入 agent-core 目录。下列安装命令都从这里执行。目标是另外的课程目录，日常只需打开课程目录。
 
@@ -29,15 +29,15 @@ Use Python 3.12. Use only the extensions you need. Optional models can require s
 ## Connect a desktop skill · 桌面技能
 
 1. **Codex / Antigravity / DSH NEXT.** Open your course as a local workspace. Check for `.agents/skills/termfinale/SKILL.md`. DSH additionally uses the project alias `.dsh/skills/termfinale`. Start a new session and explicitly request the skill. Claude Code uses `.claude/skills/termfinale`. Its native runtime has not been tested here.
-2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.2.1/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
-3. **Doubao Work on macOS.** Keep the course-specific core installed. From the unzipped installer directory, run the commands below once. Stop if the skill already exists and compare versions before updating.
+2. **WorkBuddy 5.12.3.** First install the core in an accessible local course. Under 专家·技能·连接器 → 技能 → 添加技能 → 导入, select [RecallForge-local-skill.zip](https://github.com/Shuai-Lin2006/RecallForge/releases/download/v1.3.0/RecallForge-local-skill.zip). Review the safety check. Open a new task and give the absolute course path. If Downloads access is restricted, use a course in your approved WorkBuddy workspace.
+3. **Doubao Work on macOS.** Check the local skill list first. Skip this step if termfinale is already listed. Keep the course-specific core installed. From the unzipped installer directory, run the commands below once. Stop if the skill already exists and compare versions before updating.
 
 ```sh
 mkdir -p "$HOME/Doubao/skills"
 mkdir "$HOME/Doubao/skills/termfinale" && cp adapters/termfinale/SKILL.md "$HOME/Doubao/skills/termfinale/"
 ```
 
-在豆包「插件·技能」检查本地 termfinale 是否启用，选择「新工作任务 → 工作 → 本地电脑」。普通聊天与云电脑没有在这里验证。WorkBuddy 只需导入轻量入口，勿上传你的完整课程。DSH 需要在安装时加对应的宿主选项。别名不会自动帮你完成桌面导入。菜单名称可能随版本变化。
+全局安装后先查豆包工作本地技能列表。已出现 termfinale 就跳过上面的单独导入，避免同名入口。仅在缺少入口时手工导入。在豆包「插件·技能」检查本地 termfinale 是否启用，选择「新工作任务 → 工作 → 本地电脑」。普通聊天与云电脑没有在这里验证。WorkBuddy 只需导入轻量入口，勿上传你的完整课程。DSH 需要在安装时加对应的宿主选项。别名不会自动帮你完成桌面导入。菜单名称可能随版本变化。
 
 > Load the termfinale skill. Use only the course folder at [absolute path]. Run doctor, ingest source.md, then plan profile.json. Report the installed version and the first topic. If you cannot load the skill, say where it stopped.
 

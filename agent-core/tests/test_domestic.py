@@ -343,3 +343,26 @@ class Domestic(unittest.TestCase):
         lines = Path(result["source"]).read_text(encoding="utf8")
         self.assertIn("![第 2 张](page-002.png)", lines)
         self.assertIn("第 2 张 无可靠 OCR", lines)
+
+    def test_low_context_summary_preserves_duplicates_and_counts(self):
+        for i in range(12):
+            (self.base / f"高数{i}.md").write_text(f"导数 第{i}页", encoding="utf8")
+        (self.base / "副本.md").write_text("导数 第0页", encoding="utf8")
+        out = execute(["library", str(self.base), "--brief"])
+        self.assertEqual(out["courses"]["高等数学"]["omitted"], 2)
+        self.assertEqual(out["duplicates"]["items"], [["副本.md", "高数0.md"]])
+        self.assertNotIn("第0页", json.dumps(out, ensure_ascii=False))
+
+    def test_welcome_is_standalone_across_hosts(self):
+        root = Path(__file__).resolve().parents[1]
+        for f in (
+            "termfinale/SKILL.md",
+            "adapters/termfinale/SKILL.md",
+            "termfinale/references/workflow.md",
+        ):
+            welcome = (
+                (root / f).read_text(encoding="utf8").split("## 欢迎语")[-1].strip()
+            )
+            self.assertEqual(len(welcome.splitlines()), 5)
+            self.assertNotIn("内部", welcome)
+            self.assertTrue(welcome.endswith("D 接着上次学"))

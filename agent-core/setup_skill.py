@@ -58,7 +58,8 @@ def _check_source(source: Path) -> dict[Path, str]:
             hashes[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
     required = ("SKILL.md", "scripts/tf", "scripts/tf.cmd", "scripts/entry.py",
                 "scripts/termfinale/study.js", "templates/lecture.typ", "references/workflow.md",
-                "scripts/termfinale/visuals.py", "references/deliver.md")
+                "scripts/termfinale/visuals.py", "references/deliver.md", "references/flow.md",
+                "scripts/termfinale/media.py", "scripts/termfinale/journey.py", "scripts/termfinale/vault.py")
     if (manifest.exists() and hashes != expected) or any(Path(f) not in hashes for f in required):
         raise ValueError("技能包缺失或校验失败，请完整解压正式版 ZIP")
     return hashes
@@ -448,6 +449,9 @@ def install(
         report = deploy()
     report["skill_path"] = str(dest)
     report["skipped_aliases"] = skipped_aliases
+    if global_install and (root / "Doubao/skills/termfinale/SKILL.md").is_file():
+        report["doubao_notice"] = "检测到豆包单独入口。若技能菜单重复，请优先选择新版全局技能，无需重新导入。"
+
     report["linked_hosts"] = [str(root.joinpath(*rel, "termfinale")) for _, rel in host_targets
                               if root.joinpath(*rel, "termfinale").resolve() == dest]
     if backup.exists():

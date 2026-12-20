@@ -333,3 +333,32 @@ def review_lesson(pack, ledger, report):
         if gaps:
             report["warnings"].append(topic.topic + " 精讲复核：" + "；".join(gaps))
     report["coverage"]["lesson_review"] = feedback
+
+
+def brief(inventory):
+    """Keep long mixed folders out of small model contexts without losing counts."""
+    courses = defaultdict(list)
+    duplicates, unreadable, review = [], [], []
+    for row in inventory["files"]:
+        name = row["path"]
+        if row.get("duplicate_of"):
+            duplicates.append([name, row["duplicate_of"]])
+        elif "error" in row:
+            unreadable.append([name, row["error"]])
+        else:
+            courses[row["subject"]].append([name, row["role"]])
+            if row.get("review"):
+                review.append([name, row["review"][:2]])
+
+    def sample(rows, limit):
+        return dict(
+            total=len(rows), items=rows[:limit], omitted=max(0, len(rows) - limit)
+        )
+
+    return dict(
+        total=inventory["total"],
+        courses={k: sample(v, 10) for k, v in courses.items()},
+        duplicates=sample(duplicates, 10),
+        unreadable=sample(unreadable, 10),
+        review=sample(review, 10),
+    )

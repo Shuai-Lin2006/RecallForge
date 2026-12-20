@@ -1,6 +1,6 @@
-# RecallForge 本地试用版
+# RecallForge 1.3.0 使用说明
 
-核心沿用 1.2.1。检查 doctor 中的 research_revision 为 learning-flow.1。请在新建的测试课程里试用，保留原安装。
+检查 doctor 中的 version 为 1.3.0，core_ready 应为 true。请在新建的测试课程里试用，保留原安装。
 
 ## 从哪里开始
 
@@ -30,7 +30,7 @@ sh install.sh "$HOME/RecallForge试课" --host all
 ## 宿主与权限
 
 - 优先验证原版 DeepSeek Harness。打开测试课程工作区，检查是否能自行发现 termfinale。DSH Next 分开验证。
-- 豆包工作选本地电脑和测试课程。使用本地入口 adapters/termfinale/SKILL.md 或客户端能导入的 Local-Bridge.zip。WorkBuddy 也可测试该入口。只有入口而无核心时无法执行本地工具。
+- 豆包工作选本地电脑和测试课程。先查本机技能。若已显示 termfinale 就直接选用，无需重复导入。没有入口时再使用 adapters/termfinale/SKILL.md 或客户端能导入的 RecallForge-local-skill.zip。WorkBuddy 也可测试该入口。只有入口而无核心时无法执行本地工具。
 - Kimi Code 有项目入口。Kimi 网页端或 Muse 可以试附件版，在对话中要求按附件引导。附件版只读取宿主实际提供的材料，不含本地知识库、语音识别、安装和升级能力。
 - Codex、Claude Code、Antigravity 使用本地技能。项目别名只表示可尝试加载，不能替代真实客户端验收。旧版演示仅供参考。
 
@@ -46,13 +46,13 @@ sh install.sh "$HOME/RecallForge试课" --host all
 | 本地视频内嵌文字或板书 | [FFmpeg](https://ffmpeg.org/) 用于提字幕、取声和抽帧。每次最多 120 帧，不能保证覆盖每块板书 |
 | 本地无字幕音视频 | FFmpeg、ffprobe 和 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 的 whisper-cli。提供多语 ggml 模型路径，或设置 RECALLFORGE_WHISPER_MODEL 后重开客户端。中文术语用教材校对 |
 
-这些工具要在宿主能找到的 PATH 内。doctor 的 media_tools 只检查能否找到程序和模型文件。试用包不含模型，不会偷偷安装或调用收费转录接口。公开图文最多尝试读取前 12 张站内配图，缺图按原序说明。图片也可单独上传。
+这些工具要在宿主能找到的 PATH 内。doctor 的 media_tools 只检查能否找到程序和模型文件。安装包不含模型，不会偷偷安装或调用收费转录接口。公开图文最多尝试读取前 12 张站内配图，缺图按原序说明。图片也可单独上传。
 
 ## 资料保留和更新
 
 知识库中的原件是路径引用，生成的单文件成果会复制进去。同名不同内容保留多个版本。原件移动后需要重新索引。目录内的 .recallforge.json 记录索引与各课进度。页面和清单可能含本机路径，请勿公开。取消默认库只忘记位置，文件仍在原处。长视频经同意可以在本机 RecallForge 配置目录下的 speech 保存分段文稿，便于中断后重试。默认仅临时转写。宿主读取材料是否使用远程模型取决于客户端和账号。
 
-默认关闭联网检查。说“以后有新版提醒我”后，运行 doctor 时每天最多查一次正式发布。用户再次确认后才下载、核对官方摘要并运行升级，旧版由安装器备份。没有后台更新进程。试用版没有推送给已安装用户。
+默认关闭联网检查。说“以后有新版提醒我”后，运行 doctor 时每天最多查一次正式发布。用户再次确认后才下载、核对官方摘要并运行升级，旧版由安装器备份。没有后台更新进程。已有安装需先主动升级一次才能使用此功能。
 
 ## 验收
 

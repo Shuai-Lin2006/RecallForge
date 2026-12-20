@@ -1,3 +1,10 @@
+# 1.3.0 · Course library and source-based study
+
+- Start from a folder, upload or a simple menu. Save course progress and versioned outputs in an optional local library.
+- Cross-check exam scope against source locations and timed transcripts. Review worked examples, missing coverage and practice checks.
+- Import SRT, VTT, BCC, course2md and local media. Link extraction is experimental. Restricted pages may need a transcript or local file.
+- Use opt-in update notices, verify the archive before upgrading and keep existing backup behavior. New attachment-only instructions support hosts without local tools.
+
 # 1.2.1 · Visual fidelity and export speed
 
 - Match evidence to individual images on crowded pages, respect picture-local Office crops and rotation, normalize phone photos and prevent lecture captions from appearing in exam figures.

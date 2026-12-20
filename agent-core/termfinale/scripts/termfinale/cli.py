@@ -202,6 +202,7 @@ def execute(argv):
     guidance.options(sub.add_parser("guide"))
     cmd = sub.add_parser("library")
     cmd.add_argument("folder", type=Path)
+    cmd.add_argument("--brief", action="store_true", help="仅返回分科、重复和异常摘要")
     cmd.add_argument("--subject", action="append", default=[])
     cmd.add_argument("--out", type=Path)
     cmd = sub.add_parser("focus")
@@ -235,7 +236,7 @@ def execute(argv):
         inventory = library.scan(a)
         if a.out:
             save(a.out, inventory)
-        return inventory
+        return library.brief(inventory) if a.brief else inventory
     if a.action == "captions":
         from .captions import capture
         if not a.file and not a.url:
@@ -281,12 +282,13 @@ def execute(argv):
                 except PackageNotFoundError:
                     missing.append(line)
         for file in ("scripts/termfinale/study.js", "references/deliver.md",
+                     "scripts/termfinale/journey.py", "scripts/termfinale/vault.py",
+                     "scripts/termfinale/media.py", "references/flow.md",
                      "templates/lecture.typ", "templates/exam.typ", "templates/answers.typ"):
             if not (skill / file).is_file():
                 missing.append(file)
         return dict(
             version=__version__,
-            research_revision="learning-flow.1",
             media_tools={
                 **{key: bool(shutil.which(key)) for key in ("curl", "ffmpeg", "ffprobe", "yt-dlp", "whisper-cli", "tesseract")},
                 "local_model": bool(media.model_file() and media.model_file().is_file()),
