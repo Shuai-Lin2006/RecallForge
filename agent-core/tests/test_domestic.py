@@ -366,3 +366,9 @@ class Domestic(unittest.TestCase):
             self.assertEqual(len(welcome.splitlines()), 5)
             self.assertNotIn("内部", welcome)
             self.assertTrue(welcome.endswith("D 接着上次学"))
+
+    def test_active_tab_is_legible_while_hovered(self):
+        from termfinale import interactive_export
+
+        sheet = Path(interactive_export.__file__).read_text(encoding="utf8")
+        self.assertIn(".tab-btn:hover:not(:disabled):not(.active)", sheet)

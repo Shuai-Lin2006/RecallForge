@@ -564,7 +564,7 @@ header .meta {{ font-size: 13px; opacity: 0.9; display: flex; gap: 16px; flex-wr
   padding: 7px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13.5px;
   display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s;
 }}
-.tab-btn:hover:not(:disabled) {{ border-color: var(--navy); background: var(--tint); }}
+.tab-btn:hover:not(:disabled):not(.active) {{ border-color: var(--navy); background: var(--tint); }}
 .tab-btn.active {{ background: var(--navy); color: #fff; border-color: var(--navy); }}
 .tab-btn .cnt {{
   font-size: 11px; padding: 1px 6px; border-radius: 99px;
