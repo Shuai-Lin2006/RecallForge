@@ -58,7 +58,8 @@ def normalize(value):
     matches = re.findall(r"https://[A-Za-z0-9._~:/?&%+=#-]+", value)
     if len(matches) != 1:
         raise ValueError("一次请提供一个 HTTPS 分享链接，可以直接粘贴整条分享文字。")
-    parts = urlsplit(matches[0])
+    raw_url = matches[0].rstrip(".,;:!?")
+    parts = urlsplit(raw_url)
     if parts.netloc in (
         "www.iesdouyin.com",
         "www.douyin.com",
@@ -138,7 +139,11 @@ def _http_get(url, *, ua=UA_DESKTOP, referer=None, headers=None, timeout=10, max
             raw = f.read(max_size + 1)
         if len(raw) > max_size:
             raise ValueError("页面过大")
-    return status.decode("ascii", errors="ignore"), redirect.decode("utf8", errors="ignore"), raw
+    return (
+        status.decode("ascii", errors="ignore").strip(),
+        redirect.decode("utf8", errors="ignore").strip(),
+        raw,
+    )
 
 
 def bili_visitor_headers():
@@ -212,8 +217,10 @@ def _fetch_target(url):
             return f"https://www.iesdouyin.com/share/{m[1]}/{m[2]}/", UA_MOBILE, None, []
     if "bilibili.com" in parts.netloc:
         target = url
+        if parts.netloc == "m.bilibili.com" and parts.path.startswith(("/read/", "/opus/")):
+            target = parts._replace(netloc="www.bilibili.com").geturl()
         if re.fullmatch(r"/read/cv\d+", parts.path):
-            target = url + "/"
+            target = target + "/"
         return target, UA_DESKTOP, "https://www.bilibili.com/", bili_visitor_headers()
     if parts.netloc == "v.douyin.com":
         return url, UA_MOBILE, None, []
@@ -453,7 +460,7 @@ def picture(url, dest, referer=None):
         result = subprocess.run(cmd, capture_output=True, timeout=10)
         if (
             result.returncode
-            or result.stdout != b"200"
+            or result.stdout.strip() != b"200"
             or dest.stat().st_size > 8388608
         ):
             return None

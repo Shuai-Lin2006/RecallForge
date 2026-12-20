@@ -519,3 +519,31 @@ class Domestic(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "物理课代表"):
                 execute(["capture", "https://www.douyin.com/video/789", "--out", str(self.base / "dy_vid")])
         self.assertFalse((self.base / "dy_vid").exists())
+
+    def test_pasted_url_trailing_punctuation_and_ps1_bypass(self):
+        self.assertEqual(
+            share.normalize("看这个视频(https://www.bilibili.com/video/BV1ys411472E?p=2)."),
+            "https://www.bilibili.com/video/BV1ys411472E?p=2",
+        )
+        repo_root = Path(__file__).resolve().parents[2]
+        ps_global = (repo_root / "install-global.ps1").read_text(encoding="utf8")
+        self.assertIn("-ExecutionPolicy Bypass -File", ps_global)
+        self.assertIn("Tls12", ps_global)
+        ps_local = (repo_root / "agent-core/install.ps1").read_text(encoding="utf8")
+        self.assertIn("-All -CommandType Application", ps_local)
+        self.assertIn('$ErrorActionPreference = "Continue"', ps_local)
+        self.assertTrue((repo_root / "install-global.ps1").read_bytes().startswith(b"\xef\xbb\xbf"))
+        self.assertTrue((repo_root / "agent-core/install.ps1").read_bytes().startswith(b"\xef\xbb\xbf"))
+        # Windows curl.exe outputs CRLF (\r\n) in -w "\n%{http_code}\n%{redirect_url}".
+        import subprocess
+        with (
+            patch("shutil.which", return_value="/usr/bin/curl"),
+            patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess([], 0, stdout=b"hello\r\n200\r\n"),
+            ),
+        ):
+            st, redir, raw = share._http_get("https://www.bilibili.com/opus/1")
+            self.assertEqual(st, "200")
+            self.assertEqual(redir, "")
+            self.assertEqual(raw.strip(), b"hello")

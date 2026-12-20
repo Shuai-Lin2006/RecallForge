@@ -24,7 +24,7 @@ For installation agents, run one official command below. Avoid a full clone, a S
 - macOS / Linux · `script="$(curl -fsSL --connect-timeout 8 --max-time 30 https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh)" && sh -c "$script"`
 - Windows PowerShell · `irm https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.ps1 -TimeoutSec 30 | iex`
 
-After setup, attach your course notes and say “$termfinale guide me through revision” or “Make the lecture, exam, answer key and offline site from these files.”
+After setup, attach your course notes and say “/termfinale guide me through revision” (or “$termfinale” in Codex), or “Make the lecture, exam, answer key and offline site from these files.”
 
 ![Offline lesson, two attempts at a slope question, timed mock and session export](docs/assets/walkthrough.gif)
 

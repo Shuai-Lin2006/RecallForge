@@ -3,6 +3,7 @@
 & {
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 $Repo = "Shuai-Lin2006/RecallForge"
 $BaseUrl = "https://github.com/$Repo/releases/latest/download"
@@ -55,7 +56,10 @@ try {
   Write-Host "校验通过，正在解压并安装全局技能..." -ForegroundColor Cyan
   $SrcDir = Join-Path $TmpDir "src"
   Expand-Archive -Path $ZipPath -DestinationPath $SrcDir -Force
-  & (Join-Path $SrcDir "RecallForge\install.ps1") -Global -Upgrade @args
+  $InstallScript = Join-Path $SrcDir "RecallForge\install.ps1"
+  $PsExe = (Get-Process -Id $PID).Path
+  if (-not $PsExe) { $PsExe = "powershell.exe" }
+  & $PsExe -NoProfile -ExecutionPolicy Bypass -File $InstallScript -Global -Upgrade @args
   if ($LASTEXITCODE -ne 0) { throw "RecallForge 安装失败 ($LASTEXITCODE)" }
 } finally {
   if (Test-Path $TmpDir) { Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue }

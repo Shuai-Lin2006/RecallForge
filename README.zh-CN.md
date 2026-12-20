@@ -26,7 +26,7 @@
 - macOS / Linux · `script="$(curl -fsSL --connect-timeout 8 --max-time 30 https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh)" && sh -c "$script"`
 - Windows PowerShell · `irm https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.ps1 -TimeoutSec 30 | iex`
 
-安装完成后，上传课件说「$termfinale 开始复习」。想直接生成就说「按默认做全套」，也可以只要一份 PDF 讲义。
+安装完成后，上传课件说「`/termfinale` 开始复习」（Codex 用 `$termfinale`）。想直接生成就说「按默认做全套」，也可以只要一份 PDF 讲义。
 
 ![35 秒离线实操，读讲义、尝试两个答案、交卷并打开导出页](docs/assets/walkthrough.gif)
 

@@ -15,20 +15,26 @@ if ($Upgrade) { $Flags+='--upgrade' }
 if ($NoDoctor) { $Flags+='--no-doctor' }
 $env:PATH="$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:LOCALAPPDATA\Programs\uv;$env:PATH"
 # Skip Windows Store placeholders and unsupported interpreter versions.
+$PrevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 foreach ($Candidate in @("py", "python", "python3")) {
-  $Bin = Get-Command $Candidate -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $Bin -or $Bin.Source -like "*\Microsoft\WindowsApps\*") { continue }
-  $Versions = if ($Candidate -eq "py") { @("-3.12","-3") } else { @("default") }
-  foreach ($Version in $Versions) {
-    $Launch = @()
-    if ($Version -ne "default") { $Launch += $Version }
-    & $Bin.Source @Launch -I -c "import sys;sys.exit(not (3,11)<=sys.version_info[:2]<=(3,14))" 2>$null
-    if ($LASTEXITCODE -eq 0) {
-      & $Bin.Source @Launch -I -X utf8 @Flags
-      exit $LASTEXITCODE
+  $Bins = @(Get-Command $Candidate -All -CommandType Application -ErrorAction SilentlyContinue | Where-Object { $_.Source -and $_.Source -notlike "*\Microsoft\WindowsApps\*" })
+  foreach ($Bin in $Bins) {
+    $Versions = if ($Candidate -eq "py") { @("-3.12","-3.13","-3.14","-3.11","-3") } else { @("default") }
+    foreach ($Version in $Versions) {
+      $Launch = @()
+      if ($Version -ne "default") { $Launch += $Version }
+      $global:LASTEXITCODE = 1
+      & $Bin.Source @Launch -I -c "import sys;sys.exit(not (3,11)<=sys.version_info[:2]<=(3,14))" 2>$null
+      if ($LASTEXITCODE -eq 0) {
+        $ErrorActionPreference = $PrevEap
+        & $Bin.Source @Launch -I -X utf8 @Flags
+        exit $LASTEXITCODE
+      }
     }
   }
 }
+$ErrorActionPreference = $PrevEap
 if (Get-Command uv -ErrorAction SilentlyContinue) {
   & uv run --no-project --python 3.12 python -I -X utf8 @Flags
   exit $LASTEXITCODE

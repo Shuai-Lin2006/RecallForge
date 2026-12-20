@@ -148,6 +148,14 @@ def intake(a, stage, tmp):
                     douyin_info = share.douyin_metadata(page)
                 body, pics = share.visible(page, mode, url, tmp, notices)
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                if mode == "short":
+                    try:
+                        resolved = share.resolve_short_url(url)
+                        resolved_mode = share.route(resolved)
+                        if resolved_mode == "video":
+                            url, mode = resolved, resolved_mode
+                    except (ValueError, OSError, subprocess.TimeoutExpired):
+                        pass
                 if mode != "video":
                     raise ValueError(
                         "分享页无法打开，请用宿主读取可见正文或提供截图。"

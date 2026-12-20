@@ -71,12 +71,13 @@ def _matches(dest, hashes):
                for rel, digest in hashes.items())
 
 
-def _reuse_windows_env(dest, stage, doctor):
+def _reuse_windows_env(dest, stage, doctor, features=None):
     """Copy a healthy install into staging. Never share writable files with backups."""
     old = dest / ".venv"
     new = stage / ".venv"
     if not old.is_dir() or old.resolve() != old or new.exists():
         return False
+    features = features or {}
     try:
         for req in stage.glob("requirements*.txt"):
             prev = dest / req.name
@@ -90,7 +91,13 @@ def _reuse_windows_env(dest, stage, doctor):
             return []
         shutil.copytree(old, new, ignore=reject_links, copy_function=shutil.copyfile)
         info = doctor(stage)
-        if info.get("core_ready") and info.get("pdf_ready"):
+        if (
+            info.get("core_ready")
+            and info.get("pdf_ready")
+            and (not features.get("layout") or info.get("layout_package"))
+            and (not features.get("science") or all(info.get(k) for k in ("science_scipy", "science_z3", "hybrid_bm25s")))
+            and (not features.get("extras") or all(info.get(k) for k in ("semantic_model2vec", "organic_rdkit", "math_ocr_latex")))
+        ):
             return True
     except (ValueError, OSError, subprocess.SubprocessError):
         pass
@@ -148,8 +155,20 @@ def _provision_open_fonts(font_dir: Path, *, single=False) -> None:
         last_exc: Exception | None = None
         for url in urls:
             try:
-                with urllib.request.urlopen(url, timeout=20) as resp:
-                    data = resp.read(32 * 1024**2)
+                try:
+                    with urllib.request.urlopen(url, timeout=20) as resp:
+                        data = resp.read(32 * 1024**2)
+                except OSError:
+                    curl_bin = shutil.which("curl")
+                    if not curl_bin:
+                        raise
+                    res = subprocess.run(
+                        [curl_bin, "-q", "-fsSL", "--max-time", "25", "--proto", "=https", "--", url],
+                        capture_output=True,
+                        timeout=28,
+                        check=True,
+                    )
+                    data = res.stdout
                 if hashlib.sha256(data).hexdigest() != digests[fname]:
                     raise ValueError(f"下载字体校验失败 {fname}")
                 tmp.write_bytes(data)
@@ -398,8 +417,8 @@ def install(
             if with_layout:
                 requirements.extend(["-r", stage / "requirements-layout.txt"])
             reused = (os.name == "nt" and upgrade and previous == features
-                    and not any(features.values()) and not with_fonts
-                    and _reuse_windows_env(dest, stage, doctor))
+                    and not with_fonts
+                    and _reuse_windows_env(dest, stage, doctor, features))
             if reused:
                 print("已复用并验证 Windows 依赖，跳过重新下载与安装。", file=sys.stderr)
             else:
