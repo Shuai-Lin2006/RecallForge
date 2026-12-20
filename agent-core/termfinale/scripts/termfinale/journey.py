@@ -7,6 +7,17 @@ from pathlib import Path
 from .guidance import store
 from .vault import open_vault, safe_label, remembered, exclusive
 
+ICONS = {
+    "01": "📂",
+    "02": "⚡",
+    "03": "📖",
+    "04": "🎬",
+    "05": "🧩",
+    "06": "📝",
+    "07": "🎯",
+    "08": "🗂️",
+}
+
 MENU = {
     "01": ("整理资料", "多门课自动分科、按内容查重", "目录"),
     "02": ("考前复习", "按老师重点和剩余时间高效冲刺", "资料 目录 试卷"),
@@ -88,31 +99,46 @@ def menu(a):
                 if len(examples) == 3:
                     break
         if examples and not a.all:
+            listed = "、".join(f"`{name}`" for name in examples)
             return dict(
                 status="ask",
                 field="workspace",
-                prompt="我看到这里有"
-                + "、".join(examples)
-                + "。要用这个文件夹里的资料吗？\nA 就用这里   B 我另外发   C 先看功能",
+                prompt=(
+                    f"**检测到当前文件夹里有课程资料**：{listed}\n\n"
+                    "要用这个文件夹里的资料吗？\n\n"
+                    "- **A** 就用这里的资料\n"
+                    "- **B** 我另外发给你\n"
+                    "- **C** 先看看全部功能"
+                ),
             )
     if a.input == "空" and not a.all:
-        choices = [f"{k} {name} · {why}" for k, (name, why, _scenes) in MENU.items()]
+        choices = [
+            f"- {ICONS[k]} **`{k}` {name}** — {why}"
+            for k, (name, why, _scenes) in MENU.items()
+        ]
         return dict(
             status="menu",
-            prompt="你好，我是 RecallForge 复习助手。这次想先做哪件事？（回复编号，可多选如 02+05，也可直接发资料；随时说「菜单」可重新打开）\n"
-            + "\n".join(choices),
+            prompt=(
+                "### 🎓 RecallForge 复习助手\n\n"
+                "这次想先做哪件事？回复编号即可（支持多选，如 `02+05`），也可以直接把课件或链接发给我：\n\n"
+                + "\n".join(choices)
+                + "\n\n> **常用组合**：考前冲刺可回 `02+05`（重点 + 教材出讲义）｜网课配书可回 `04+05`｜随时说 **「菜单」** 可重新打开。"
+            ),
         )
-    choices = [
-        k + " " + name + " · " + why
+    matched = [
+        (k, name, why)
         for k, (name, why, scenes) in MENU.items()
         if a.all or a.input in scenes.split()
     ]
-    example = "+".join(line[:2] for line in choices[:2])
+    choices = [f"- {ICONS[k]} **`{k}` {name}** — {why}" for k, name, why in matched]
+    example = "+".join(k for k, _, _ in matched[:2])
     return dict(
         status="menu",
-        prompt="这次想先做哪件事？\n"
-        + "\n".join(choices)
-        + f"\n可以多选，比如 {example}。也可以直接说需求，或回复“全部功能”。",
+        prompt=(
+            f"**这次想先做哪件事？**（支持多选，如 `{example}`）\n\n"
+            + "\n".join(choices)
+            + "\n\n> 回复编号即可，也可直接说具体需求，或回复 **「菜单」** 查看全部功能。"
+        ),
     )
 
 
@@ -160,13 +186,22 @@ def _execute(a):
                     status="resume",
                     course=name,
                     progress=last.get("progress"),
-                    prompt=f"上次在学《{name}》。接着上次学，还是换一门？\nA 继续  B 换课  C 添加资料  D 全部功能",
+                    prompt=(
+                        f"**上次在学《{name}》**，接下来怎么安排？\n\n"
+                        "- **A** 接着上次继续学\n"
+                        "- **B** 换一门课\n"
+                        "- **C** 给这门课补充新资料\n"
+                        "- **D** 打开完整功能菜单"
+                    ),
                 )
         if a.resume and not a.all and a.input == "空":
             return dict(
                 status="ask",
                 field="resume",
-                prompt="还没找到上次的知识库记录。你上次停在哪门课、哪一章？也可以直接发资料，或回复“全部功能”看菜单。",
+                prompt=(
+                    "**还没找到上次的知识库记录**\n\n"
+                    "你上次停在哪门课、哪一章？直接告诉我或发资料都行，回复 **「菜单」** 可重新打开全部功能。"
+                ),
             )
         return menu(a)
     name = safe_label(a.course.strip())
@@ -261,9 +296,11 @@ def _execute(a):
         question, answers = QUESTIONS[pending]
         result.update(
             status="ask",
-            prompt=f"《{name}》{question}\n"
-            + "\n".join(f"{c} {v}" for c, v in zip("ABCD", answers))
-            + "\n也可以直接告诉我，或说“按推荐做”。",
+            prompt=(
+                f"**《{name}》· {question}**\n\n"
+                + "\n".join(f"- **{c}** {v}" for c, v in zip("ABCD", answers))
+                + "\n\n> 回复字母或直接说具体情况，也可以说 **「按推荐做」** 直接开始，或说 **「菜单」** 换任务。"
+            ),
         )
     elif fields.get("practice") == "先测一道":
         result.update(status="diagnose")
@@ -271,9 +308,14 @@ def _execute(a):
         pending = "confirm"
         result.update(
             status="confirm",
-            prompt=f"《{name}》准备做{'、'.join(names)}。\n"
-            + " · ".join(fields.values())
-            + "\n① 开始生成   ② 改一下",
+            prompt=(
+                f"**《{name}》· 确认一下方案**\n\n"
+                f"- **任务**：{'、'.join(names)}\n"
+                f"- **偏好**：{' · '.join(fields.values())}\n\n"
+                "确认按这个方案开始吗？\n\n"
+                "- **①** 开始生成\n"
+                "- **②** 修改一下"
+            ),
         )
     else:
         result.update(status="ready")

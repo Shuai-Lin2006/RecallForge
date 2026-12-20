@@ -38,7 +38,7 @@ class Domestic(unittest.TestCase):
         )
         self.assertNotIn("复习", execute(["start", "--input", "链接"])["prompt"])
         self.assertIn("精讲", execute(["start", "--input", "无资料"])["prompt"])
-        self.assertEqual(execute(["start", "--all"])["prompt"].count(" · "), 8)
+        self.assertEqual(execute(["start", "--all"])["prompt"].count("\n- "), 8)
 
     def test_save_and_edit(self):
         execute(self.v + ["--init", "--remember"])
@@ -58,8 +58,10 @@ class Domestic(unittest.TestCase):
         self.assertEqual(execute(args + ["--new", "--choose", "03"])["field"], "level")
         execute(self.v + ["--forget"])
         self.assertEqual(execute(["start", "--resume"])["field"], "resume")
-        self.assertEqual(execute(["start"])["status"], "menu")
-        self.assertEqual(execute(["start"])["prompt"].count(" · "), 8)
+        start_menu = execute(["start"])
+        self.assertEqual(start_menu["status"], "menu")
+        self.assertEqual(start_menu["prompt"].count("\n- "), 8)
+        self.assertIn("### 🎓 RecallForge 复习助手", start_menu["prompt"])
 
     def test_archive_and_increment(self):
         execute(self.v + ["--init"])
@@ -365,12 +367,13 @@ class Domestic(unittest.TestCase):
             welcome = (
                 (root / f).read_text(encoding="utf8").split("## 欢迎语")[-1].strip()
             )
-            lines = welcome.splitlines()
-            self.assertEqual(len(lines), 9)
             self.assertNotIn("内部", welcome)
-            self.assertIn("01 整理资料", welcome)
-            self.assertIn("02 考前复习", welcome)
-            self.assertTrue(welcome.endswith("08 我的知识库 · 找回上次讲义，接着学或换课"))
+            self.assertTrue(welcome.startswith("### 🎓 RecallForge 复习助手"))
+            bullet_lines = [ln for ln in welcome.splitlines() if ln.startswith("- ")]
+            self.assertEqual(len(bullet_lines), 8)
+            for idx in ("01", "02", "03", "04", "05", "06", "07", "08"):
+                self.assertIn(f"**`{idx}` ", welcome)
+            self.assertIn("随时说 **「菜单」**", welcome)
 
     def test_active_tab_is_legible_while_hovered(self):
         from termfinale import interactive_export

@@ -1,3 +1,9 @@
+# 1.3.2 · Polished Markdown menu and multi-turn handoffs
+
+- Fixed Markdown single-newline collapse where the 01–08 menu could render as one squashed paragraph in CommonMark chat UIs (DSH NEXT, Doubao Work, WorkBuddy, Codex, Antigravity).
+- Upgraded the 01–08 launcher menu to a clean Markdown card with heading, icons, bold code-pill IDs, one item per bullet line, and quick combo tips.
+- Unified Markdown formatting across every subsequent handoff in `SKILL.md`, `flow.md`, `workflow.md`, `adapters/termfinale/SKILL.md`, and `journey.py` (workspace check, material-source question, filtered 01–08 options, exam-time/level/scope/style/deliver follow-ups, resume prompts, and pre-generation `① / ②` confirmation).
+
 # 1.3.1 · Menu-first onboarding and instant menu recall
 
 - Display the 01–08 function menu immediately after global/local installation or update (when no task is given yet) and on first `/termfinale` / `$termfinale` invocation, without scanning or parsing files upfront.
