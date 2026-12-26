@@ -297,7 +297,7 @@ def _lecture_html(pack, report, store, crop_reader=None):
                     out.append(anchor_html)
                 out.append(_checked_image(b.asset_id, store, digests, b.caption))
                 paragraph(b.note)
-            elif b.kind == "circuit":
+            elif b.kind in ("circuit", "analog"):
                 if anchor_html:
                     out.append(anchor_html)
                 diagram = report["lecture_circuits"][f"{ti}:{idx}"]
@@ -460,7 +460,7 @@ def _build_payload(
                         "media_html": "",
                     }
                 )
-            elif blk.kind == "circuit":
+            elif blk.kind in ("circuit", "analog"):
                 diagram = report["lecture_circuits"][f"{ti}:{bi}"]
                 cards.append(dict(id=f"diag-{len(cards)+1}", topic=tm.topic, tag="电路读图",
                                   front=f"【读图回忆】{diagram['caption']}（{tm.topic}）",

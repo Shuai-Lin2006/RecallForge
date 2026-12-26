@@ -264,7 +264,7 @@
       keep({
         for b in s.blocks { render(b) }
         recap
-      }, limit: if s.blocks.any(b => b.kind == "table") { 186mm } else { 130mm })
+      }, limit: if s.blocks.any(b => b.kind == "table") { 186mm } else { 158mm })
     } else if has-notes and s.blocks.len() > 1 {
       for b in s.blocks.slice(0, -1) { render(b) }
       keep([#render(s.blocks.last())#recap], limit: 80mm)

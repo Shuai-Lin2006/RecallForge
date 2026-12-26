@@ -20,6 +20,7 @@
 
 - 已看过的原图可写 `{"kind":"figure","asset_id":"真实ID","unit":"真实unit_id","caption":"图题","note":"读图顺序与判断依据"}`，同时在 refs 绑定 unit、asset_id、visual_note。简写时 refs 里同时提供 asset_id、caption 和至少六字的 visual_note，会自动展示一次；仅作证据时不写 caption。先排除个人信息、答案页和无关内容。PDF 矢量图按 workflow.md 的 regions 裁取。引用题图要给题目单独写 asset_ids 或 diagram，核对不可提前泄露答案。
 - 高数讲切线可用 `{"kind":"diagram","spec":{"kind":"function_plot","expr":"x**2","x_min":-2,"x_max":2,"tangent_at":-1,"caption":"切点高度和切线方向"},"note":"沿虚线向右看，点高于横轴，斜率却为负。遮住图试写切线方程。"}`。表达式乘方用 **，先核对定义域和可导性。
+- 模电、数电按 [电子电路示例](electronics.md) 用 analog、logic、flipflop。先核实器件、引脚和极性，缺条件不要把典型图当原题。
 - 电路讲义正文直接插入 `{"kind":"circuit","topology":"voltage_divider","values":{"V":12,"R1":1000,"R2":2000}}`，不用另编题。无数值省略整个 values 即画符号图，不照抄示例数据。双电阻串联 series_current、并联 parallel_current、空载分压 voltage_divider 都用 V,R1,R2；series_parallel_current 为 R1 串联 (R2 并联 R3)，多填 R3；rc_time_constant 用 R,C；wheatstone_balance 用 R1,R2,R3（左上、右上、左下），右下为未知电阻。戴维南等效 thevenin 用 V,R，诺顿等效 norton 用 I,R，a 端相对 b 端为正。单位 V、A、Ω、μF，填正数。可加 note 说明读图。复杂接线、极性或节点和模板不一致时核对原页并裁图，不能拿原理示例代替题图。
 - 受力图示例（光滑水平面静止物块）`{"kind":"diagram","spec":{"kind":"fbd_forces","forces":[{"label":"mg","angle_deg":-90},{"label":"N","angle_deg":90}]},"note":"先看重力和支持力的方向，再判断合力。"}`。角度从水平向右逆时针计，斜面设 incline_deg，按实际条件列力，不凭空加摩擦力。
 - 材料力学与结构力学：`{"kind":"diagram","spec":{"kind":"beam","support":"simple","span_m":6,"point_kn":9,"at_m":2}}`。简支 simple 或左固悬臂 cantilever，集中力位置从左端量；若为全跨均布，删去 point_kn、at_m，改用 udl_kn_m（kN/m）。只适用一种向下荷载。程序同时输出载荷、剪力、弯矩、反力和弯矩极值，正弯矩向上画。多载荷、连续梁用原图。

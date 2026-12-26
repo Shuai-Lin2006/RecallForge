@@ -1160,6 +1160,12 @@ def _compile_fbd_forces(spec: dict[str, Any]) -> dict[str, Any]:
 def compile_diagram(spec: dict[str, Any]) -> dict[str, Any]:
     """Validate and compile a bounded DiagramSpec dict into a native Typst vector scene."""
     kind = spec.get("kind")
+    if kind == "flipflop":
+        from .logic_diagram import flipflop_scene
+        return flipflop_scene(spec)
+    if kind == "logic":
+        from .logic_diagram import logic_scene
+        return logic_scene(spec.get("expr") or "")
     if kind in ("beam", "timing", "rc_response"):
         from .engineering import engineering_scene
         return engineering_scene(spec)

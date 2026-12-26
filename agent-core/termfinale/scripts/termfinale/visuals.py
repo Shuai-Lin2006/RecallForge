@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from .analog import LESSONS, analog_diagram
 from .circuits import lecture_diagram
 from .diagrams import compile_diagram
 
@@ -28,7 +29,7 @@ _GATES = {"与门":"AND", "或门":"OR", "非门":"NOT", "异或门":"XOR", "与
 def supplemental_scene(topic):
     """Use canonical gate combinations or reuse short authored steps verbatim."""
     if topic.visual_mode != "auto" or any(
-        b.kind in ("figure", "diagram", "circuit") or (b.kind == "table" and b.plot) or
+        b.kind in ("figure", "diagram", "circuit", "analog") or (b.kind == "table" and b.plot) or
         (b.kind == "example" and (b.asset_ids or b.diagram or (b.verification and b.verification.circuit)))
         for b in topic.blocks
     ) or any(r.crop for r in topic.refs) or any(reviewed_refs(topic)):
@@ -61,6 +62,11 @@ _HINTS = [
 ]
 # A specific drawing task in the heading is stronger than a mention in passing.
 _ENGINEERING = [
+    (r"触发器", r"触发器时序图", {"flipflop"}, "用 flipflop 指定初态、采样沿和输入序列"),
+    (r"卡诺图|组合逻辑|逻辑表达式|真值表", r"卡诺图|逻辑门电路图",
+     {"logic"}, "用 logic 根据布尔表达式生成门电路和真值表"),
+    (r"共射极|共基极|共集电极|共源极|运放|反相放大|同相放大|整流|稳压管", r"放大电路图|整流电路图",
+     {"circuit"}, "用 analog 或已确认的原图，核对输入输出和偏置"),
     (r"简支梁|悬臂梁|剪力图|弯矩图", r"剪力图|弯矩图",
      {"beam"}, "用 beam 或原图核对支座、荷载位置与正负号"),
     (r"逻辑门|时序图|门电路", r"门时序图",
@@ -71,7 +77,7 @@ _ENGINEERING = [
      {"data_plot", "function_plot"}, "给两列数值表指定 plot，单位放在表头"),
     (r"电路|电桥|接线图|分压器|戴维南|诺顿|电阻的?[串并]联|串联分压|circuit",
      r"电路图|接线图|等效电路|电路分析|电路连接|串并联电路|电桥平衡",
-     {"circuit"}, "用原图 figure 或正文 circuit 块，核对节点与极性"),
+     {"circuit", "logic"}, "用原图 figure 或正文 circuit / analog 块，核对节点与极性"),
     (r"受力|力矩|自由体|free.body", r"受力图|受力分析|自由体图",
      {"fbd_forces", "geometry_vectors", "beam"}, "用 fbd_forces 或原图标出对象、方向和坐标"),
     (r"切线|函数图|渐近线|函数曲线|tangent line", r"函数图[像象]|函数曲线|切线图",
@@ -91,6 +97,15 @@ _BASIC_CIRCUITS = {
     "RC时间常数": "rc_time_constant", "一阶RC串联": "rc_time_constant",
     "惠斯通电桥平衡": "wheatstone_balance", "惠斯通电桥的平衡": "wheatstone_balance",
 }
+
+
+_ANALOG_TITLES = {title: key for key, (title, _) in LESSONS.items() if key != "custom"}
+_ANALOG_TITLES.update({
+    "共射放大电路": "common_emitter", "共基放大电路": "common_base",
+    "射极跟随器": "emitter_follower", "共源极放大电路": "common_source",
+    "反相放大器": "inverting", "同相放大器": "noninverting",
+    "桥式整流电路": "bridge",
+})
 
 
 def _basic_circuit(title):
@@ -113,6 +128,16 @@ def inspect_visuals(pack, checked, counts, errors, warnings):
                 kinds.append("data_plot")
             elif b.kind == "diagram":
                 kinds.append(b.spec.kind)
+            elif b.kind == "analog":
+                try:
+                    diagram = analog_diagram(b.preset, b.parts, b.note, b.ohms)
+                    circuits[f"{ti}:{bi}"] = diagram
+                    if diagram["gains"]:
+                        row.setdefault("diagram_readings", []).append(
+                            dict(block=bi, kind="analog", ideal_gain=diagram["gains"]))
+                    kinds.append("circuit")
+                except ValueError as exc:
+                    errors.append(f"{topic.topic} 第 {bi+1} 块模电接线：{exc}")
             elif b.kind == "circuit":
                 try:
                     circuits[f"{ti}:{bi}"] = lecture_diagram(b.topology, b.values, b.note)
@@ -139,8 +164,9 @@ def inspect_visuals(pack, checked, counts, errors, warnings):
         auto = 0
         if not assets and not kinds and topic.visual_mode == "auto" and not points_to_image:
             topology = _basic_circuit(topic.topic)
-            if topology and not any(r.asset_id for r in topic.refs):
-                diagram = lecture_diagram(topology, {})
+            preset = _ANALOG_TITLES.get(topic.topic)
+            if (topology or preset) and not any(r.asset_id for r in topic.refs):
+                diagram = analog_diagram(preset) if preset else lecture_diagram(topology, {})
                 diagram["caption"] += "（原理示例）"
                 circuits[f"{ti}:auto"] = diagram
                 kinds.append("circuit")

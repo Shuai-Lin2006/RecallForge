@@ -698,6 +698,25 @@ class ComparisonBlock(Record):
         return self
 
 
+class AnalogTeachingBlock(Record):
+    kind: Literal["analog"]
+    preset: Literal[
+        "common_emitter", "common_base", "emitter_follower", "common_source",
+        "inverting", "noninverting", "follower", "summing", "integrator",
+        "differentiator", "halfwave", "bridge", "zener", "custom",
+    ]
+    parts: list[Text] = Field(default_factory=list, max_length=12)
+    ohms: dict[Text, Annotated[float, Field(ge=0.001, le=1e9)]] = Field(default_factory=dict, max_length=3)
+    note: Body | None = None
+
+    @model_validator(mode="after")
+    def check_parts(self):
+        _reject_presentation(self.note)
+        if (self.preset == "custom") != bool(self.parts):
+            raise ValueError("自定义接线须选 custom 并填写 parts；固定图不能额外接线")
+        return self
+
+
 class CircuitTeachingBlock(Record):
     """A lecture schematic, independent of any graded question."""
     kind: Literal["circuit"] = "circuit"
@@ -731,6 +750,22 @@ class BeamDiagram(Record):
     udl_kn_m: PositiveMeasure | None = None
 
 
+class LogicDiagram(Record):
+    kind: Literal["logic"]
+    expr: Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[A-H~&|^() ]+$")]
+
+
+class FlipFlopDiagram(Record):
+    kind: Literal["flipflop"]
+    device: Literal["D", "T", "JK"]
+    edge: Literal["rising", "falling"]
+    initial: Annotated[int, Field(ge=0, le=1)]
+    d: LogicTrace | None = None
+    t: LogicTrace | None = None
+    j: LogicTrace | None = None
+    k: LogicTrace | None = None
+
+
 class TimingDiagram(Record):
     kind: Literal["timing"]
     gate: Literal["AND", "OR", "NOT", "XOR", "NAND", "NOR", "XNOR"]
@@ -748,7 +783,7 @@ class TransientDiagram(Record):
 
 class DiagramTeachingBlock(Record):
     kind: Literal["diagram"] = "diagram"
-    spec: Annotated[DiagramSpec | BeamDiagram | TimingDiagram | TransientDiagram, Field(discriminator="kind")]
+    spec: Annotated[DiagramSpec | BeamDiagram | FlipFlopDiagram | LogicDiagram | TimingDiagram | TransientDiagram, Field(discriminator="kind")]
     note: Prose | None = None
 
     @field_validator("note")
@@ -824,6 +859,7 @@ TeachingBlock = Annotated[
         MediaFigureBlock,
         DiagramTeachingBlock,
         CircuitTeachingBlock,
+        AnalogTeachingBlock,
         CodeListingBlock,
         ExperimentBlock,
         CaseStudyBlock,

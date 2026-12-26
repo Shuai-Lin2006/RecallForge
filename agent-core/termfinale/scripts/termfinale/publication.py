@@ -756,7 +756,7 @@ def compile_publication(
                     )
                     if fb:
                         blocks.append(fb)
-                elif blk.kind == "circuit":
+                elif blk.kind in ("circuit", "analog"):
                     fig_seq += 1
                     diagram = report["lecture_circuits"][f"{t_idx}:{bi}"]
                     blocks.append(generated_figure(diagram, f"{ch_num}.{fig_seq}"))

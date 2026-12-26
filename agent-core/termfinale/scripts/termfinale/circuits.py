@@ -362,6 +362,9 @@ def stem(spec):
 
 
 def render(topology, values, netlist=None):
+    if topology == "analog":
+        from .analog import render_analog
+        return render_analog(netlist)
     if topology == "netlist":
         return render_netlist(netlist or {})
 
