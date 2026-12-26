@@ -141,6 +141,22 @@ class VisualDelivery(unittest.TestCase):
             self.assertIn("观察两个开口端", page.extract_text())
             self.assertTrue(page.curves or page.lines)
 
+    def test_gate_fallback_and_experiment_feedback(self):
+        self.set_lesson("异或门", "两路输入相同则输出为零，不同则输出为一。")
+        web = self.root / "gate.html"
+        self.assertEqual(self.run_tf("web", "--out", str(web))["lecture_figures"], 1)
+        self.assertIn("XOR", web.read_text(encoding="utf-8"))
+        self.set_lesson("标准曲线", "把已知浓度和吸光度作为坐标，再根据未知样读数反求。")
+        table = dict(kind="table", caption="标定数据", headers=["浓度", "吸光度"],
+                     rows=[["0","0.1"],["1","0.3"],["2","0.5"]], plot="linear", inverse_y=0.4)
+        self.topic["blocks"].append(table)
+        report = self.run_tf("check", "--brief")
+        row = report["coverage"]["teaching_counts"][0]
+        self.assertEqual(row["lecture_diagrams"], 1)
+        self.assertAlmostEqual(row["diagram_readings"][0]["inverse_x"], 1.5)
+        table["inverse_y"] = 2
+        self.assertIn("标定区间", str(self.run_tf("check", "--brief")["errors"]))
+
     def test_required_and_hints(self):
         r = self.run_tf("check", "--brief")
         self.assertTrue(r["ok"], r["errors"])

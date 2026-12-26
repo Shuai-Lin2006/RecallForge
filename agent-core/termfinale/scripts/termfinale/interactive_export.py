@@ -17,7 +17,7 @@ from .audit import check
 from .contracts import ContentInput, ensure_course_pack
 from .diagrams import compile_diagram
 from .documents import Ledger
-from .visuals import reviewed_refs, sequence_scene
+from .visuals import reviewed_refs, supplemental_scene
 from .profile_model import Request
 
 _SVG_COLORS: dict[str, str] = {
@@ -245,7 +245,7 @@ def _lecture_html(pack, report, store, crop_reader=None):
         if automatic:
             out.append(_render_diagram_html(automatic))
             paragraph(automatic["note"])
-        elif seq := sequence_scene(topic):
+        elif seq := supplemental_scene(topic):
             out.append(f'<figure class="fig-box">{_scene_to_svg(seq)}<figcaption>{esc(seq["caption"])}</figcaption></figure>')
         anchors = {a.block: a for a in topic.anchors}
         examples = 0
@@ -288,6 +288,10 @@ def _lecture_html(pack, report, store, crop_reader=None):
                 for row in b.rows:
                     out.append("<tr>" + "".join(f"<td>{render_rich_html(c)}</td>" for c in row) + "</tr>")
                 out.append("</tbody></table></div>")
+                if b.kind == "table" and b.plot:
+                    from .engineering import table_scene
+                    scene = table_scene(b)
+                    out.append(f'<figure class="fig-box">{_scene_to_svg(scene)}<figcaption>{esc(scene["caption"])}</figcaption></figure>')
             elif b.kind == "figure":
                 if anchor_html:
                     out.append(anchor_html)

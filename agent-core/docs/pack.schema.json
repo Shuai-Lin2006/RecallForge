@@ -194,6 +194,79 @@
       "title": "AssessmentItem",
       "type": "object"
     },
+    "BeamDiagram": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "beam",
+          "title": "Kind",
+          "type": "string"
+        },
+        "support": {
+          "enum": [
+            "simple",
+            "cantilever"
+          ],
+          "title": "Support",
+          "type": "string"
+        },
+        "span_m": {
+          "maximum": 1000000000.0,
+          "minimum": 1e-08,
+          "title": "Span M",
+          "type": "number"
+        },
+        "point_kn": {
+          "anyOf": [
+            {
+              "maximum": 1000000000.0,
+              "minimum": 1e-08,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Point Kn"
+        },
+        "at_m": {
+          "anyOf": [
+            {
+              "maximum": 1000000000.0,
+              "minimum": 1e-08,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At M"
+        },
+        "udl_kn_m": {
+          "anyOf": [
+            {
+              "maximum": 1000000000.0,
+              "minimum": 1e-08,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Udl Kn M"
+        }
+      },
+      "required": [
+        "kind",
+        "support",
+        "span_m"
+      ],
+      "title": "BeamDiagram",
+      "type": "object"
+    },
     "BlockEvidence": {
       "additionalProperties": false,
       "description": "Author-declared relation to specific module references, using zero-based indices.",
@@ -547,6 +620,35 @@
     "DataTableBlock": {
       "additionalProperties": false,
       "properties": {
+        "plot": {
+          "anyOf": [
+            {
+              "enum": [
+                "scatter",
+                "line",
+                "linear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plot"
+        },
+        "inverse_y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inverse Y"
+        },
         "kind": {
           "const": "table",
           "default": "table",
@@ -1345,7 +1447,38 @@
           "type": "string"
         },
         "spec": {
-          "$ref": "#/$defs/DiagramSpec"
+          "discriminator": {
+            "mapping": {
+              "beam": "#/$defs/BeamDiagram",
+              "distribution": "#/$defs/DiagramSpec",
+              "econ_curves": "#/$defs/DiagramSpec",
+              "fbd_forces": "#/$defs/DiagramSpec",
+              "flowchart": "#/$defs/DiagramSpec",
+              "function_plot": "#/$defs/DiagramSpec",
+              "geometry_vectors": "#/$defs/DiagramSpec",
+              "matrix_2x2": "#/$defs/DiagramSpec",
+              "rc_response": "#/$defs/TransientDiagram",
+              "timeline": "#/$defs/DiagramSpec",
+              "timing": "#/$defs/TimingDiagram",
+              "tree_graph": "#/$defs/DiagramSpec"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DiagramSpec"
+            },
+            {
+              "$ref": "#/$defs/BeamDiagram"
+            },
+            {
+              "$ref": "#/$defs/TimingDiagram"
+            },
+            {
+              "$ref": "#/$defs/TransientDiagram"
+            }
+          ],
+          "title": "Spec"
         },
         "note": {
           "anyOf": [
@@ -2205,6 +2338,61 @@
       "title": "TimelineEvent",
       "type": "object"
     },
+    "TimingDiagram": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "timing",
+          "title": "Kind",
+          "type": "string"
+        },
+        "gate": {
+          "enum": [
+            "AND",
+            "OR",
+            "NOT",
+            "XOR",
+            "NAND",
+            "NOR",
+            "XNOR"
+          ],
+          "title": "Gate",
+          "type": "string"
+        },
+        "a": {
+          "anyOf": [
+            {
+              "pattern": "^[01]{2,16}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "A"
+        },
+        "b": {
+          "anyOf": [
+            {
+              "pattern": "^[01]{2,16}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "B"
+        }
+      },
+      "required": [
+        "kind",
+        "gate"
+      ],
+      "title": "TimingDiagram",
+      "type": "object"
+    },
     "TopicModule": {
       "additionalProperties": false,
       "properties": {
@@ -2410,6 +2598,51 @@
         "blocks"
       ],
       "title": "TopicModule",
+      "type": "object"
+    },
+    "TransientDiagram": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "rc_response",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "charge",
+            "discharge"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "r_ohm": {
+          "maximum": 1000000000.0,
+          "minimum": 1e-08,
+          "title": "R Ohm",
+          "type": "number"
+        },
+        "c_uf": {
+          "maximum": 1000000000.0,
+          "minimum": 1e-08,
+          "title": "C Uf",
+          "type": "number"
+        },
+        "voltage_v": {
+          "maximum": 1000000000.0,
+          "minimum": 1e-08,
+          "title": "Voltage V",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "mode",
+        "r_ohm",
+        "c_uf",
+        "voltage_v"
+      ],
+      "title": "TransientDiagram",
       "type": "object"
     },
     "VerificationSpec": {

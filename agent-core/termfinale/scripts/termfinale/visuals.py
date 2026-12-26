@@ -22,14 +22,20 @@ def reviewed_refs(topic):
             yield ref
 
 
-def sequence_scene(topic):
-    """Reuse short authored steps verbatim, without inferring new causal relationships."""
+_GATES = {"与门":"AND", "或门":"OR", "非门":"NOT", "异或门":"XOR", "与非门":"NAND", "或非门":"NOR", "同或门":"XNOR"}
+
+
+def supplemental_scene(topic):
+    """Use canonical gate combinations or reuse short authored steps verbatim."""
     if topic.visual_mode != "auto" or any(
-        b.kind in ("figure", "diagram", "circuit") or
+        b.kind in ("figure", "diagram", "circuit") or (b.kind == "table" and b.plot) or
         (b.kind == "example" and (b.asset_ids or b.diagram or (b.verification and b.verification.circuit)))
         for b in topic.blocks
     ) or any(r.crop for r in topic.refs) or any(reviewed_refs(topic)):
         return None
+    gate = _GATES.get(topic.topic)
+    if gate and not any(r.asset_id for r in topic.refs):
+        return compile_diagram(dict(kind="timing", gate=gate))
     for b in topic.blocks:
         if b.kind not in ("experiment", "pattern"):
             continue
@@ -55,13 +61,21 @@ _HINTS = [
 ]
 # A specific drawing task in the heading is stronger than a mention in passing.
 _ENGINEERING = [
+    (r"简支梁|悬臂梁|剪力图|弯矩图", r"剪力图|弯矩图",
+     {"beam"}, "用 beam 或原图核对支座、荷载位置与正负号"),
+    (r"逻辑门|时序图|门电路", r"门时序图",
+     {"timing"}, "用 timing 或原图标注各时段输入和输出"),
+    (r"RC.{0,5}(?:充电|放电|充放电|暂态)", r"RC.{0,5}(?:充电|放电|充放电|暂态)曲线",
+     {"rc_response", "function_plot"}, "用 rc_response 核对时间常数和初始电压"),
+    (r"标准曲线|线性拟合|散点图", r"散点图",
+     {"data_plot", "function_plot"}, "给两列数值表指定 plot，单位放在表头"),
     (r"电路|电桥|接线图|分压器|戴维南|诺顿|电阻的?[串并]联|串联分压|circuit",
      r"电路图|接线图|等效电路|电路分析|电路连接|串并联电路|电桥平衡",
      {"circuit"}, "用原图 figure 或正文 circuit 块，核对节点与极性"),
     (r"受力|力矩|自由体|free.body", r"受力图|受力分析|自由体图",
-     {"fbd_forces", "geometry_vectors"}, "用 fbd_forces 或原图标出对象、方向和坐标"),
+     {"fbd_forces", "geometry_vectors", "beam"}, "用 fbd_forces 或原图标出对象、方向和坐标"),
     (r"切线|函数图|渐近线|函数曲线|tangent line", r"函数图[像象]|函数曲线|切线图",
-     {"function_plot", "econ_curves"}, "用 function_plot 标明定义域和关键点"),
+     {"function_plot", "econ_curves", "rc_response", "data_plot"}, "用 function_plot 标明定义域和关键点"),
 ]
 _LOOK = re.compile(r"如下图|如图所示|如图可知|图示电路|下图的|图中电路|由下图|由图可知|下图所示|见右图|见左图|见下图|见上图|观察下图|据图回答|根据下图|下图中|图中所示|figure below|diagram below", re.I)
 
@@ -95,6 +109,8 @@ def inspect_visuals(pack, checked, counts, errors, warnings):
         for bi, b in enumerate(topic.blocks):
             if b.kind == "figure":
                 assets += 1
+            elif b.kind == "table" and b.plot:
+                kinds.append("data_plot")
             elif b.kind == "diagram":
                 kinds.append(b.spec.kind)
             elif b.kind == "circuit":
@@ -129,8 +145,8 @@ def inspect_visuals(pack, checked, counts, errors, warnings):
                 circuits[f"{ti}:auto"] = diagram
                 kinds.append("circuit")
                 auto = 1
-            elif sequence_scene(topic):
-                kinds.append("flowchart")
+            elif scene := supplemental_scene(topic):
+                kinds.append(scene["kind"])
                 auto = 1
         row.update(lecture_images=assets, lecture_diagrams=len(kinds), auto_visuals=len(refs) + auto)
 

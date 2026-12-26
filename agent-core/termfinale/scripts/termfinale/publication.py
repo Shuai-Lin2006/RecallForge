@@ -22,7 +22,7 @@ from .contracts import (
     ensure_course_pack,
 )
 from .diagrams import compile_diagram
-from .visuals import reviewed_refs, sequence_scene
+from .visuals import reviewed_refs, supplemental_scene
 from .math_format import to_typst_math
 from .profile_model import Record, Text
 
@@ -639,7 +639,7 @@ def compile_publication(
             if automatic:
                 fig_seq += 1
                 crop_figs.append(generated_figure(automatic, f"{ch_num}.{fig_seq}"))
-            elif seq := sequence_scene(tm):
+            elif seq := supplemental_scene(tm):
                 fig_seq += 1
                 crop_figs.append(vector_figure(seq, f"{ch_num}.{fig_seq}"))
             topic_cites_map[tm.topic] = sec_cites
@@ -731,6 +731,10 @@ def compile_publication(
                             rows=[[_norm_text(c) for c in row] for row in blk.rows],
                         )
                     )
+                    if blk.plot:
+                        from .engineering import table_scene
+                        fig_seq += 1
+                        blocks.append(vector_figure(table_scene(blk), f"{ch_num}.{fig_seq}"))
                 elif blk.kind == "comparison":
                     tbl_seq += 1
                     blocks.append(

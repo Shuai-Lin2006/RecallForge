@@ -594,6 +594,8 @@ class MathFormulaBlock(Record):
 
 
 class DataTableBlock(Record):
+    plot: Literal["scatter", "line", "linear"] | None = None
+    inverse_y: float | None = None
     kind: Literal["table"] = "table"
     caption: Text
     headers: list[Text] = Field(min_length=2, max_length=8)
@@ -601,6 +603,8 @@ class DataTableBlock(Record):
 
     @model_validator(mode="after")
     def validate_table(self):
+        if self.inverse_y is not None and self.plot != "linear":
+            raise ValueError("反求横坐标须先指定 linear 拟合")
         _reject_presentation(self.caption)
         cols = len(self.headers)
         for h in self.headers:
@@ -712,9 +716,39 @@ class CircuitTeachingBlock(Record):
         return _reject_presentation(v)
 
 
+# Solved diagrams are deliberately lecture-only. An exam prompt must not
+# expose the computed waveform, support reactions or regression coefficients.
+PositiveMeasure = Annotated[float, Field(ge=1e-8, le=1e9)]
+LogicTrace = Annotated[str, Field(pattern=r"^[01]{2,16}$")]
+
+
+class BeamDiagram(Record):
+    kind: Literal["beam"]
+    support: Literal["simple", "cantilever"]
+    span_m: PositiveMeasure
+    point_kn: PositiveMeasure | None = None
+    at_m: PositiveMeasure | None = None
+    udl_kn_m: PositiveMeasure | None = None
+
+
+class TimingDiagram(Record):
+    kind: Literal["timing"]
+    gate: Literal["AND", "OR", "NOT", "XOR", "NAND", "NOR", "XNOR"]
+    a: LogicTrace | None = None
+    b: LogicTrace | None = None
+
+
+class TransientDiagram(Record):
+    kind: Literal["rc_response"]
+    mode: Literal["charge", "discharge"]
+    r_ohm: PositiveMeasure
+    c_uf: PositiveMeasure
+    voltage_v: PositiveMeasure
+
+
 class DiagramTeachingBlock(Record):
     kind: Literal["diagram"] = "diagram"
-    spec: DiagramSpec
+    spec: Annotated[DiagramSpec | BeamDiagram | TimingDiagram | TransientDiagram, Field(discriminator="kind")]
     note: Prose | None = None
 
     @field_validator("note")

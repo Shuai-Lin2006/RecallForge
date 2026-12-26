@@ -607,14 +607,18 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
                         if tm.topic not in u_fig.topics:
                             u_fig.topics.append(tm.topic)
                 prose.append(blk.caption)
-            elif blk.kind == "diagram":
+            elif blk.kind == "diagram" or (blk.kind == "table" and blk.plot):
+                from .engineering import table_scene
                 try:
-                    scene = compile_diagram(blk.spec.model_dump())
+                    scene = table_scene(blk) if blk.kind == "table" else compile_diagram(blk.spec.model_dump())
                 except ValueError as exc:
                     errors.append(f"{tm.topic} 矢量图无效：{exc}")
                 else:
+                    if scene.get("readings"):
+                        teaching_counts[ti].setdefault("diagram_readings", []).append(
+                            dict(block=bi, kind=scene["kind"], **scene["readings"]))
                     prose.append(scene["caption"])
-                    if blk.note:
+                    if blk.kind == "diagram" and blk.note:
                         prose.append(blk.note)
             elif blk.kind == "code":
                 prose.append(blk.title)

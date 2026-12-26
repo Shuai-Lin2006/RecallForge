@@ -94,6 +94,7 @@ def _make_scene(
     height_mm: float,
     caption: str,
     primitives: list[dict[str, Any]],
+    readings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if kind in ("flowchart", "matrix_2x2"):
         for box in primitives:
@@ -111,6 +112,8 @@ def _make_scene(
         caption=caption,
         primitives=primitives,
     )
+    if readings:
+        payload["readings"] = readings
     digest = hashlib.sha256(
         json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
@@ -1157,6 +1160,9 @@ def _compile_fbd_forces(spec: dict[str, Any]) -> dict[str, Any]:
 def compile_diagram(spec: dict[str, Any]) -> dict[str, Any]:
     """Validate and compile a bounded DiagramSpec dict into a native Typst vector scene."""
     kind = spec.get("kind")
+    if kind in ("beam", "timing", "rc_response"):
+        from .engineering import engineering_scene
+        return engineering_scene(spec)
     if kind == "function_plot":
         return _compile_function_plot(spec)
     if kind == "tree_graph":
