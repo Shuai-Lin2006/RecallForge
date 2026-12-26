@@ -563,6 +563,7 @@ def compile_publication(
             caption=diagram["caption"],
             location="RDKit" if diagram.get("origin") == "rdkit" else "Schemdraw",
             alt=diagram["caption"],
+            note=diagram.get("note"),
         )
 
     def vector_figure(scene, number, note=None):
@@ -634,8 +635,11 @@ def compile_publication(
                 if fb is None:
                     raise ValueError(f"缺少已选原图 {ref.asset_id}")
                 crop_figs.append(fb)
-            seq = sequence_scene(tm)
-            if seq:
+            automatic = report.get("lecture_circuits", {}).get(f"{t_idx}:auto")
+            if automatic:
+                fig_seq += 1
+                crop_figs.append(generated_figure(automatic, f"{ch_num}.{fig_seq}"))
+            elif seq := sequence_scene(tm):
                 fig_seq += 1
                 crop_figs.append(vector_figure(seq, f"{ch_num}.{fig_seq}"))
             topic_cites_map[tm.topic] = sec_cites
@@ -649,15 +653,12 @@ def compile_publication(
                 blocks.append(ParagraphBlock(text=_norm_text(tm.scaffold)))
             inserted_crops = False
             local_ex_idx = 0
-            for blk in tm.blocks:
+            for bi, blk in enumerate(tm.blocks):
                 if blk.kind == "paragraph":
                     txt = _norm_text(blk.text)
                     if not intuition_summary:
                         intuition_summary = txt
                     blocks.append(ParagraphBlock(text=txt))
-                    if crop_figs and not inserted_crops:
-                        blocks.extend(crop_figs)
-                        inserted_crops = True
                 elif blk.kind == "concept":
                     if blk.role == "definition":
                         def_seq += 1
@@ -751,6 +752,10 @@ def compile_publication(
                     )
                     if fb:
                         blocks.append(fb)
+                elif blk.kind == "circuit":
+                    fig_seq += 1
+                    diagram = report["lecture_circuits"][f"{t_idx}:{bi}"]
+                    blocks.append(generated_figure(diagram, f"{ch_num}.{fig_seq}"))
                 elif blk.kind == "diagram":
                     fig_seq += 1
                     scene = compile_diagram(blk.spec.model_dump())
@@ -901,6 +906,10 @@ def compile_publication(
                             ),
                         )
                     )
+
+                if crop_figs and not inserted_crops and blk.kind in ("paragraph", "concept"):
+                    blocks.extend(crop_figs)
+                    inserted_crops = True
 
             if tm.extension and prow["practice_level"] >= 3:
                 blocks.append(ParagraphBlock(text=_norm_text(tm.extension)))

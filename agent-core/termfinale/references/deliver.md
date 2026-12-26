@@ -4,7 +4,7 @@
 
 1. 复用本次安装返回的 doctor，或运行一次 `tf doctor`。核对 version、core_ready、pdf_ready。缺少可选科学计算、OCR、Java、Anki 等能力时，普通讲义继续，不要安装全部扩展。宿主无法写文件或执行命令时说明具体限制。
 2. `tf ingest "笔记.md" --out ledger.json`。按实参替换所有示例中的资料；`--out` 会把完整索引保存为 UTF-8 文件并只返回精简摘要，避免撑爆上下文。保留相同文件顺序、--pages、--regions 等参数。大文件只读需要的片段，必要时用 `tf search ledger.json "关键词"`。有图时给 ingest 加 `--assets-dir figures`（新目录），按 ledger.assets 的 unit_id、source_location 和 rel_path 选图，先看原图再决定。阅读每节证据和图表，review 或 OCR 引用需要写实际核对后的 visual_note。只收到文字笔记时先按原文保存为 UTF-8，说明来源。缺页明确指出。
-3. 依据资料在新目录写 UTF-8 的 `profile.json`、`pack.json`。**不要调用 `tf schema pack`（超过 70KB，容易拖慢或超时）、不要阅读插件源码、也不要写长脚本生成 JSON**，直接照下方极简结构写成 JSON 文件即可。`profile.json` 中 `prerequisites` 只能填本课 `topics` 中已有的主题名，不确定时直接省略。讲义可省略 `exam` 和 `drills`，`duration` 没有考试时填 `30`。每节 1–30 个教学块，常用 `kind`：`concept`（`title`,`body`）、`paragraph`（`text`）、`formula`（`expression`,`explanation`）、`example`（`title`,`prompt`,`steps`,`answer`）、`error_clinic`（`title`,`wrong`,`why`,`right`）、`comparison`（`title`,`headers`,`rows`）、`diagram`、`figure`。引用必须用 `ledger.json` 里真实的 `unit` ID 和原文连续片段。
+3. 依据资料在新目录写 UTF-8 的 `profile.json`、`pack.json`。**不要调用 `tf schema pack`（超过 70KB，容易拖慢或超时）、不要阅读插件源码、也不要写长脚本生成 JSON**，直接照下方极简结构写成 JSON 文件即可。`profile.json` 中 `prerequisites` 只能填本课 `topics` 中已有的主题名，不确定时直接省略。讲义可省略 `exam` 和 `drills`，`duration` 没有考试时填 `30`。每节 1–30 个教学块，常用 `kind`：`concept`（`title`,`body`）、`paragraph`（`text`）、`formula`（`expression`,`explanation`）、`example`（`title`,`prompt`,`steps`,`answer`）、`error_clinic`（`title`,`wrong`,`why`,`right`）、`comparison`（`title`,`headers`,`rows`）、`diagram`、`circuit`、`figure`。引用必须用 `ledger.json` 里真实的 `unit` ID 和原文连续片段。
 
 ```json
 {"courses":[{"name":"高数","topics":[{"name":"导数","kind":"计算"}]}]}
@@ -20,7 +20,9 @@
 
 - 已看过的原图可写 `{"kind":"figure","asset_id":"真实ID","unit":"真实unit_id","caption":"图题","note":"读图顺序与判断依据"}`，同时在 refs 绑定 unit、asset_id、visual_note。简写时 refs 里同时提供 asset_id、caption 和至少六字的 visual_note，会自动展示一次；仅作证据时不写 caption。先排除个人信息、答案页和无关内容。PDF 矢量图按 workflow.md 的 regions 裁取。引用题图要给题目单独写 asset_ids 或 diagram，核对不可提前泄露答案。
 - 高数讲切线可用 `{"kind":"diagram","spec":{"kind":"function_plot","expr":"x**2","x_min":-2,"x_max":2,"tangent_at":-1,"caption":"切点高度和切线方向"},"note":"沿虚线向右看，点高于横轴，斜率却为负。遮住图试写切线方程。"}`。表达式乘方用 **，先核对定义域和可导性。
-- 工科受力用 fbd_forces，角度从水平向右逆时针计。标清研究对象、单位、正方向和约束，算完检查量纲和极限。电路用已核对的原图或电路验证器，图上节点要能对应方程。
+- 电路讲义正文直接插入 `{"kind":"circuit","topology":"voltage_divider","values":{"V":12,"R1":1000,"R2":2000}}`，不用另编题。无数值省略整个 values 即画符号图，不照抄示例数据。双电阻串联 series_current、并联 parallel_current、空载分压 voltage_divider 都用 V,R1,R2；series_parallel_current 为 R1 串联 (R2 并联 R3)，多填 R3；rc_time_constant 用 R,C；wheatstone_balance 用 R1,R2,R3（左上、右上、左下），右下为未知电阻。戴维南等效 thevenin 用 V,R，诺顿等效 norton 用 I,R，a 端相对 b 端为正。单位 V、A、Ω、μF，填正数。可加 note 说明读图。复杂接线、极性或节点和模板不一致时核对原页并裁图，不能拿原理示例代替题图。
+- 受力图示例（光滑水平面静止物块）`{"kind":"diagram","spec":{"kind":"fbd_forces","forces":[{"label":"mg","angle_deg":-90},{"label":"N","angle_deg":90}]},"note":"先看重力和支持力的方向，再判断合力。"}`。角度从水平向右逆时针计，斜面设 incline_deg，按实际条件列力，不凭空加摩擦力。
+- 逐节检查图是否对应所讲内容。电路接线、力的方向、曲线变化等依赖图片的主题要设 required，不能用流程图充数。导出出现“建议配图”或“仅有流程图”时，回看对应原页或用上面的结构补图再交付。找不到原图且条件不足以可靠绘制时，保留可独立阅读的说明，notes 写清缺什么、哪些结论暂不能确定，该节设 manual。不写“如图所示”，不要为了跳过检查改成纯文字。有图 PDF 追加 `--preview` 核对成品。
 - 医学形态、影像、病理、化学结构优先使用原图标注，教学示意不得冒充真实检查图；医学只做课程学习，不作个人诊断。机制、算法和流程可用 `{"kind":"diagram","spec":{"kind":"flowchart","steps":[{"id":"a","label":"读取输入"},{"id":"b","label":"检查边界"}],"edges":[{"src":"a","dst":"b"}],"caption":"输入检查顺序"}}`，节点用短语。默认模式无图时，简短的 pattern.steps 或 experiment.procedure（3–8 步，每步至多 12 字）可自动生成步骤图，不能替代专业原图。
 - 计算机配输入追踪、复杂度和最小反例；经管用供需图、带单位的数据或借贷平衡表，改变一个假设再比较；法学按事实、规则、适用和例外写；历史社科分清证据、推论与反例；语言课用原句、近义辨析、改错与迁移。以当次课程目标为准，其他专业照实际任务选择。
 - 新手用 scaffold 补先修，一道例题演示从哪里下手；熟练者用 extension 比较替代方法和失效条件。每个难点给能检验理解的具体变化，例题与考题避免只换数字。对照原材料核对数据、图注、术语和结论，学科验证器只能覆盖部分问题。

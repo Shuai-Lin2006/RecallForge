@@ -40,6 +40,107 @@ class VisualDelivery(unittest.TestCase):
         draft.write_text(json.dumps(self.pack), encoding="utf-8")
         return execute([action, str(self.profile), str(draft), str(self.source), *options])
 
+    def set_lesson(self, title, text):
+        self.source.write_text(text, encoding="utf-8")
+        self.topic.update(topic=title, refs=[dict(unit=ingest([self.source]).units[0].id, quote=text)],
+                          blocks=[dict(kind="paragraph", text=text)])
+        self.pack.update(course="工科", title="读图")
+        self.profile.write_text(json.dumps(dict(courses=[dict(name="工科", topics=[
+            dict(name=title, kind="理论")])])), encoding="utf-8")
+
+    def test_empty_reference_and_flowchart_do_not_pass_for_wiring(self):
+        self.set_lesson("电路分析", "如图所示，电路中有两支路，求端口电压。")
+        self.topic["blocks"].append(dict(kind="pattern", title="解题顺序", cue="端口电压",
+                                         steps=["断开负载", "标注电势", "计算电压"]))
+        for mode in ("auto", "manual", "required"):
+            self.topic["visual_mode"] = mode
+            r = self.run_tf("check", "--brief")
+            self.assertFalse(r["ok"])
+            self.assertIn("正文指向图片", str(r["errors"]))
+        self.topic["visual_mode"] = "auto"
+        self.topic["blocks"][0]["text"] = "电路中有两支路，求端口电压。"
+        r = self.run_tf("check", "--brief")
+        self.assertFalse(r["ok"])
+        self.assertIn("仅有流程图", str(r["errors"]))
+        self.topic["blocks"].append(dict(kind="circuit", topology="parallel_current"))
+        self.assertTrue(self.run_tf("check", "--brief")["ok"])
+
+    def test_symbolic_fallback_is_bounded_and_respects_text_only(self):
+        self.set_lesson("电阻并联", "并联的两支路接在相同的两个节点上。")
+        self.topic["blocks"].append(dict(kind="pattern", title="解题顺序", cue="并联",
+                                         steps=["定位节点", "比较电压", "计算电流"]))
+        r = self.run_tf("check")
+        self.assertEqual(r["lecture_circuits"]["0:auto"]["values"], {})
+        self.assertEqual(r["coverage"]["teaching_counts"][0]["auto_visuals"], 1)
+        web = self.root / "parallel.html"
+        self.assertEqual(self.run_tf("web", "--out", str(web))["lecture_figures"], 1)
+        self.assertIn("原理示例", web.read_text(encoding="utf-8"))
+        self.topic["visual_mode"] = "manual"
+        self.assertEqual(self.run_tf("web", "--out", str(self.root / "text.html"))["lecture_figures"], 0)
+        self.topic["visual_mode"] = "auto"
+        self.set_lesson("复杂桥式网络", "含受控源的电路不能只凭元件数量推断连接关系。")
+        r = self.run_tf("check")
+        self.assertFalse(r["lecture_circuits"])
+        self.assertIn("建议配图", str(r["warnings"]))
+
+    def test_equivalent_circuit_is_not_an_exercise_attachment(self):
+        self.set_lesson("戴维南等效电路", "先断开负载，计算端口开路电压。")
+        r = self.run_tf("check")
+        self.assertEqual(r["lecture_circuits"]["0:auto"]["topology"], "thevenin")
+        self.pack["drills"] = [dict(id="D1", topic=self.topic["topic"], points=5,
+                                    prompt="观察下图，说明负载的位置。", answer="接在端口两端。",
+                                    steps=["定位输出端口。", "沿导线找到负载。"],
+                                    verification=dict(verifier="manual_rubric"))]
+        self.assertIn("未附图", str(self.run_tf("check", "--brief")["errors"]))
+
+    def test_force_and_curve_need_relevant_artwork(self):
+        for name, spec in [
+            ("斜面受力分析", dict(kind="fbd_forces", incline_deg=30, forces=[
+                dict(label="mg", angle_deg=-90), dict(label="N", angle_deg=120)])),
+            ("函数图像", dict(kind="function_plot", expr="x**2", x_min=-2, x_max=2)),
+        ]:
+            self.set_lesson(name, "先找到研究对象与坐标方向，再判断变化。")
+            self.topic["blocks"].append(dict(kind="circuit", topology="series_current"))
+            self.assertIn("缺少专业配图", str(self.run_tf("check", "--brief")["errors"]))
+            self.topic["blocks"][-1] = dict(kind="diagram", spec=spec)
+            self.assertTrue(self.run_tf("check", "--brief")["ok"])
+
+    def test_circuit_schematics_and_invalid_values(self):
+        from typing import get_args
+        from termfinale.contracts import CircuitTeachingBlock
+        self.set_lesson("电路图", "先沿导线确定各个元件两端的节点。")
+        for topology in get_args(CircuitTeachingBlock.model_fields["topology"].annotation):
+            self.topic["blocks"].append(dict(kind="circuit", topology=topology))
+        r = self.run_tf("check")
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(len({d["sha256"] for d in r["lecture_circuits"].values()}), 8)
+        self.topic["blocks"][1]["values"] = dict(V=12, R1=10)
+        self.assertIn("R2", str(self.run_tf("check")["errors"]))
+        for invalid in (0, -1, True, "100 Ω", float("inf")):
+            with self.assertRaises(ValueError):
+                CircuitTeachingBlock(topology="series_current", values=dict(V=12, R1=10, R2=invalid))
+
+    @unittest.skipUnless(shutil.which("typst"), "Typst fixture")
+    def test_lecture_circuit_pdf_and_web(self):
+        self.set_lesson("串联分压", "分压输出端接在下方电阻的两端。")
+        self.topic.update(visual_mode="required")
+        self.topic["blocks"].append(dict(kind="circuit", topology="voltage_divider",
+                                         values=dict(V=4.5, R1=1000, R2=2000), note="观察两个开口端。"))
+        out = self.root / "divider"
+        info = self.run_tf("export", "--pdf", "lecture", "--with-web", "--out", str(out), "--brief")
+        self.assertTrue(info["ok"], info.get("errors"))
+        svg, = (out / "assets").glob("diagram-*.svg")
+        html = (out / "study_app.html").read_text(encoding="utf-8")
+        for data in (html, svg.read_text(encoding="utf-8")):
+            self.assertIn("Vout", data)
+            self.assertIn("4.5 V", data)
+        import pdfplumber
+        with pdfplumber.open(out / "lecture.pdf") as pdf:
+            page = pdf.pages[0]
+            self.assertIn("双电阻串联分压电路", page.extract_text())
+            self.assertIn("观察两个开口端", page.extract_text())
+            self.assertTrue(page.curves or page.lines)
+
     def test_required_and_hints(self):
         r = self.run_tf("check", "--brief")
         self.assertTrue(r["ok"], r["errors"])

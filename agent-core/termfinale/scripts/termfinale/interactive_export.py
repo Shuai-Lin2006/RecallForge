@@ -241,8 +241,11 @@ def _lecture_html(pack, report, store, crop_reader=None):
         for ref in reviewed_refs(topic):
             out.append(_checked_image(ref.asset_id, store, digests, ref.caption))
             paragraph(ref.visual_note)
-        seq = sequence_scene(topic)
-        if seq:
+        automatic = report.get("lecture_circuits", {}).get(f"{ti}:auto")
+        if automatic:
+            out.append(_render_diagram_html(automatic))
+            paragraph(automatic["note"])
+        elif seq := sequence_scene(topic):
             out.append(f'<figure class="fig-box">{_scene_to_svg(seq)}<figcaption>{esc(seq["caption"])}</figcaption></figure>')
         anchors = {a.block: a for a in topic.anchors}
         examples = 0
@@ -290,6 +293,12 @@ def _lecture_html(pack, report, store, crop_reader=None):
                     out.append(anchor_html)
                 out.append(_checked_image(b.asset_id, store, digests, b.caption))
                 paragraph(b.note)
+            elif b.kind == "circuit":
+                if anchor_html:
+                    out.append(anchor_html)
+                diagram = report["lecture_circuits"][f"{ti}:{idx}"]
+                out.append(_render_diagram_html(diagram))
+                paragraph(diagram["note"])
             elif b.kind == "diagram":
                 if anchor_html:
                     out.append(anchor_html)
@@ -388,8 +397,8 @@ def _build_payload(
 ) -> dict[str, Any]:
     cards: list[dict[str, Any]] = []
     digests = {a["id"]:a["sha256"] for a in report["ledger"]["assets"]}
-    for tm in pack.topics:
-        for blk in tm.blocks:
+    for ti, tm in enumerate(pack.topics):
+        for bi, blk in enumerate(tm.blocks):
             if blk.kind == "concept":
                 cards.append(
                     {
@@ -447,6 +456,11 @@ def _build_payload(
                         "media_html": "",
                     }
                 )
+            elif blk.kind == "circuit":
+                diagram = report["lecture_circuits"][f"{ti}:{bi}"]
+                cards.append(dict(id=f"diag-{len(cards)+1}", topic=tm.topic, tag="电路读图",
+                                  front=f"【读图回忆】{diagram['caption']}（{tm.topic}）",
+                                  back=diagram["note"], media_html=_render_diagram_html(diagram)))
             elif blk.kind == "diagram":
                 scene = compile_diagram(blk.spec.model_dump())
                 svg_html = (

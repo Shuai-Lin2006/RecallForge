@@ -58,6 +58,13 @@ _MODELS = {
 
 CIRCUIT_TOPOLOGIES = tuple(_MODELS.keys())
 
+# Port equivalents are lecture illustrations, not additional numeric answer verifiers.
+_DRAWINGS = {
+    **_MODELS,
+    "thevenin": {"caption": "戴维南等效电路", "var_units": {"V": "V", "R": "Ω"}},
+    "norton": {"caption": "诺顿等效电路", "var_units": {"I": "A", "R": "Ω"}},
+}
+
 
 def _is_gnd(node: str) -> bool:
     return str(node).strip().lower() in ("0", "gnd", "ground")
@@ -361,29 +368,48 @@ def render(topology, values, netlist=None):
     import schemdraw
     import schemdraw.elements as elm
 
+    def label(name):
+        if not values:
+            return {"V": "Vs", "I": "Is"}.get(name, name)
+        unit = _DRAWINGS[topology]["var_units"][name].replace("uF", "μF")
+        prefix = "" if name in ("V", "I") else name + "  "
+        return f"{prefix}{values[name]} {unit}"
+
     d = schemdraw.Drawing(canvas="svg", show=False, fontsize=12, unit=4)
-    if topology == "series_current":
-        d += elm.SourceV().up().label(f"{values['V']} V")
-        d += elm.Resistor().right().label(f"R1  {values['R1']} Ω")
-        d += elm.Resistor().down().label(f"R2  {values['R2']} Ω")
+    if topology in ("thevenin", "norton"):
+        if topology == "thevenin":
+            d += elm.SourceV().up().label(label("V"))
+            d += elm.Resistor().right().label(label("R"))
+        else:
+            d += elm.SourceI().up().label(label("I"))
+            d += elm.Line().right().dot()
+            d.push()
+            d += elm.Resistor().down().label(label("R")).dot()
+            d.pop()
+        d += elm.Line().right().length(1.8).dot(open=True).label("a", loc="right")
+        d += elm.Line().at((0, 0)).right().length(5.8).dot(open=True).label("b", loc="right")
+    elif topology == "series_current":
+        d += elm.SourceV().up().label(label("V"))
+        d += elm.Resistor().right().label(label("R1"))
+        d += elm.Resistor().down().label(label("R2"))
         d += elm.Line().left()
     elif topology == "parallel_current":
-        d += elm.SourceV().up().label(f"{values['V']} V")
+        d += elm.SourceV().up().label(label("V"))
         d += elm.Line().right().dot()
         d.push()
-        d += elm.Resistor().down().label(f"R1  {values['R1']} Ω")
+        d += elm.Resistor().down().label(label("R1"))
         d += elm.Dot()
         d += elm.Line().left()
         d.pop()
         d += elm.Line().right()
-        d += elm.Resistor().down().label(f"R2  {values['R2']} Ω")
+        d += elm.Resistor().down().label(label("R2"))
         d += elm.Line().left()
     elif topology == "voltage_divider":
-        d += elm.SourceV().up().label(f"{values['V']} V")
-        d += elm.Resistor().right().label(f"R1  {values['R1']} Ω")
+        d += elm.SourceV().up().label(label("V"))
+        d += elm.Resistor().right().label(label("R1"))
         d += elm.Dot()
         d.push()
-        d += elm.Resistor().down().label(f"R2  {values['R2']} Ω")
+        d += elm.Resistor().down().label(label("R2"))
         d += elm.Dot()
         d.push()
         d += elm.Line().right().length(1.8).dot(open=True)
@@ -392,35 +418,35 @@ def render(topology, values, netlist=None):
         d.pop()
         d += elm.Line().right().length(1.8).dot(open=True).label("Vout", loc="right")
     elif topology == "series_parallel_current":
-        d += elm.SourceV().up().label(f"{values['V']} V")
-        d += elm.Resistor().right().label(f"R1  {values['R1']} Ω").dot()
+        d += elm.SourceV().up().label(label("V"))
+        d += elm.Resistor().right().label(label("R1")).dot()
         d.push()
-        d += elm.Resistor().down().label(f"R2  {values['R2']} Ω")
+        d += elm.Resistor().down().label(label("R2"))
         d += elm.Dot()
         d += elm.Line().left()
         d.pop()
         d += elm.Line().right()
-        d += elm.Resistor().down().label(f"R3  {values['R3']} Ω")
+        d += elm.Resistor().down().label(label("R3"))
         d += elm.Line().left()
     elif topology == "rc_time_constant":
         d += elm.SourceV().up().label("Vs")
-        d += elm.Resistor().right().label(f"R  {values['R']} Ω")
-        d += elm.Capacitor().down().label(f"C  {values['C']} μF")
+        d += elm.Resistor().right().label(label("R"))
+        d += elm.Capacitor().down().label(label("C"))
         d += elm.Line().left()
     elif topology == "wheatstone_balance":
         # Clean full-height H-bridge: Vs spans height 8 on left; R1/R3 at x=4, R2/Rx at x=10; G across (4,4)->(10,4)
         d += elm.SourceV().up().length(8).label("Vs")
         d += elm.Line().right().length(4).dot()
         d.push()
-        d += elm.Resistor().down().length(4).label(f"R1  {values['R1']} Ω", loc="top").dot()
+        d += elm.Resistor().down().length(4).label(label("R1"), loc="top").dot()
         d.push()
         d += elm.MeterA().right().length(6).label("G (I=0)", loc="top")
         d.pop()
-        d += elm.Resistor().down().length(4).label(f"R3  {values['R3']} Ω", loc="top").dot()
+        d += elm.Resistor().down().length(4).label(label("R3"), loc="top").dot()
         d += elm.Line().left().length(4)
         d.pop()
         d += elm.Line().right().length(6)
-        d += elm.Resistor().down().length(4).label(f"R2  {values['R2']} Ω", loc="bottom").dot()
+        d += elm.Resistor().down().length(4).label(label("R2"), loc="bottom").dot()
         d += elm.Resistor().down().length(4).label("Rx  ?", loc="bottom")
         d += elm.Line().left().length(6)
     else:
@@ -451,16 +477,39 @@ def describe(spec):
         values=values,
         sha256=digest,
         file=f"diagram-{digest}.svg",
-        caption=_MODELS[topology]["caption"],
+        caption=_DRAWINGS[topology]["caption"],
     )
 
 
-def materialize(checked, work):
+_READING = {
+    "thevenin": "从 a 端向左看，内阻与电压源串联。端口开路时没有电流，内阻上没有压降。",
+    "norton": "沿 a、b 两端向左看，内阻与电流源并联。端口短路时，内阻两端电压为零。",
+    "series_current": "从电源正端沿回路走一圈，电流依次通过 R1、R2，中间没有分支。",
+    "parallel_current": "沿上下两条导线分别找共同节点。两支路跨接在同一对节点上，因此电压相同。",
+    "voltage_divider": "先找右侧两个开口端，输出电压取自 R2 两端。空载时增大 R2，输出电压怎样变？",
+    "series_parallel_current": "从 R1 右端跟踪两条支路。先合并并联的 R2 和 R3，再与 R1 串联。",
+    "rc_time_constant": "从电源沿 R 走到电容上端。电源接通后，电容两端电压不能突变。",
+    "wheatstone_balance": "电桥平衡时，中间支路电流为零。比较左右两个分压点的电势，列出平衡条件。",
+}
+
+
+def lecture_diagram(topology, values, note=None):
+    expected = _DRAWINGS[topology]["var_units"]
+    if values and values.keys() != expected.keys():
+        raise ValueError(f"{topology} 请完整填写 {', '.join(expected)}，无数值时省略 values 画符号图")
+    # Avoid silently rounding the supplied component values in the artwork.
+    normalized = {k: int(v) if v == int(v) else v for k, v in values.items()}
+    diagram = describe({"circuit": topology, "vars": normalized})
+    diagram["note"] = note or _READING[topology]
+    return diagram
+
+
+def materialize(checked, work, lecture_diagrams=()):
     from .chem_rdkit import render_molecule_svg
 
     files = {}
-    for item in checked.values():
-        diagram = item.get("diagram")
+    questions = [item.get("diagram") for item in checked.values()]
+    for diagram in [*questions, *lecture_diagrams]:
         if not diagram:
             continue
         if diagram.get("origin") == "rdkit":

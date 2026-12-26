@@ -428,13 +428,6 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
         if vector_scene is not None:
             result["vector_diagram"] = vector_scene
         if (
-            not asset_ids
-            and not diagram_spec
-            and not result.get("diagram")
-            and re.search(r"如(?:下)?图所示|见下图|根据下图|参见下图", prompt)
-        ):
-            errors.append(f"{key} 题面指向下图但未附图")
-        if (
             pack.discipline == "engineering"
             and slot == "exam"
             and not asset_ids
@@ -467,7 +460,7 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             warnings.append(f"{key} 仅核对结果单位，未提供输入量纲")
         result["topic"] = topic_name
         result["slot"] = slot
-        check_prompt(key, rendered, result, asset_ids, warnings)
+        check_prompt(key, rendered, result, asset_ids, errors)
         checked[key] = result
         verifiers_used.add(result.get("verifier", "manual_rubric"))
 
@@ -768,13 +761,14 @@ def check(profile: Request, content: ContentInput, source: Ledger) -> dict[str, 
             warnings.append(f"{topic} 仅有讲解或考试题，缺少例题与练习")
         if pack.exam and topic not in topics_with_exam:
             warnings.append(f"{topic} 未纳入本卷")
-    inspect_visuals(pack, checked, teaching_counts, errors, warnings)
+    lecture_circuits = inspect_visuals(pack, checked, teaching_counts, errors, warnings)
     verified_count = sum(x["status"] == "verified" for x in checked.values())
     key_checked_count = sum(x["status"] == "key_checked" for x in checked.values())
     manual_count = sum(x["status"] == "manual" for x in checked.values())
 
     return dict(
         ok=not errors,
+        lecture_circuits=lecture_circuits,
         errors=errors,
         warnings=sorted(set(warnings)),
         schema_version=pack.schema_version,

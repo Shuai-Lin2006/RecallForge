@@ -694,6 +694,24 @@ class ComparisonBlock(Record):
         return self
 
 
+class CircuitTeachingBlock(Record):
+    """A lecture schematic, independent of any graded question."""
+    kind: Literal["circuit"] = "circuit"
+    topology: Literal[
+        "series_current", "parallel_current", "voltage_divider",
+        "series_parallel_current", "rc_time_constant", "wheatstone_balance", "thevenin", "norton",
+    ]
+    values: dict[Text, Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False, strict=True)]] = Field(
+        default_factory=dict, max_length=4
+    )
+    note: Body | None = None
+
+    @field_validator("note")
+    @classmethod
+    def clean(cls, v):
+        return _reject_presentation(v)
+
+
 class DiagramTeachingBlock(Record):
     kind: Literal["diagram"] = "diagram"
     spec: DiagramSpec
@@ -771,6 +789,7 @@ TeachingBlock = Annotated[
         DataTableBlock,
         MediaFigureBlock,
         DiagramTeachingBlock,
+        CircuitTeachingBlock,
         CodeListingBlock,
         ExperimentBlock,
         CaseStudyBlock,

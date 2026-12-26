@@ -355,7 +355,7 @@ def publish(
                     raise ValueError(f"原图与校验时不符 {aid}")
                 asset_files[aid] = fname
 
-        diagrams = materialize(report["checked"], work)
+        diagrams = materialize(report["checked"], work, report.get("lecture_circuits", {}).values())
         publication = compile_publication(
             content, report, figure_map=figure_map, asset_files=asset_files
         )

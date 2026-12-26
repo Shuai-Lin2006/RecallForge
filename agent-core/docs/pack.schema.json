@@ -315,6 +315,68 @@
       "title": "CircuitNetlist",
       "type": "object"
     },
+    "CircuitTeachingBlock": {
+      "additionalProperties": false,
+      "description": "A lecture schematic, independent of any graded question.",
+      "properties": {
+        "kind": {
+          "const": "circuit",
+          "default": "circuit",
+          "title": "Kind",
+          "type": "string"
+        },
+        "topology": {
+          "enum": [
+            "series_current",
+            "parallel_current",
+            "voltage_divider",
+            "series_parallel_current",
+            "rc_time_constant",
+            "wheatstone_balance",
+            "thevenin",
+            "norton"
+          ],
+          "title": "Topology",
+          "type": "string"
+        },
+        "values": {
+          "maxProperties": 4,
+          "patternProperties": {
+            "^[^\\x00-\\x1f]+$": {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000.0,
+              "type": "number"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 160,
+            "minLength": 1
+          },
+          "title": "Values",
+          "type": "object"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 3200,
+              "minLength": 1,
+              "pattern": "^[^\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "topology"
+      ],
+      "title": "CircuitTeachingBlock",
+      "type": "object"
+    },
     "CodeListingBlock": {
       "additionalProperties": false,
       "properties": {
@@ -2242,6 +2304,7 @@
             "discriminator": {
               "mapping": {
                 "case_study": "#/$defs/CaseStudyBlock",
+                "circuit": "#/$defs/CircuitTeachingBlock",
                 "code": "#/$defs/CodeListingBlock",
                 "comparison": "#/$defs/ComparisonBlock",
                 "concept": "#/$defs/ConceptBlock",
@@ -2275,6 +2338,9 @@
               },
               {
                 "$ref": "#/$defs/DiagramTeachingBlock"
+              },
+              {
+                "$ref": "#/$defs/CircuitTeachingBlock"
               },
               {
                 "$ref": "#/$defs/CodeListingBlock"

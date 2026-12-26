@@ -259,7 +259,13 @@
       }
     }
     let has-notes = s.key_points.len() + s.pitfalls.len() + s.notes.len() > 0 or (last-section and doc.meta.references.len() > 0)
-    if has-notes and s.blocks.len() > 1 {
+    // Keep a short illustrated concept with its diagram. Longer lessons flow normally.
+    if s.blocks.len() <= 4 and s.blocks.any(b => b.kind == "figure") and s.blocks.all(b => b.kind in ("definition", "paragraph", "figure", "theorem")) {
+      keep({
+        for b in s.blocks { render(b) }
+        recap
+      }, limit: 130mm)
+    } else if has-notes and s.blocks.len() > 1 {
       for b in s.blocks.slice(0, -1) { render(b) }
       keep([#render(s.blocks.last())#recap], limit: 80mm)
     } else {
