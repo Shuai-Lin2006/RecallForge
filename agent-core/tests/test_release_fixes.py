@@ -217,10 +217,10 @@ class ReleaseFixes(unittest.TestCase):
         with patch("termfinale.publish.subprocess.check_output", return_value="Noto Sans CJK SC\n"):
             self.assertEqual(font_selection(), ("Noto Sans CJK SC", "Noto Sans CJK SC", True))
 
-        # 4. doctor reports core_ready, active_fonts, font_source, and v1.4.0
+        # 4. doctor reports core_ready, active_fonts, font_source, and v1.4.1
         doc = execute(["doctor"])
         self.assertTrue(doc["core_ready"])
-        self.assertEqual(doc["revision"], "v1.4.0")
+        self.assertEqual(doc["revision"], "v1.4.1")
         self.assertIn("active_fonts", doc)
         self.assertIn("font_source", doc)
 
@@ -343,3 +343,75 @@ class ReleaseFixes(unittest.TestCase):
         backups = list((old_course / ".termfinale").glob("migrated-to-global-*"))
         self.assertEqual(len(backups), 1)
         self.assertIn("old-v102", (backups[0] / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_v141_resilient_mirror_selection_timeout_fallback_and_non_interactive_install(self):
+        import importlib.util
+        import subprocess
+        from unittest.mock import patch
+
+        agent_core = Path(__file__).resolve().parents[1]
+        repo_root = agent_core.parent
+        spec = importlib.util.spec_from_file_location("installer_v141", agent_core / "setup_skill.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        # 1. Mirror race picks Tsinghua first when official pypi.org fails to connect
+        class _DummySock:
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        def fake_connect(addr, timeout=1.5):
+            if addr[0] == "pypi.org":
+                raise OSError("timeout")
+            return _DummySock()
+
+        with patch.dict("os.environ", {}, clear=True), patch("socket.create_connection", side_effect=fake_connect):
+            mirrors = module._pick_pypi_mirrors()
+        self.assertEqual(mirrors[0][1], module._PYPI_TSINGHUA)
+        self.assertIsNone(mirrors[1][1])
+
+        # 2. Explicit PIP_INDEX_URL disables mirror probing
+        with patch.dict("os.environ", {"PIP_INDEX_URL": "https://example.invalid/simple"}, clear=True):
+            self.assertEqual(module._pick_pypi_mirrors(), [("已配置源", None)])
+
+        # 3. TimeoutExpired on primary PyPI mirror falls back to secondary mirror instead of crashing
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            self.assertEqual(kwargs.get("stdin"), subprocess.DEVNULL)
+            calls.append(list(map(str, cmd)))
+            if "--offline" in cmd:
+                raise subprocess.CalledProcessError(1, cmd)
+            if "pip" in cmd and "install" in cmd and "--index-url" not in cmd:
+                raise subprocess.TimeoutExpired(cmd, 150)
+            return subprocess.CompletedProcess(cmd, 0)
+
+        target = self.root / "mirror_fallback_course"
+        target.mkdir()
+        with (
+            patch.object(module, "_find_uv", return_value="/usr/bin/uv"),
+            patch.object(module, "_pick_pypi_mirrors", return_value=[("默认源", None), ("清华镜像", module._PYPI_TSINGHUA)]),
+            patch.object(module.subprocess, "run", side_effect=fake_run),
+            patch.object(
+                module.subprocess,
+                "check_output",
+                return_value=b'{"version":"1.4.1","core_ready":true,"pdf_ready":true,"typst":true}',
+            ),
+        ):
+            module.install(target, "agents", True, True)
+        self.assertTrue(any(module._PYPI_TSINGHUA in c for c in calls))
+
+        # 4. Global & local shell/PowerShell installers have retry, UTF-8 console setup, and BOM
+        sh_global = (repo_root / "install-global.sh").read_text(encoding="utf-8")
+        self.assertIn("download()", sh_global)
+        self.assertIn("</dev/null", sh_global)
+        ps_global = (repo_root / "install-global.ps1").read_text(encoding="utf-8")
+        self.assertIn("Download-WithRetry", ps_global)
+        self.assertIn("[Console]::OutputEncoding", ps_global)
+        self.assertTrue((repo_root / "install-global.ps1").read_bytes().startswith(b"\xef\xbb\xbf"))
+        self.assertTrue((agent_core / "install.ps1").read_bytes().startswith(b"\xef\xbb\xbf"))
+        # Font download prefers jsDelivr CDN before GitHub raw
+        setup_text = (agent_core / "setup_skill.py").read_text(encoding="utf-8")
+        self.assertLess(setup_text.index("cdn.jsdelivr.net"), setup_text.index("raw.githubusercontent.com"))

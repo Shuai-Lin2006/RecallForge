@@ -2,7 +2,7 @@
 # One-line SHA-256 verified global installer for RecallForge (macOS / Linux)
 # Usage: curl -fsSL https://raw.githubusercontent.com/Shuai-Lin2006/RecallForge/main/install-global.sh | sh
 set -eu
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH:/Library/Frameworks/Python.framework/Versions/3.12/bin:/Library/Frameworks/Python.framework/Versions/3.13/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Library/Frameworks/Python.framework/Versions/3.11/bin:$HOME/.pyenv/shims:$HOME/miniconda3/bin:$HOME/anaconda3/bin:/opt/anaconda3/bin:/opt/miniconda3/bin"
 
 REPO="Shuai-Lin2006/RecallForge"
 BASE_URL="https://github.com/${REPO}/releases/latest/download"
@@ -10,8 +10,26 @@ TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/recallforge-install.XXXXXX")
 cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT INT TERM
 
+download() {
+  url="$1"
+  out="$2"
+  max_time="$3"
+  attempt=1
+  while [ "$attempt" -le 3 ]; do
+    if curl -fsSL --connect-timeout 8 --max-time "$max_time" "$url" -o "$out" </dev/null; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "下载遇到临时网络波动，第 ${attempt} 次重试..." >&2
+      sleep "$attempt"
+    fi
+    attempt=$((attempt + 1))
+  done
+  return 1
+}
+
 echo "正在获取 RecallForge 最新正式版校验清单..." >&2
-curl -fsSL --connect-timeout 8 --max-time 20 --retry 1 --retry-delay 1 "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
+download "${BASE_URL}/SHA256SUMS.txt" "${TMP_DIR}/SHA256SUMS.txt" 20
 
 ZIP_LINE=$(tr -d '\r' < "${TMP_DIR}/SHA256SUMS.txt" | grep -E '^[0-9a-f]{64}[[:space:]]+RecallForge-[0-9]+\.[0-9]+\.[0-9]+\.zip$' | head -n 1 || true)
 if [ -z "$ZIP_LINE" ]; then
@@ -44,7 +62,7 @@ else
   echo "正在下载 $ZIP_NAME..." >&2
   VERSION=${ZIP_NAME#RecallForge-}
   VERSION=${VERSION%.zip}
-  curl -fsSL --connect-timeout 8 --max-time 45 --retry 1 --retry-delay 1 "https://github.com/${REPO}/releases/download/v${VERSION}/${ZIP_NAME}" -o "$ARCHIVE"
+  download "https://github.com/${REPO}/releases/download/v${VERSION}/${ZIP_NAME}" "$ARCHIVE" 45
   ACTUAL_SHA=$(sha256 "$ARCHIVE")
   if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
     echo "SHA-256 校验失败：期望 ${EXPECTED_SHA}，实际 ${ACTUAL_SHA}。" >&2
@@ -67,4 +85,4 @@ elif command -v python3 >/dev/null 2>&1; then
 else
   uv run --no-project --python 3.12 python -I -m zipfile -e "${TMP_DIR}/${ZIP_NAME}" "${TMP_DIR}/src"
 fi
-sh "${TMP_DIR}/src/RecallForge/install.sh" --global --upgrade "$@"
+sh "${TMP_DIR}/src/RecallForge/install.sh" --global --upgrade "$@" </dev/null

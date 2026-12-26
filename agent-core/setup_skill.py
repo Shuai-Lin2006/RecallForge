@@ -59,6 +59,8 @@ def _check_source(source: Path) -> dict[Path, str]:
     required = ("SKILL.md", "scripts/tf", "scripts/tf.cmd", "scripts/entry.py",
                 "scripts/termfinale/study.js", "templates/lecture.typ", "references/workflow.md",
                 "scripts/termfinale/visuals.py", "references/deliver.md", "references/flow.md",
+                "references/electronics.md", "scripts/termfinale/analog.py",
+                "scripts/termfinale/engineering.py", "scripts/termfinale/logic_diagram.py",
                 "scripts/termfinale/media.py", "scripts/termfinale/journey.py", "scripts/termfinale/vault.py")
     if (manifest.exists() and hashes != expected) or any(Path(f) not in hashes for f in required):
         raise ValueError("技能包缺失或校验失败，请完整解压正式版 ZIP")
@@ -124,26 +126,61 @@ def _safe_rename(src: Path, dst: Path) -> None:
     raise last_err
 
 
+_PYPI_TSINGHUA = "https://pypi.tuna.tsinghua.edu.cn/simple"
+
+
+def _pick_pypi_mirrors() -> list[tuple[str, str | None]]:
+    """Order PyPI sources by fast parallel TCP latency (1.5s cap) unless user configured an index."""
+    import concurrent.futures
+    import socket
+
+    if any(
+        os.getenv(k)
+        for k in ("UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "PIP_INDEX_URL", "PIP_NO_INDEX", "UV_OFFLINE")
+    ):
+        return [("已配置源", None)]
+
+    candidates = [
+        ("默认源", None, "pypi.org"),
+        ("清华镜像", _PYPI_TSINGHUA, "pypi.tuna.tsinghua.edu.cn"),
+    ]
+
+    def probe(host: str) -> float:
+        t0 = time.monotonic()
+        try:
+            with socket.create_connection((host, 443), timeout=1.5):
+                return time.monotonic() - t0
+        except OSError:
+            return float("inf")
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [(idx, name, url, pool.submit(probe, host)) for idx, (name, url, host) in enumerate(candidates)]
+        scored = [(fut.result(), idx, name, url) for idx, name, url, fut in futures]
+    scored.sort(key=lambda item: (item[0], item[1]))
+    return [(name, url) for _, _, name, url in scored]
+
+
 def _provision_open_fonts(font_dir: Path, *, single=False) -> None:
     """Download SIL OFL 1.1 Noto Sans SC & Noto Serif SC variable fonts into plugin-local fonts/."""
     import urllib.request
-    import hashlib
 
     font_dir.mkdir(parents=True, exist_ok=True)
+    # Try jsDelivr CDN first (fast globally & in mainland China), then GitHub raw; both SHA-256 verified.
     sources = {
         "NotoSansSC-VF.ttf": (
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
             "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
         ),
         "NotoSerifSC-VF.ttf": (
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
             "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
         ),
     }
     digests = {
         "NotoSansSC-VF.ttf": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
         "NotoSerifSC-VF.ttf": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
     }
+    max_bytes = 32 * 1024**2
     for fname, urls in sources.items():
         dest = font_dir / fname
         if dest.is_file():
@@ -153,22 +190,34 @@ def _provision_open_fonts(font_dir: Path, *, single=False) -> None:
         print(f"正在下载开源字体 (SIL OFL 1.1): {fname} ...", file=sys.stderr)
         tmp = dest.with_suffix(".ttf.tmp")
         last_exc: Exception | None = None
+        curl_bin = shutil.which("curl")
         for url in urls:
             try:
-                try:
-                    with urllib.request.urlopen(url, timeout=20) as resp:
-                        data = resp.read(32 * 1024**2)
-                except OSError:
-                    curl_bin = shutil.which("curl")
-                    if not curl_bin:
-                        raise
+                if curl_bin:
                     res = subprocess.run(
-                        [curl_bin, "-q", "-fsSL", "--max-time", "25", "--proto", "=https", "--", url],
+                        [curl_bin, "-q", "-fsSL", "--connect-timeout", "8", "--max-time", "35", "--proto", "=https", "--", url],
+                        stdin=subprocess.DEVNULL,
                         capture_output=True,
-                        timeout=28,
+                        timeout=38,
                         check=True,
                     )
                     data = res.stdout
+                else:
+                    deadline = time.monotonic() + 35
+                    chunks: list[bytes] = []
+                    total = 0
+                    with urllib.request.urlopen(url, timeout=15) as resp:
+                        while True:
+                            if time.monotonic() > deadline:
+                                raise TimeoutError(f"字体下载超时 {fname}")
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            total += len(chunk)
+                            if total > max_bytes:
+                                raise ValueError(f"下载字体超出大小限制 {fname}")
+                            chunks.append(chunk)
+                    data = b"".join(chunks)
                 if hashlib.sha256(data).hexdigest() != digests[fname]:
                     raise ValueError(f"下载字体校验失败 {fname}")
                 tmp.write_bytes(data)
@@ -221,7 +270,7 @@ def _migrate_local_shadow(local_root: Path, global_root: Path, global_dest: Path
                 alias.unlink()
                 migrated.append(str(alias))
         elif os.name == "nt" and alias.exists() and alias.resolve() == local_canon:
-            subprocess.run(["cmd", "/c", "rmdir", str(alias)], check=False)
+            subprocess.run(["cmd", "/c", "rmdir", str(alias)], stdin=subprocess.DEVNULL, timeout=15, check=False)
             migrated.append(str(alias))
     # Then safely move any real old project-local .agents/skills/termfinale directory into .termfinale backup
     if local_canon.is_dir():
@@ -337,7 +386,7 @@ def install(
 
     def doctor(folder):
         cmd = [folder / interpreter, "-X", "utf8", "-I", folder / "scripts/entry.py", "doctor"]
-        return json.loads(subprocess.check_output(cmd, timeout=40).decode("utf-8"))
+        return json.loads(subprocess.check_output(cmd, stdin=subprocess.DEVNULL, timeout=40).decode("utf-8"))
 
     # Keep previously requested features on a normal upgrade.
     options = dest / ".installed-options.json"
@@ -386,28 +435,39 @@ def install(
                 env_vars.setdefault("UV_INDEX_URL", env_vars["PIP_INDEX_URL"])
 
             def run(*cmd, timeout=90, silent=False):
-                subprocess.run(cmd, check=True, stdout=sys.stderr, env=env_vars,
+                subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, stdout=sys.stderr, env=env_vars,
                                stderr=subprocess.DEVNULL if silent else None, timeout=timeout)
 
+            mirrors_cache: list[tuple[str, str | None]] | None = None
+
             def install_pkgs(requirements, timeout):
+                nonlocal mirrors_cache
                 if uv:
                     command = [uv, "pip", "install", "--python", py, *requirements]
                     try:
                         run(*command, "--offline", timeout=timeout, silent=True)
                         return
-                    except subprocess.CalledProcessError:
+                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         pass
                 else:
                     command = [py, "-m", "pip", "install", "--prefer-binary",
                                "--timeout", "20", "--retries", "1", *requirements]
+                if mirrors_cache is None:
+                    mirrors_cache = _pick_pypi_mirrors()
                 print("正在安装缺少的依赖…", file=sys.stderr)
-                try:
-                    run(*command, timeout=timeout)
-                except subprocess.CalledProcessError:
-                    if any(os.getenv(k) for k in ("UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "PIP_INDEX_URL", "PIP_NO_INDEX", "UV_OFFLINE")):
-                        raise
-                    print("默认源不可用，切换清华镜像重试一次…", file=sys.stderr)
-                    run(*command, "--index-url", "https://pypi.tuna.tsinghua.edu.cn/simple", timeout=timeout)
+                last_exc: Exception | None = None
+                for idx, (label, index_url) in enumerate(mirrors_cache):
+                    cmd = [*command, "--index-url", index_url] if index_url else command
+                    try:
+                        run(*cmd, timeout=timeout)
+                        return
+                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                        last_exc = exc
+                        if idx + 1 < len(mirrors_cache):
+                            next_label = mirrors_cache[idx + 1][0]
+                            print(f"{label}不可用或超时，切换{next_label}重试…", file=sys.stderr)
+                assert last_exc is not None
+                raise last_exc
 
             requirements = ["-r", stage / "requirements.txt"]
             if with_science:
@@ -474,8 +534,10 @@ def install(
                             subprocess.run(
                                 ["cmd", "/c", "mklink", "/J", str(alias), str(dest)],
                                 check=True,
+                                stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.PIPE,
+                                timeout=15,
                             )
                         else:
                             raise
@@ -490,7 +552,7 @@ def install(
                     if alias.is_symlink():
                         alias.unlink()
                     elif os.name == "nt" and alias.exists():
-                        subprocess.run(["cmd", "/c", "rmdir", str(alias)], check=False)
+                        subprocess.run(["cmd", "/c", "rmdir", str(alias)], stdin=subprocess.DEVNULL, timeout=15, check=False)
                 if moved:
                     _safe_rename(dest, stage)
                 if backup.exists():

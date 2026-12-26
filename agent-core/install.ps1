@@ -1,5 +1,11 @@
 ﻿param([string]$TargetDir="",[ValidateSet("","agents","codex","claude","cursor","dsh","kimi","workbuddy","antigravity","all")][string]$HostMode="",[string[]]$CleanupDir=@(),[switch]$Global,[switch]$Upgrade,[switch]$NoDoctor,[switch]$WithLayout,[switch]$WithScience,[switch]$WithExtras,[switch]$WithFonts,[switch]$WithAll)
 $ErrorActionPreference="Stop"
+try {
+  $Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+  [Console]::InputEncoding = $Utf8NoBom
+  [Console]::OutputEncoding = $Utf8NoBom
+  $OutputEncoding = $Utf8NoBom
+} catch {}
 $Flags=@((Join-Path $PSScriptRoot 'setup_skill.py'))
 if ($Global) { $Flags+='--global' }
 if ($TargetDir -ne "") { $Flags+=$TargetDir }
@@ -13,7 +19,15 @@ if ($WithFonts) { $Flags+='--with-fonts' }
 if ($WithAll) { $Flags+='--with-all' }
 if ($Upgrade) { $Flags+='--upgrade' }
 if ($NoDoctor) { $Flags+='--no-doctor' }
-$env:PATH="$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:LOCALAPPDATA\Programs\uv;$env:PATH"
+$ExtraPy = @(
+  "$env:LOCALAPPDATA\Programs\Python\Python312",
+  "$env:LOCALAPPDATA\Programs\Python\Python313",
+  "$env:LOCALAPPDATA\Programs\Python\Python314",
+  "$env:LOCALAPPDATA\Programs\Python\Python311",
+  "$env:USERPROFILE\miniconda3",
+  "$env:USERPROFILE\anaconda3"
+) -join ";"
+$env:PATH="$env:USERPROFILE\.local\bin;$env:USERPROFILE\.cargo\bin;$env:LOCALAPPDATA\Programs\uv;$env:PATH;$ExtraPy"
 # Skip Windows Store placeholders and unsupported interpreter versions.
 $PrevEap = $ErrorActionPreference
 $ErrorActionPreference = "Continue"

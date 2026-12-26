@@ -284,6 +284,8 @@ def execute(argv):
                 except PackageNotFoundError:
                     missing.append(line)
         for file in ("scripts/termfinale/study.js", "references/deliver.md",
+                     "references/electronics.md", "scripts/termfinale/analog.py",
+                     "scripts/termfinale/engineering.py", "scripts/termfinale/logic_diagram.py",
                      "scripts/termfinale/journey.py", "scripts/termfinale/vault.py",
                      "scripts/termfinale/media.py", "references/flow.md",
                      "templates/lecture.typ", "templates/exam.typ", "templates/answers.typ"):

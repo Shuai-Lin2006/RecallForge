@@ -3,7 +3,27 @@
 & {
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+try {
+  $Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+  [Console]::InputEncoding = $Utf8NoBom
+  [Console]::OutputEncoding = $Utf8NoBom
+  $OutputEncoding = $Utf8NoBom
+} catch {}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+
+function Download-WithRetry {
+  param([string]$Uri, [string]$OutFile, [int]$TimeoutSec = 30)
+  for ($Attempt = 1; $Attempt -le 3; $Attempt++) {
+    try {
+      Invoke-WebRequest -Uri $Uri -OutFile $OutFile -UseBasicParsing -TimeoutSec $TimeoutSec
+      return
+    } catch {
+      if ($Attempt -ge 3) { throw }
+      Write-Host "下载遇到临时网络波动，第 $Attempt 次重试..." -ForegroundColor Yellow
+      Start-Sleep -Seconds $Attempt
+    }
+  }
+}
 
 $Repo = "Shuai-Lin2006/RecallForge"
 $BaseUrl = "https://github.com/$Repo/releases/latest/download"
@@ -13,7 +33,7 @@ New-Item -ItemType Directory -Path $TmpDir | Out-Null
 try {
   Write-Host "正在获取 RecallForge 最新正式版校验清单..." -ForegroundColor Cyan
   $SumsPath = Join-Path $TmpDir "SHA256SUMS.txt"
-  Invoke-WebRequest -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath -UseBasicParsing -TimeoutSec 20
+  Download-WithRetry -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath -TimeoutSec 20
 
   $Line = Get-Content $SumsPath | Where-Object { $_ -match '^[a-f0-9]{64}\s+RecallForge-\d+\.\d+\.\d+\.zip$' } | Select-Object -First 1
   if (-not $Line) {
@@ -40,7 +60,7 @@ try {
   } else {
     Write-Host "正在下载 $ZipName..." -ForegroundColor Cyan
     $Version = $ZipName -replace '^RecallForge-', '' -replace '\.zip$', ''
-    Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/v$Version/$ZipName" -OutFile $ZipPath -UseBasicParsing -TimeoutSec 45
+    Download-WithRetry -Uri "https://github.com/$Repo/releases/download/v$Version/$ZipName" -OutFile $ZipPath -TimeoutSec 45
     $ActualSha = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($ActualSha -ne $ExpectedSha) {
       throw "SHA-256 校验失败：期望 ${ExpectedSha}，实际 ${ActualSha}。"
@@ -55,7 +75,12 @@ try {
 
   Write-Host "校验通过，正在解压并安装全局技能..." -ForegroundColor Cyan
   $SrcDir = Join-Path $TmpDir "src"
-  Expand-Archive -Path $ZipPath -DestinationPath $SrcDir -Force
+  try {
+    Expand-Archive -Path $ZipPath -DestinationPath $SrcDir -Force
+  } catch {
+    Start-Sleep -Seconds 1
+    Expand-Archive -Path $ZipPath -DestinationPath $SrcDir -Force
+  }
   $InstallScript = Join-Path $SrcDir "RecallForge\install.ps1"
   $PsExe = (Get-Process -Id $PID).Path
   if (-not $PsExe) { $PsExe = "powershell.exe" }

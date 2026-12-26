@@ -1,3 +1,10 @@
+# 1.4.1 · Faster and more resilient multi-agent install & update
+
+- Auto-select the faster reachable PyPI source (`pypi.org` vs Tsinghua mirror) with a 1.5s parallel TCP probe, and fail over on both errors and `TimeoutExpired` so mainland China installs never stall on a slow primary index.
+- Add 3-attempt download retry with backoff to `install-global.sh`, `install-global.ps1`, and the README one-line curl command, plus UTF-8 console encoding on Windows PowerShell 5.1 so Agent JSON output never garbles on Chinese Windows.
+- Try `cdn.jsdelivr.net` before `raw.githubusercontent.com` for SHA-256 verified open fonts with a hard 35s transfer deadline, pass `stdin=DEVNULL` to all installer subprocesses so headless GUI Agents never hang, and discover standard macOS/Windows Python 3.11–3.14 locations in non-login shells.
+- Verify the v1.4 engineering diagram modules (`electronics.md`, `analog.py`, `engineering.py`, `logic_diagram.py`) in both installer integrity checks and `tf doctor`.
+
 # 1.4.0 · Illustrated engineering lessons
 
 - Draw circuit schematics, logic gates, truth tables, Karnaugh maps and flip-flop waveforms in PDF and offline HTML lessons.
