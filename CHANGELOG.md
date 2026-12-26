@@ -1,3 +1,9 @@
+# 1.4.0 · Illustrated engineering lessons
+
+- Draw circuit schematics, logic gates, truth tables, Karnaugh maps and flip-flop waveforms in PDF and offline HTML lessons.
+- Calculate reactions and internal forces for supported beam loads, plot RC transients and fit two-column laboratory data.
+- Flag missing illustrations, check equivalent logic expressions and keep short worked examples with their figures. No additional runtime dependencies.
+
 # 1.3.2 · Polished Markdown menu and multi-turn handoffs
 
 - Fixed Markdown single-newline collapse where the 01–08 menu could render as one squashed paragraph in CommonMark chat UIs (DSH NEXT, Doubao Work, WorkBuddy, Codex, Antigravity).
