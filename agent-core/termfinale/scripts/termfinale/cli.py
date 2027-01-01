@@ -259,6 +259,7 @@ def execute(argv):
         font_source = None
         from .publish import typst_command
         renderer = typst_command()
+        pdf_hint = None if renderer else "未找到 Typst 排版器，请检查安装环境或先导出网页。"
         if renderer:
             try:
                 from .publish import font_selection
@@ -270,8 +271,10 @@ def execute(argv):
                     font_source = "open_license"
                 else:
                     font_source = "system_local"
-            except (ValueError, OSError, subprocess.SubprocessError):
-                active_fonts = None
+            except ValueError:
+                pdf_hint = "未检测到可用中文字体。可在安装时加 --with-fonts，或先导出网页。"
+            except (OSError, subprocess.SubprocessError):
+                pdf_hint = "Typst 字体检测失败或超时，请检查排版器能否运行，或先导出网页。"
         from importlib.metadata import PackageNotFoundError, version
         missing = []
         skill = Path(__file__).resolve().parents[2]
@@ -293,6 +296,7 @@ def execute(argv):
                 missing.append(file)
         return dict(
             version=__version__,
+            pdf_hint=pdf_hint,
             media_tools={
                 **{key: bool(shutil.which(key)) for key in ("curl", "ffmpeg", "ffprobe", "yt-dlp", "whisper-cli", "tesseract")},
                 "local_model": bool(media.model_file() and media.model_file().is_file()),

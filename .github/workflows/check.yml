@@ -28,7 +28,7 @@ jobs:
           python -m pip check
       - name: Check evidence, contracts and the desktop bridge
         run: |
-          python -m unittest -v test_domestic test_learning_flow test_student_delivery test_visual_delivery test_release_fixes test_hardening.Candidate.test_local_skill_bridge
+          python -m unittest -v test_maintenance test_rich_math test_domestic test_learning_flow test_student_delivery test_visual_delivery test_release_fixes test_hardening.Candidate.test_local_skill_bridge
           node --check termfinale/scripts/termfinale/study.js
       - name: Audit and export both courses without Typst
         run: |
@@ -42,6 +42,27 @@ jobs:
           python build_candidate.py HEAD "$RUNNER_TEMP/one.zip"
           python build_candidate.py HEAD "$RUNNER_TEMP/two.zip"
           cmp "$RUNNER_TEMP/one.zip" "$RUNNER_TEMP/two.zip"
+  maintenance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: agent-core
+    env:
+      PYTHONPATH: termfinale/scripts
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r termfinale/requirements.txt
+      - run: python -m unittest discover -s tests -p test_maintenance.py -v
   windows:
     runs-on: windows-latest
     timeout-minutes: 12

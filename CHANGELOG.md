@@ -1,3 +1,11 @@
+# 1.4.2 · 课程续学、资料分科与公式显示
+
+- 同科换任务时保留章节进度，重新选择交付方式。手动新建任务仍可清空进度。
+- 兼容学段与科目之间的空格、换行和短横线。补充模电、数电、水力学、材料力学和考研政治识别。多门课程存疑时待确认。
+- 分类摘要为至多 10 份待确认资料保留各 32 字以内的提示。重点检索过滤常见短省略号目录行。
+- 支持两位单数字参数的 LaTeX 简写分数。PDF 自检区分排版器缺失、中文字体缺失及检测异常。
+- 增加分科、进度、目录、字体与公式回归检查。
+
 # 1.4.1 · Faster and more resilient multi-agent install & update
 
 - Auto-select the faster reachable PyPI source (`pypi.org` vs Tsinghua mirror) with a 1.5s parallel TCP probe, and fail over on both errors and `TimeoutExpired` so mainland China installs never stall on a slow primary index.

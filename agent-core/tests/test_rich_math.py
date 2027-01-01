@@ -16,12 +16,25 @@ from termfinale.contracts import MathFormulaBlock, VerificationSpec, ensure_cour
 from termfinale.math_format import (
     clean_math_for_plain_display,
     tokenize_rich_text,
+    render_rich_html,
+    latex_to_readable_text,
     to_typst_math,
 )
 from test_pipeline import fixture
 
 
 class RichMath(unittest.TestCase):
+    def test_short_digit_fractions(self):
+        for cmd in (r"\frac", r"\dfrac", r"\tfrac"):
+            for args in ("12", " 1 2"):
+                short = cmd + args
+                full = cmd + "{1}{2}"
+                self.assertEqual(to_typst_math(short), "frac(1, 2)")
+                self.assertEqual(latex_to_readable_text(short), "(1)/(2)")
+                self.assertEqual(render_rich_html("$"+short+"$"), render_rich_html("$"+full+"$"))
+        self.assertEqual(render_rich_html(r"命令 \frac12"), r"命令 \frac12")
+        self.assertEqual(latex_to_readable_text(r"\frac{12}{35}"), "(12)/(35)")
+
     def test_conservative_conversion(self):
         for s in (
             "true_false",

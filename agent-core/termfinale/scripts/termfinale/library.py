@@ -17,6 +17,11 @@ SUBJECTS = {
     "物理化学": "物化 物理化学 吉布斯 化学势 焓变",
     "环境工程": "环境工程 污水处理 活性污泥",
     "英语": "英语 四六级 长难句 听力 阅读理解",
+    "模拟电子技术": "模拟电子技术 模电",
+    "数字电子技术": "数字电子技术 数电",
+    "材料力学": "材料力学",
+    "水力学": "水力学",
+    "考研政治": "考研政治",
     "程序设计": "程序设计 python 编程 算法设计",
 }
 
@@ -24,14 +29,18 @@ SUBJECTS = {
 def classify(path, body, rules):
     text = (path.stem + " " + body[:6000]).casefold()
     # Explicit school-level course names take precedence over generic terms such as 导数.
-    school = re.search(
-        r"(小学|初中|高中|高考|中考|高[一二三]|初[一二三])(数学|物理|化学|语文|生物|英语|地理|历史|政治)",
+    school = re.findall(
+        r"(小学|初中|高中|高考|中考|高[一二三]|初[一二三])[\s/－—-]{0,4}(数学|物理|化学|语文|生物|英语|地理|历史|政治)",
         text,
     )
     matched = [
         name
         for name, words in rules.items()
-        if any(w.casefold() in text for w in words.split())
+        if any(
+            re.search(r"(?:^|[\s_（(【\d和与、/，,＋+&-])" + w, text)
+            if w in ("数电", "模电") else w.casefold() in text
+            for w in words.split()
+        )
     ]
     role = next(
         (
@@ -49,7 +58,7 @@ def classify(path, body, rules):
         "课件" if path.suffix.lower() == ".pptx" else "笔记/其他",
     )
     if school:
-        return school[0], role
+        return ("".join(school[0]) if len(set(school)) == 1 else "待确认"), role
     return (matched[0] if len(matched) == 1 else "待确认"), role
 
 
@@ -195,7 +204,7 @@ def focus(a):
     sources = defaultdict(list)
     toc = set()
     for unit in ledger.units:
-        if re.search(r"(?:[.·…]\s*){5,}\d+", unit.raw):
+        if re.search(r"(?:(?:[.·…][ \t]*){5}|(?:…[ \t]*){2})\d+[ \t]*$", unit.raw):
             toc.add((unit.sha256, unit.location))
         sources[unit.sha256].append(unit)
     groups = []
@@ -345,7 +354,7 @@ def review_lesson(pack, ledger, report):
 def brief(inventory):
     """Keep long mixed folders out of small model contexts without losing counts."""
     courses = defaultdict(list)
-    duplicates, unreadable, review = [], [], []
+    duplicates, unreadable, review, hints = [], [], [], []
     for row in inventory["files"]:
         name = row["path"]
         if row.get("duplicate_of"):
@@ -354,6 +363,8 @@ def brief(inventory):
             unreadable.append([name, row["error"]])
         else:
             courses[row["subject"]].append([name, row["role"]])
+            if row["subject"] == "待确认" and row.get("sample"):
+                hints.append([name, " ".join(row["sample"].split())[:32]])
             if row.get("review"):
                 review.append([name, row["review"][:2]])
 
@@ -366,6 +377,7 @@ def brief(inventory):
         total=inventory["total"],
         courses={k: sample(v, 10) for k, v in courses.items()},
         duplicates=sample(duplicates, 10),
+        hints=sample(hints, 10),
         unreadable=sample(unreadable, 10),
         review=sample(review, 10),
     )

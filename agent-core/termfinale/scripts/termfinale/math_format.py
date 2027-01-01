@@ -530,6 +530,15 @@ def _extract_brace_arg(s: str, pos: int) -> tuple[str, int] | None:
     return None
 
 
+def _expand_short_fractions(text: str) -> str:
+    """Expand two single-digit TeX arguments before each renderer parses them."""
+    return re.sub(
+        r"(?<!\\)\\([dt]?frac) *([0-9]) *([0-9])",
+        r"\\\1{\2}{\3}",
+        text,
+    )
+
+
 def _normalize_latex(s: str) -> str | None:
     """Safely lower whitelisted LaTeX math commands into clean Typst math syntax."""
     out = s
@@ -765,7 +774,7 @@ def to_typst_math(
     if re.search(r"[\u3400-\u9fff#\"`\x00-\x1f]", text):
         return None
 
-    expanded = _expand_matrix_environments(text)
+    expanded = _expand_matrix_environments(_expand_short_fractions(text))
     if expanded is None:
         return None
     text, matrix_markers = expanded
@@ -988,7 +997,7 @@ def _matrix_plain_text(expr: str) -> str:
 
 def latex_to_readable_text(expr: str) -> str:
     """Last-resort lowering of any LaTeX span to clean Unicode text. Never leaves a backslash behind."""
-    s = _matrix_plain_text(expr.strip())
+    s = _matrix_plain_text(_expand_short_fractions(expr.strip()))
     s = re.sub(r"\\(?:begin|end)\s*\{[^{}]*\}(?:\{[^{}]*\})?", " ", s)
     s = s.replace("\\\\", "；").replace("&", " ")
     s = re.sub(r"\\(?:left|right|bigl|bigr|Bigl|Bigr|big|Big|displaystyle|textstyle|limits|nolimits)\b\s*\.?", "", s)
@@ -1281,7 +1290,7 @@ def clean_math_for_plain_display(text: str, *, formula: bool = False) -> str:
 
 def _math_latex_to_html(expr: str) -> str:
     """Convert any LaTeX math span into crisp, browser-native, XSS-safe HTML math markup."""
-    s = expr.strip()
+    s = _expand_short_fractions(expr.strip())
     if len(s) >= 4 and (
         (s.startswith("$$") and s.endswith("$$"))
         or (s.startswith(r"\[") and s.endswith(r"\]"))

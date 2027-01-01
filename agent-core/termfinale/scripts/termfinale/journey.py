@@ -227,11 +227,14 @@ def _execute(a):
     if not tasks or not set(tasks) <= MENU.keys():
         raise ValueError("选择菜单中的编号，可用 + 组合")
     if a.choose and (old != tasks or session.get("confirmed")):
+        progress = session.get("progress")
         keep = session.get("answers", {})
         session = {
             "tasks": tasks,
             "answers": {k: v for k, v in keep.items() if k in ("level", "style")},
         }
+        if progress is not None:
+            session["progress"] = progress
     fields = session.setdefault("answers", {})
     history = session.setdefault("history", [])
     if a.back and history:
