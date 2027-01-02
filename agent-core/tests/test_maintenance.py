@@ -14,6 +14,27 @@ class Maintenance(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
 
+    def test_focus_review_before_print(self):
+        src = self.root / "课堂.md"
+        src.write_text("水跃不考计算，只考判断。动量方程不考虑摩擦。\n\n临界直径不要求计算。", encoding="utf8")
+        out = self.root / "核对.md"
+        topics = ["水跃", "动量方程", "临界直径", "行列式", "行列式"]
+        result = execute(["focus", str(src), *[x for t in topics for x in ("--topic", t)],
+                          "--out", str(out)])
+        self.assertEqual(result["missing_topics"], ["行列式"])
+        self.assertEqual([n["topic"] for n in result["scope_notes"]], ["水跃", "临界直径"])
+        self.assertEqual(len(result["topics"]), 4)
+        text = out.read_text(encoding="utf8")
+        self.assertLess(text.index("优先补查"), text.index("## 水跃"))
+        self.assertIn("水跃不考计算", text)
+
+    def test_focus_notes_are_bounded(self):
+        src = self.root / "课堂.md"
+        src.write_text("。".join(f"导数第{i}题不考" for i in range(13)), encoding="utf8")
+        result = execute(["focus", str(src), "--topic", "导数"])
+        self.assertEqual(len(result["scope_notes"]), 10)
+        self.assertEqual(result["scope_notes_omitted"], 3)
+
     def test_school_subject(self):
         for sep in ("", " ", "\n", " / ", "-", "　", "—"):
             for stage, subject, body in [

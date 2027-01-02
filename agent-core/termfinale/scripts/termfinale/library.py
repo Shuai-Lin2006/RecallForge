@@ -196,6 +196,25 @@ def evidence_rank(hit, topic):
     )
 
 
+_SCOPE_NOTE = re.compile(r"不考(?!虑)|不要求计算|不在考试范围|只考(?:选择|判断|概念)")
+
+
+def _scope_notes(units, topics):
+    """Flag scope wording independently of retrieval rank. Never exclude a topic."""
+    for u in units:
+        if not _SCOPE_NOTE.search(u.raw):
+            continue
+        for line in re.split(r"[。！？；\n]", u.raw):
+            match = _SCOPE_NOTE.search(line)
+            if not match:
+                continue
+            excerpt = line[max(0, match.start() - 48):match.end() + 48].strip()
+            for topic in topics:
+                if topic.casefold() in excerpt.casefold():
+                    yield dict(topic=topic, file=u.file, location=u.location,
+                               unit=u.id, excerpt=excerpt)
+
+
 def focus(a):
     if not 1 <= len(a.topic) <= 40:
         raise ValueError("每批处理 1–40 个重点")
@@ -271,8 +290,26 @@ def focus(a):
         for u in ledger.units
         if u.state in ("failed", "empty")
     ]
+    missing = [g["topic"] for g in groups if g["status"] == "未找到直接证据"]
+    notes = []
+    omitted = 0
+    for note in _scope_notes(ledger.units, [g["topic"] for g in groups]):
+        if len(notes) < 10:
+            notes.append(note)
+        else:
+            omitted += 1
     if a.out:
         lines = ["# 讲义来源核对单", "", "仅供核对。命中关键词不代表已经讲解或核实。"]
+        lines += ["", f"本批核对 {len(groups)} 项，未找到直接证据 {len(missing)} 项。"]
+        if missing:
+            lines += ["", "## 优先补查"] + ["- " + escape(t) for t in missing]
+        if notes:
+            lines += ["", "## 考试范围提示", "请核对原文和题型，勿据此整项删题。"]
+            for note in notes:
+                text = escape(note["excerpt"]).replace("[", "［").replace("]", "］")
+                lines.append(f"- {escape(note['topic'])} · {note['file']} · {note['location']} · {text}")
+            if omitted:
+                lines.append(f"另有 {omitted} 条提示，请缩小范围复核。")
         for group in groups:
             lines += ["", "## " + group["topic"] + " · " + group["status"]]
             for h in group["evidence"]:
@@ -301,6 +338,9 @@ def focus(a):
     relevant = {h["unit"] for g in groups for h in g["evidence"]}
     return dict(
         topics=groups,
+        missing_topics=missing,
+        scope_notes=notes,
+        scope_notes_omitted=omitted,
         issues=issues,
         units=len(ledger.units),
         skipped_toc_locations=len(toc),
